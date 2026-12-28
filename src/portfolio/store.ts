@@ -41,3 +41,6 @@ export const portfolios = {
   unsaved: (id: string) => memory.has(id),
   async remove(id: string) { memory.delete(id); errors.delete(id); await run('readwrite', s => s.delete(id)).catch(() => undefined); },
 };
+
+/** Something to say once, when the editor opens */
+export const greeting = { text: '' };

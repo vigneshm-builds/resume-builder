@@ -56,6 +56,8 @@ Refused with a reason: more than one page, two columns, scans, locked files, ver
 - **Made here, not collected.** Most popular 3D portfolios on GitHub have no licence, or copy one that has none. Every scene is our own code, so students can publish it safely.
 - **Real HTML first.** All words are in the page and the 3D sits behind it. Search engines, screen readers, reduced motion and devices without WebGL still get everything.
 - **No build step.** A download is `index.html`, `style.css`, `scene.js`, `three.js`, fonts and pictures. Plain scripts are used because browsers block modules in files opened from a folder. `three.js` is made from the npm package by `tools/three-global.ts`.
+- **Adding a design.** Add an entry to `src/portfolio/designs.ts`, a stylesheet in `designs/`, a scene in `scenes/` and a 720 by 450 picture in `previews/`. `tests/portfolio.test.ts` checks every design in the list by itself.
+- **Any resume PDF can fill a portfolio.** `src/portfolio/fromPage.ts` sorts the printed words using the same reading code as the resume score. It can guess wrong, so the editor asks people to read the page once.
 - **Editing code stays in the app.** `src/portfolio/edit.ts` is added to the preview only.
 - **Phone number.** It is not copied from the resume, because a website is public. The student can add it.
 - **Storage.** Portfolios are in IndexedDB (`portfolios`), because pictures do not fit in localStorage.

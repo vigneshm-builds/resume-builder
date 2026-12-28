@@ -2,7 +2,7 @@ import { isDot, sections, subs, titles, type Entry, type Section } from '../pdf/
 import { isDateLabel, isLock, SIGN, type Block, type Glyph, type Page, type Row } from '../pdf/read';
 import type { ScoreInput, ScoreLine } from './input';
 
-const clean = (text: string) => [...text].map(c => isLock(c) || SIGN.test(c) || /\p{Co}/u.test(c) ? ' ' : c).join('').replace(/\s+/g, ' ').trim();
+export const clean = (text: string) => [...text].map(c => isLock(c) || SIGN.test(c) || /\p{Co}/u.test(c) ? ' ' : c).join('').replace(/\s+/g, ' ').trim();
 const emailIn = (text: string) => text.match(/[\p{L}\d.!#$%&'*+/=?^_\x60{|}~-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)+/u)?.[0] ?? '';
 const phonePattern = /(?<![\p{L}\d@.\/-])(?:\+\d{1,3}[ .-]*)?(?:\(\d{2,5}\)[ .-]*)?\d+(?:[ .-]+\d+)*(?![\p{L}\d@.\/-])/gu;
 const phoneIn = (text: string) => [...text.replace(/(?:https?:\/\/|www\.)\S+|\S+@\S+/gi, ' ').matchAll(phonePattern)].find(match => {
@@ -65,12 +65,12 @@ function nameIn(page: Page, header: Section | undefined, hasHeading: boolean, ha
   return best.name;
 }
 
-const blockText = (block: Block) => clean(block.text);
-const rowText = (row: Block[]) => row.map(blockText).filter(Boolean).join(' | ');
+export const blockText = (block: Block) => clean(block.text);
+export const rowText = (row: Block[]) => row.map(blockText).filter(Boolean).join(' | ');
 const schoolWord = /\b(?:college|university|school|institute|institution|vidy[aá]laya|vidyapeeth|polytechnic|vidyapith|iit|nit|iiit|bits)\b/i;
 const degreeWord = /^(?:class\s+(?:\d{1,2}|[ivx]+)\b|(?:10th|12th|[bm]\.?\s*(?:tech|sc|com|pharm|arch|des|ed|eng|e|a|s|b[as]|c[as])|p\.?h\.?d|l\.?l\.?[bm]|p\.?g\.?d\.?m|hsc|sslc|ssc|cbse|icse|diploma|bachelor|master|secondary|higher secondary)(?!\p{L}))/iu;
-const metric = /^(?:\d{4}\b|(?:cgpa|gpa|score|grade|marks|percentage)\b|[\d.,]+\s*(?:%|\/\s*\d|cgpa\b))/i;
-const divider = /\s*(?:[,|;]|\s[–—-]\s)\s*/;
+export const metric = /^(?:\d{4}\b|(?:cgpa|gpa|score|grade|marks|percentage)\b|[\d.,]+\s*(?:%|\/\s*\d|cgpa\b))/i;
+export const divider = /\s*(?:[,|;]|\s[–—-]\s)\s*/;
 const degreeHeader = /^(?:degree|course|qualification|exam(?:ination)?|programme?|level)$/i;
 const schoolHeader = /^(?:college|university|school|institution|institute|board|college\s*\/\s*university)$/i;
 
@@ -126,13 +126,14 @@ function educationList(section: Section) {
   return results;
 }
 
-const skillsHead = /\bskills?\b|^(?:tools|technologies|technical proficiencies|competencies|languages(?: known)?|(?:technical )?strengths)$/i;
-const proseHead = /\b(?:objective|summary|profile)\b|^about(?: me)?$/i;
-const listHead = /^(?:achievements?|awards?|honou?rs|positions? of responsibility|leadership|activities|extra.?curricular|competitions?|involvement)\b/i;
-const skillLabel = /^(?:skills?|technical|software|hardware|tools?|technologies|languages?|programming(?: languages?)?|frameworks?|libraries|analysis|analytics|charts|design|methods?|practical|manufacturing|protocols?|platforms?|databases?|coursework|standards?|laboratory|finance|business|strengths|other|development)(?: skills?)?$/i;
-const splitSkills = (text: string) => text.replace(/^([^:]+):\s*/, (label, left: string) => skillLabel.test(left.trim()) ? '' : label)
+export const skillsHead = /\bskills?\b|^(?:tools|technologies|technical proficiencies|competencies|languages(?: known)?|(?:technical )?strengths)$/i;
+export const proseHead = /\b(?:objective|summary|profile)\b|^about(?: me)?$/i;
+export const listHead = /^(?:achievements?|awards?|honou?rs|positions? of responsibility|leadership|activities|extra.?curricular|competitions?|involvement)\b/i;
+export const skillLabel = /^(?:skills?|technical|software|hardware|tools?|technologies|languages?|programming(?: languages?)?|frameworks?|libraries|analysis|analytics|charts|design|methods?|practical|manufacturing|protocols?|platforms?|databases?|coursework|standards?|laboratory|finance|business|strengths|other|development)(?: skills?)?$/i;
+export const splitSkills = (text: string) => text.replace(/^([^:]+):\s*/, (label, left: string) => skillLabel.test(left.trim()) ? '' : label)
   .split(/[,;|]|\s+\/\s+/).map(clean).filter(Boolean);
-function skillsIn(block: Block) {
+/** The text of each group of skills in a block, with its label */
+export function skillLists(block: Block) {
   // The PDF reader can join nearby lines. Keep a new category on its own list.
   const lists: string[] = [];
   block.rows.forEach((_, i) => {
@@ -142,8 +143,9 @@ function skillsIn(block: Block) {
     if (!lists.length || (label && skillLabel.test(label.trim()))) lists.push(text);
     else lists[lists.length - 1] += ' ' + text;
   });
-  return lists.flatMap(splitSkills);
+  return lists;
 }
+const skillsIn = (block: Block) => skillLists(block).flatMap(splitSkills);
 const companyWord = /\b(?:pvt|limited|ltd|inc|corp|llp|company|corporation|group|technologies)\b/i;
 
 export function fromPage(page: Page): ScoreInput {

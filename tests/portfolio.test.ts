@@ -104,6 +104,7 @@ describe.each(DESIGNS)('the downloaded $name website', design => {
     const files = await buildSite(p, load), html = say(files['index.html']), css = say(files['style.css']);
     const asked = [...html.matchAll(/(?:src|href)="(?!https?:|mailto:|tel:|data:|#)([^"]+)"/g), ...css.matchAll(/url\((?!data:)([^)]+)\)/g)].map(m => m[1]);
     expect(asked.length).toBeGreaterThan(6);
+    expect((await load(`previews/${design.id}.webp`)).length).toBeLessThan(60_000);
     for (const f of asked) expect(files, f).toHaveProperty([f]);
     expect(Object.keys(files).filter(f => f.startsWith('images/'))).toHaveLength(3);
     expect(`${html}${css}`).not.toMatch(/localhost|\.\.\//);

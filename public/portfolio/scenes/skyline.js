@@ -51,9 +51,7 @@ Portfolio.scene(({ THREE, scene, renderer, data, spots, tools }) => {
     };
     return m;
   }
-  const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const plain = (color, more) => new THREE.MeshLambertMaterial({ color, ...more });
-  const add = (parent, geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+  const { box, matte: plain, add } = tools;
 
   // ---- The ground, with an avenue the camera follows
   const length = (spots.length + 5) * STEP;

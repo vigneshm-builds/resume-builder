@@ -3,12 +3,12 @@ import { showUrl } from '../data/model';
 import { store } from '../data/store';
 import { Field, useLeave, useUpdateHold } from '../ui/fields';
 import { Icon } from '../ui/icons';
-import { designById } from './designs';
+import { DESIGNS, designById, swatch } from './designs';
 import { keepInside, makeEditable, type Action } from './edit';
 import { addItem, addPoint, moveItem, refill, removeItem, setImage, setText, shift, type Portfolio } from './model';
 import { smallPicture } from './picture';
 import { renderSite } from './render';
-import { portfolios } from './store';
+import { greeting, portfolios } from './store';
 import './portfolio.css';
 
 const root = () => new URL('portfolio/', document.baseURI).href;
@@ -31,7 +31,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const [p, setP] = useState(initial), latest = useRef(initial), [saved, setSaved] = useState<Saved>('saved');
   /** The page is drawn again only when its parts change, not on every letter */
   const [shown, setShown] = useState(initial), [editing, setEditing] = useState(true);
-  const [undo, setUndo] = useState<{ text: string; before: Portfolio } | null>(null), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null), [busy, setBusy] = useState(false);
+  const [undo, setUndo] = useState<{ text: string; before: Portfolio } | null>(null), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(() => (greeting.text ? { text: greeting.text } : null)), [busy, setBusy] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null), place = useRef(0), focus = useRef(''), file = useRef<HTMLInputElement>(null), pictureFor = useRef('');
   const design = designById(p.design);
 
@@ -50,7 +50,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
   useEffect(() => { if (p === initial) return; const t = setTimeout(save, 350); return () => clearTimeout(t); }, [p]);
   useLeave(() => { if (latest.current !== initial) void portfolios.save(latest.current); });
   useUpdateHold(saved === 'saving' ? 'Your portfolio is still saving. Try the update again in a moment.' : undefined);
-  useEffect(() => { document.title = 'Your portfolio | Resume Builder'; }, []);
+  useEffect(() => { document.title = 'Your portfolio | Resume Builder'; greeting.text = ''; }, []);
 
   const act = useRef<(a: Action) => void>(() => undefined);
   act.current = ({ do: what, section: s, id }) => {
@@ -114,10 +114,16 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
       </main>
       <aside className="panel" aria-label="Change your portfolio">
         <p className="hint">Click any words in the page to change them. Everything else is here.</p>
+        <section><h2>World</h2>
+          <div className="worlds small" role="radiogroup" aria-label="World">{DESIGNS.map(d => (
+            <label key={d.id}><input type="radio" name="world" className="sr" checked={p.design === d.id} onChange={() => change({ ...latest.current, design: d.id, colours: d.colours[0].id })} />
+              <img src={`portfolio/previews/${d.id}.webp`} alt="" width="720" height="450" />{d.name}</label>
+          ))}</div>
+        </section>
         <section><h2>Colours</h2>
           <div className="swatches" role="radiogroup" aria-label="Colours">{design.colours.map(c => (
             <label key={c.id}><input type="radio" name="colours" className="sr" checked={p.colours === c.id} onChange={() => change({ ...latest.current, colours: c.id })} />
-              <span className="swatch" aria-hidden="true">{[c.set.sky, c.set.build ?? c.set.card, c.set.key, c.set.ink].map((v, i) => <i key={i} style={{ background: v }} />)}</span>{c.name}</label>
+              <span className="swatch" aria-hidden="true">{swatch(c).map((v, i) => <i key={i} style={{ background: v }} />)}</span>{c.name}</label>
           ))}</div>
         </section>
         <section><h2>Your photo</h2>

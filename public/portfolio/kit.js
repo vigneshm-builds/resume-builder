@@ -30,6 +30,7 @@
     let ratio = Math.min(devicePixelRatio || 1, 1.75), dirty = true, running = true, still = false;
 
     const tools = {
+      camera,
       clamp, mix, smooth, random,
       color: (name, or) => new THREE.Color(data.colours[name] || or || '#888888'),
       /** A picture drawn with canvas, for signs and labels */
@@ -74,6 +75,27 @@
         g.drawImage(img, (img.width - a) / 2, (img.height - b) / 2, a, b, x, y, w, h);
       },
       redraw: () => { dirty = true; },
+      /** A box one unit big that stands on its base, to be stretched */
+      box: new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
+      matte: (color, more) => new THREE.MeshLambertMaterial({ color, ...more }),
+      add(parent, shape, material, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) {
+        const m = new THREE.Mesh(shape, material); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; parent.add(m);
+        return m;
+      },
+      /** A box with soft corners, standing on its base */
+      soft(w, h, d, r) {
+        const s = new THREE.Shape(), a = w / 2 - r, b = d / 2 - r;
+        s.absarc(a, b, r, 0, Math.PI / 2); s.absarc(-a, b, r, Math.PI / 2, Math.PI); s.absarc(-a, -b, r, Math.PI, Math.PI * 1.5); s.absarc(a, -b, r, Math.PI * 1.5, Math.PI * 2);
+        return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false, curveSegments: 5 }).rotateX(-Math.PI / 2);
+      },
+      /** The same shape many times, drawn at once. Each entry is { at, size, turn, color }. */
+      many(parent, shape, material, list) {
+        const m = new THREE.InstancedMesh(shape, material, Math.max(1, list.length)), o = new THREE.Object3D(), c = new THREE.Color();
+        m.count = list.length;
+        list.forEach((e, i) => { o.position.set(...e.at); o.scale.set(...(e.size || [1, 1, 1])); o.rotation.set(...(e.turn || [0, 0, 0])); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (e.color) m.setColorAt(i, c.set(e.color)); });
+        m.castShadow = m.receiveShadow = true; m.frustumCulled = false; parent.add(m);
+        return m;
+      },
     };
 
     let made;

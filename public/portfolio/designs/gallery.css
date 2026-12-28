@@ -1,0 +1,20 @@
+/* Gallery: the small printed labels beside paintings */
+@font-face { font-family: "Young Serif"; src: url(../fonts/young-serif.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+h1, h2, h3, .home { font-family: "Young Serif", Georgia, serif; font-weight: 400; line-height: 1.08; letter-spacing: -.012em; }
+.home { font-size: 1.1875rem; }
+h1 { font-size: clamp(2.5rem, 1.5rem + 3.6vw, 4.5rem); line-height: 1; }
+.site-top { color: var(--onwall); background: var(--sky); } .site-top nav { font-weight: 550; }
+.intro { width: min(100%, 31rem); padding: 2.5rem; background: var(--card); }
+.intro, .card { box-shadow: 0 1px 0 #0003, 0 18px 30px -14px #0009; }
+.role { margin-top: 1rem; font-size: 1.25rem; font-weight: 550; line-height: 1.35; } .about { margin-top: .75rem; }
+.stops > h2 { font-size: clamp(3rem, 2.2rem + 3vw, 5rem); color: var(--onwall); }
+.card { width: min(100%, 26rem); padding: 2rem; }
+.card h2 { font-size: 2.25rem; } .card h3 { font-size: 1.625rem; } .rows h3 { font-size: 1.1875rem; }
+.shot { width: calc(100% + 4rem); margin: -2rem -2rem 1.5rem; }
+.org { font-weight: 600; } .when, .tools { color: color-mix(in srgb, var(--ink) 78%, var(--card)); }
+.projects .points, .experience .points { gap: .625rem; } .experience .points li, .projects .points li { padding-left: 1.25rem; text-indent: -1.25rem; }
+.projects .points li::before, .experience .points li::before { content: "–"; display: inline-block; width: 1.25rem; text-indent: 0; color: var(--key); font-weight: 700; }
+.skills .points { gap: .25rem 1.125rem; } .skills .points li { border-bottom: 2px solid var(--key); }
+.awards .rows { gap: .875rem; }
+.links a { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 600; } .links li:first-child a { box-shadow: none; }
+@media (max-width: 859px) { .hero { padding-bottom: 1rem; } .intro, .card { width: 100%; padding: 1.5rem; } .shot { width: calc(100% + 3rem); margin: -1.5rem -1.5rem 1.25rem; } }

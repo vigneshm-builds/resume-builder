@@ -1,15 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clean, type Resume } from '../data/model';
 import { SAMPLES } from '../data/samples';
 import { keepStorage, store } from '../data/store';
+import { pdfProblem } from '../ui/Upload';
 import { Icon } from '../ui/icons';
-import { designById } from './designs';
+import { DESIGNS, designById } from './designs';
 import { fromResume, newPortfolio, type Portfolio } from './model';
-import { portfolios } from './store';
+import { greeting, portfolios } from './store';
 import './portfolio.css';
 
-export async function makePortfolio(from?: Resume) {
-  const p = from ? fromResume(from) : newPortfolio();
+const inDesign = (id: string): Portfolio => ({ ...newPortfolio(), design: designById(id).id, colours: designById(id).colours[0].id });
+export async function makePortfolio(from?: Resume, design = DESIGNS[0].id, ready?: Portfolio) {
+  const p = ready ?? (from ? fromResume(from, inDesign(design)) : inDesign(design));
   keepStorage();
   await portfolios.save(p);
   location.hash = `#/portfolio/${p.id}`;
@@ -18,6 +20,17 @@ const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'num
 
 export function PortfolioHome() {
   const [list, setList] = useState<Portfolio[]>([]), [asking, setAsking] = useState(''), [resumes] = useState(() => store.list().filter(r => clean(r.basics.name)));
+  const [design, setDesign] = useState(DESIGNS[0].id), [busy, setBusy] = useState(false), [error, setError] = useState(''), pdf = useRef<HTMLInputElement>(null);
+  const readPdf = async (file: File) => {
+    setBusy(true); setError('');
+    try {
+      if (file.size > 10_000_000) { setError('This file is larger than 10 MB. A resume PDF is usually under 1 MB.'); return; }
+      const [buffer, { openPdf }, { fromPdf }] = await Promise.all([file.arrayBuffer(), import('../pdf/open'), import('./fromPage')]), got = await openPdf(new Uint8Array(buffer));
+      if (got.kind === 'ours') store.save(got.resume); else greeting.text = 'Filled from your PDF. Read through the page once, because a PDF does not say which words are which.';
+      await makePortfolio(undefined, design, got.kind === 'ours' ? fromResume(got.resume, inDesign(design)) : fromPdf(got.page, inDesign(design)));
+    } catch (e) { setError(pdfProblem(e)?.replace('edited here', 'read here') ?? 'This PDF could not be read. You can start with nothing and type in the page instead.'); }
+    finally { setBusy(false); if (pdf.current) pdf.current.value = ''; }
+  };
   const refresh = () => { void portfolios.list().then(setList); };
   useEffect(() => { document.title = 'Make a 3D portfolio | Resume Builder'; refresh(); }, []);
   return (
@@ -25,14 +38,23 @@ export function PortfolioHome() {
       <header className="top wrap"><a className="brand" href="#/">Resume Builder</a></header>
       <main className="wrap">
         <h1>Turn your resume into a 3D website</h1>
-        <p className="sub">Your projects, skills and marks become a world people scroll through. Change any words, then download the finished website. It is free, and nothing leaves this device.</p>
-        <section aria-labelledby="fill-h"><h2 id="fill-h">Fill it from</h2>
+        <p className="sub">Your projects, skills and marks become a world people scroll through. Pick a world, change any words, then download the finished website. It is free, and nothing leaves this device.</p>
+        <section aria-labelledby="look-h"><h2 id="look-h">Choose a world</h2>
+          <div className="worlds" role="radiogroup" aria-labelledby="look-h">{DESIGNS.map(d => (
+            <label key={d.id}><input type="radio" name="design" className="sr" checked={design === d.id} onChange={() => setDesign(d.id)} />
+              <img src={`portfolio/previews/${d.id}.webp`} alt="" width="720" height="450" /><b>{d.name}</b><span>{d.about}</span></label>
+          ))}</div>
+        </section>
+        <section aria-labelledby="fill-h"><h2 id="fill-h">Fill {designById(design).name} from</h2>
           <ul className="sources">
-            {resumes.map(r => <li key={r.id}><button type="button" onClick={() => void makePortfolio(r)}><b>{clean(r.basics.name)}</b><span>Your resume, edited {day(r.updatedAt)}</span></button></li>)}
-            <li><button type="button" onClick={() => void makePortfolio(Object.values(SAMPLES)[0])}><b>A made-up student</b><span>See how it looks first</span></button></li>
-            <li><button type="button" onClick={() => void makePortfolio()}><b>Nothing yet</b><span>Type everything in the page</span></button></li>
+            {resumes.map(r => <li key={r.id}><button type="button" onClick={() => void makePortfolio(r, design)}><b>{clean(r.basics.name)}</b><span>Your resume, edited {day(r.updatedAt)}</span></button></li>)}
+            <li><button type="button" disabled={busy} onClick={() => pdf.current?.click()}><b>{busy ? 'Reading your PDF…' : 'A resume PDF'}</b><span>One page, from Word, Overleaf or Google Docs</span></button></li>
+            <li><button type="button" onClick={() => void makePortfolio(Object.values(SAMPLES)[0], design)}><b>A made-up student</b><span>See how it looks first</span></button></li>
+            <li><button type="button" onClick={() => void makePortfolio(undefined, design)}><b>Nothing yet</b><span>Type everything in the page</span></button></li>
           </ul>
-          {!resumes.length && <p className="hint">Made your resume here already? It appears in this list. If not, <a href="#/">make your resume first</a> and the portfolio fills itself.</p>}
+          <input ref={pdf} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void readPdf(f); }} />
+          <p className="error" role="alert">{error}</p>
+          {!resumes.length && <p className="hint">No resume yet? <a href="#/">Make one here first</a> and the portfolio fills itself.</p>}
         </section>
         {list.length > 0 && <section className="saved" aria-labelledby="mine-h"><h2 id="mine-h">Your portfolios</h2>
           <ul>{list.map(p => (

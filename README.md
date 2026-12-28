@@ -6,7 +6,7 @@ Resume Strength explains what you could improve, and a separate job match checks
 
 ## Make a 3D portfolio website
 
-Open Portfolio on the home page, or press Make a 3D portfolio when your resume is done. The app fills a 3D website from your resume. Click any words in the page to change them, add pictures, pick colours, then download the finished website as a zip. It is plain HTML, CSS and JavaScript with no build step, and it is yours to publish anywhere.
+Open Portfolio on the home page, or press Make a 3D portfolio when your resume is done. Choose one of six worlds (a city, cubes, a circuit board, a museum, a mountain or a room at night) and the app fills it from your resume or from any one-page resume PDF. Click any words in the page to change them, add pictures, pick colours, then download the finished website as a zip. It is plain HTML, CSS and JavaScript with no build step, and it is yours to publish anywhere.
 
 The 3D scenes are drawn by our own code. They use no downloaded models or other people's portfolio templates.
 
