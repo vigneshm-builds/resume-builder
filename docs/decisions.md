@@ -61,3 +61,9 @@ Refused with a reason: more than one page, two columns, scans, locked files, ver
 - **Editing code stays in the app.** `src/portfolio/edit.ts` is added to the preview only.
 - **Phone number.** It is not copied from the resume, because a website is public. The student can add it.
 - **Storage.** Portfolios are in IndexedDB (`portfolios`), because pictures do not fit in localStorage.
+
+## Editing someone's own code
+- **Exact places only.** `src/code/scan.ts` finds text with its position in the file. `replace` changes only that range, reads the result again, and refuses it unless exactly that one text changed. It never reformats a file.
+- **Their code never runs beside our data.** The preview is a sandboxed frame without `allow-same-origin`, so its scripts cannot reach saved resumes.
+- **Files changed elsewhere are safe.** Saving compares the file on disk with the one that was opened and stops if they differ.
+- **Not read:** Vue, Svelte, Astro and PHP files. The app lists them by name.

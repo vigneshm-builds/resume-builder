@@ -1,0 +1,53 @@
+import { useEffect, useRef, useState } from 'react';
+import { CodeEditor } from './CodeEditor';
+import { canOpenFolder, openCopy, openFolder, openZip, type Source } from './project';
+import { CannotChange, replace, scan } from './scan';
+import '../portfolio/portfolio.css';
+import './code.css';
+
+const CODE = `<section className="hero">\n  <h1>Hi, I&apos;m Asha</h1>\n  <p>I build maps that\n    farmers can read.</p>\n</section>`;
+/** The real finder and the real replacer, on five lines of code */
+function Demo() {
+  const [code, setCode] = useState(CODE), all = scan('Hero.jsx', code), [draft, setDraft] = useState<string[]>([]), spots = all.filter(s => s.main), was = scan('Hero.jsx', CODE).filter(s => s.main);
+  const type = (i: number, v: string) => { setDraft(d => { const n = [...d]; n[i] = v; return n; }); if (v.trim()) try { setCode(c => replace('Hero.jsx', c, scan('Hero.jsx', c).filter(s => s.main)[i], v)); } catch { /* keep the last good code */ } };
+  let at = 0; const parts: React.ReactNode[] = [];
+  spots.forEach((s, i) => { parts.push(code.slice(at, s.start), s.value === was[i].value ? <b key={i}>{code.slice(s.start, s.end)}</b> : <mark key={i}>{code.slice(s.start, s.end)}</mark>); at = s.end; }); parts.push(code.slice(at));
+  return (
+    <div className="demo" role="group" aria-label="Try it">
+      <ul>{spots.map((s, i) => <li key={i} className={`words is-${s.role}${s.value !== was[i].value ? ' is-new' : ''}`}><textarea rows={1} aria-label={i ? 'Text' : 'Heading'} value={draft[i] ?? s.value} onChange={e => type(i, e.target.value)} onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }} /></li>)}</ul>
+      <pre aria-label="The code changes as you type">{parts}</pre>
+    </div>
+  );
+}
+
+export function CodeHome() {
+  const [source, setSource] = useState<Source | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), folder = useRef<HTMLInputElement>(null), zip = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (!source) document.title = 'Edit your portfolio code | Resume Builder'; }, [source]);
+  const open = async (get: () => Promise<Source>) => {
+    setBusy(true); setError('');
+    try { const s = await get(); if (s.files.length) setSource(s); else setError(`We found no HTML, JavaScript, TypeScript, JSON or Markdown with words in ${s.name}. Open the main folder of your project.`); }
+    catch (e) { if ((e as Error).name !== 'AbortError') setError(e instanceof CannotChange ? e.message : 'This could not be opened. Choose the project folder itself, or a zip of it.'); }
+    finally { setBusy(false); }
+  };
+  if (source) return <CodeEditor source={source} onClose={() => setSource(null)} />;
+  return (
+    <div className="folio-home code-home">
+      <header className="top wrap"><a className="brand" href="#/">Resume Builder</a><a href="#/portfolio">Make a new portfolio</a></header>
+      <main className="wrap">
+        <div className="code-open">
+          <h1>Change the words in your portfolio’s code</h1>
+          <p className="sub">Open your project and read it like a page instead of code. Type over any words and only those words change in your files. Your code never leaves this device.</p>
+          <div className="actions">
+            <button type="button" className="btn primary big" disabled={busy} onClick={() => { if (canOpenFolder()) void open(openFolder); else folder.current?.click(); }}>{busy ? 'Reading your code…' : 'Open my project folder'}</button>
+            <button type="button" className="btn big" disabled={busy} onClick={() => zip.current?.click()}>Open a zip</button>
+          </div>
+          <p className="error" role="alert">{error}</p>
+          <p className="hint">Works with plain websites, React, Next.js and anything written in HTML, JavaScript or TypeScript.</p>
+        </div>
+        <Demo />
+      </main>
+      <input ref={folder} type="file" hidden {...{ webkitdirectory: '' }} onChange={e => { const l = e.target.files; if (l?.length) void open(() => openCopy(l)).finally(() => { if (folder.current) folder.current.value = ''; }); }} />
+      <input ref={zip} type="file" accept=".zip,application/zip" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void open(async () => openZip(f.name, new Uint8Array(await f.arrayBuffer()))).finally(() => { if (zip.current) zip.current.value = ''; }); }} />
+    </div>
+  );
+}

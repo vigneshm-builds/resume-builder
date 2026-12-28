@@ -10,6 +10,10 @@ Open Portfolio on the home page, or press Make a 3D portfolio when your resume i
 
 The 3D scenes are drawn by our own code. They use no downloaded models or other people's portfolio templates.
 
+## Edit a portfolio you already have
+
+Open `#/code` (Portfolio, then Edit a portfolio you already have) and choose your project folder or a zip. The app shows every piece of text in your HTML, JavaScript, TypeScript, JSON and Markdown files as a readable page. Type over any words and only those characters change in your files. Words inside pictures or 3D models cannot be edited.
+
 ## Your work stays on your device
 
 There is no account or upload server. Your answers, PDFs and pasted job descriptions stay in your browser. The app works offline once the browser has finished saving its files on the first visit. Keep a downloaded PDF in case you clear browser data or browser storage is full or blocked.

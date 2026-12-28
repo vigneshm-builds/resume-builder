@@ -30,6 +30,7 @@
 .parts .tick { flex: 1; min-width: 0; }
 .parts small { color: var(--soft); }
 .folio-home { min-height: 100dvh; background: radial-gradient(120% 90% at 22% 0%, #eef0f2 0%, var(--ground) 42%, #d3d7db 100%); }
+.folio-home .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .folio-home .brand { text-decoration: none; }
 .folio-home main { padding-block: 2.5rem 5rem; }
 .folio-home h1 { max-width: 12em; font-size: clamp(2.375rem, 1.5rem + 3.4vw, 4.25rem); line-height: 1; letter-spacing: -.04em; }

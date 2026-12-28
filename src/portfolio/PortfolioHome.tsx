@@ -35,7 +35,7 @@ export function PortfolioHome() {
   useEffect(() => { document.title = 'Make a 3D portfolio | Resume Builder'; refresh(); }, []);
   return (
     <div className="folio-home">
-      <header className="top wrap"><a className="brand" href="#/">Resume Builder</a></header>
+      <header className="top wrap"><a className="brand" href="#/">Resume Builder</a><a href="#/code">Edit a portfolio you already have</a></header>
       <main className="wrap">
         <h1>Turn your resume into a 3D website</h1>
         <p className="sub">Your projects, skills and marks become a world people scroll through. Pick a world, change any words, then download the finished website. It is free, and nothing leaves this device.</p>
