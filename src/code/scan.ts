@@ -23,6 +23,8 @@ const readAttr = /^(?:alt|title|placeholder|aria-label|label|summary|caption|hea
 const codeAttr = /^(?:class|classname|id|key|style|type|rel|target|name|for|htmlfor|d|viewbox|fill|stroke|transform|role|lang|charset|method|media|sizes|srcset|xmlns|initial|animate|variants|variant|color|size|as|loading|crossorigin|integrity|points)$/i;
 const cssLike = /^(?:[\w-]*[-:/[\]()#%.][\w\-:/[\]()#%.,]*\s*)+$|[{};]\s*$|^(?:#|rgba?\(|hsla?\()|\b\d+(?:px|rem|em|vh|vw|deg|ms)\b|(?:^|\s)(?:flex|grid|absolute|relative|hidden)(?:\s|$)/;
 const fileLike = /^(?:\.{0,2}\/|[\w@./-]+\/)[\w@./-]*$|^[\w./-]+\.[a-z0-9]{2,5}$/i;
+const visibleKey = /^(?:short|stats?|metrics?|features?|tools?|technologies|technologiesUsed)$/i;
+const metric = /^\d+(?:\.\d+)?%?$/;
 
 const roleOf = (name: string, value: string): Role => {
   if (ADDRESS.test(value)) return 'address';
@@ -38,8 +40,10 @@ function reads(value: string, name: string) {
   const v = value.trim();
   if (!LETTER.test(v) || PLUMBING.test(v)) return false;
   if (ADDRESS.test(v)) return true;
-  if (codeAttr.test(name) && !wordKey.test(name) || fileLike.test(v)) return false;
-  if (wordKey.test(name) || readAttr.test(name)) return !/^[#.][\w-]+$/.test(v);
+  if (codeAttr.test(name) && !wordKey.test(name)) return false;
+  const content = wordKey.test(name) || readAttr.test(name) || visibleKey.test(name);
+  if (fileLike.test(v) && !metric.test(v) && !/^(?:node|next|vue|nuxt|three|react|express)\.js$/i.test(v)) return false;
+  if (content) return !/^[#.][\w-]+$|^(?:rgba?|hsla?)\(|^\d+(?:px|rem|vh|vw)$/i.test(v);
   if (cssLike.test(v)) return false;
   return /\s/.test(v) ? /^[\p{Lu}\p{N}“"'‘(]/u.test(v) || /[.!?…]$/.test(v) || v.split(/\s+/).length > 3 || /[^\x00-\x7f]/.test(v) : /^\p{Lu}[\p{Ll}]{2,}|[^\x00-\x7f]/u.test(v);
 }
@@ -53,11 +57,32 @@ type Found = Omit<Spot, 'line'>;
 type Node = { type: string; start: number; end: number; [k: string]: unknown };
 
 function readJs(text: string, path: string, shift: number, out: Found[]) {
+  walk(jsTree(text, path), text, shift, out);
+}
+function jsTree(text: string, path: string): Node {
   const ext = EXT.exec(path)?.[1].toLowerCase() ?? 'js', plugins: ParserPlugin[] = ['decorators-legacy', ...(/^m?ts$|^tsx$/.test(ext) ? ['typescript' as const] : []), ...(/^m?ts$/.test(ext) ? [] : ['jsx' as const])];
   const options = { plugins, allowReturnOutsideFunction: true, allowAwaitOutsideFunction: true, allowUndeclaredExports: true };
   let tree: Node;
   try { tree = parse(text, { ...options, sourceType: 'module' }) as unknown as Node; } catch { tree = parse(text, { ...options, sourceType: 'script' }) as unknown as Node; }
-  walk(tree.program as Node, text, shift, out);
+  return tree.program as Node;
+}
+
+/** Local dependency specifiers, including lazy imports. */
+export function importsIn(path: string, text: string): string[] {
+  if (TYPES[EXT.exec(path)?.[1].toLowerCase() ?? ''] !== 'js') return [];
+  const imports: string[] = [];
+  const visit = (n: Node) => {
+    const source = n.source as Node | undefined;
+    const callee = n.callee as Node | undefined;
+    const arg = (n.arguments as Node[] | undefined)?.[0];
+    if (/^(?:ImportDeclaration|ExportNamedDeclaration|ExportAllDeclaration|ImportExpression)$/.test(n.type) && source?.type === 'StringLiteral') imports.push(String(source.value));
+    if (n.type === 'CallExpression' && (callee?.type === 'Import' || callee?.name === 'require') && arg?.type === 'StringLiteral') imports.push(String(arg.value));
+    for (const v of Object.values(n)) {
+      for (const child of Array.isArray(v) ? v : [v]) if (child && typeof child.type === 'string') visit(child as Node);
+    }
+  };
+  try { visit(jsTree(text, path)); } catch { /* The file will be listed as unreadable if applicable. */ }
+  return imports;
 }
 const tagName = (n: unknown): string => { const t = (n as { openingElement?: { name?: Node } })?.openingElement?.name; return t?.type === 'JSXIdentifier' ? String(t.name) : t?.type === 'JSXMemberExpression' ? String((t.property as Node).name) : ''; };
 
@@ -85,6 +110,13 @@ function walk(root: Node, text: string, shift: number, out: Found[], json = fals
         return;
       }
       case 'JSXElement': { const tag = tagName(n); visit(n.openingElement as Node, tag, quiet); for (const c of n.children as Node[]) visit(c, tag, quiet || /^(?:style|script)$/.test(tag)); return; }
+      case 'JSXExpressionContainer': {
+        const value = n.expression as Node;
+        if (value.type === 'StringLiteral' && !codeAttr.test(name)) {
+          add(value.start + 1, value.end - 1, 'string', String(value.value), LETTER.test(String(value.value)));
+        } else visit(value, name, quiet);
+        return;
+      }
       case 'JSXFragment': for (const c of n.children as Node[]) visit(c, name, quiet); return;
       case 'ObjectProperty': { const k = n.key as Node; if (n.computed) visit(k, '', true); visit(n.value as Node, String(k.name ?? k.value ?? ''), quiet); return; }
       case 'VariableDeclarator': if (n.init) visit(n.init as Node, String((n.id as Node).name ?? ''), quiet); return;

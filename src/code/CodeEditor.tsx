@@ -34,11 +34,27 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
   const [asked, setAsked] = useState(0), draft = useRef<{ p: Place; v: string } | null>(null), [drafting, setDrafting] = useState(false), group = useRef<Place[]>([]);
   const pages = useMemo(() => pagesOf(files), [files]), [page, setPage] = useState(''), [html, setHtml] = useState(''), frame = useRef<HTMLIFrameElement>(null), [view, setView] = useState<'words' | 'site'>('words');
   const [using, setUsing] = useState(false), [turn, setTurn] = useState(0), saving = useRef(Promise.resolve(''));
-  const at = page || pages[0] || '', dirty = files.filter(changed), site = live || at;
+  const at = source.build || page || pages[0] || '', dirty = files.filter(changed), site = live || at;
+  const still = !!source.build;
   const put = (next: CodeFile[]) => { latest.current = next; setFiles(next); };
 
   useEffect(() => { document.title = `${source.name} | Resume Builder`; }, [source]);
-  useEffect(() => { if (live || !at) return; let on = true; const t = setTimeout(() => { void buildPreview(source, files, at).then(h => { if (on) setHtml(h); }); }, html ? 250 : 0); return () => { on = false; clearTimeout(t); }; }, [files, at, source, live]);
+  useEffect(() => {
+    if (live || !at || still) return;
+    let on = true;
+    const t = setTimeout(() => { void buildPreview(source, files, at).then(h => { if (on) setHtml(h); }); }, html ? 250 : 0);
+    return () => { on = false; clearTimeout(t); };
+  }, [files, at, source, live, still]);
+  useEffect(() => {
+    if (live || !source.build) return;
+    let current = true;
+    const path = source.build;
+    void import('./snapshot').then(({ buildSnapshot }) => buildSnapshot(source.read, path)).then(
+      html => { if (current) setHtml(html); },
+      () => { if (current) setNote({ bad: true, text: 'The last build could not be read.' }); },
+    );
+    return () => { current = false; };
+  }, [live, source]);
   const unsaved = dirty.length > 0 || drafting;
   useEffect(() => { if (!unsaved) return; const ask = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', ask); return () => removeEventListener('beforeunload', ask); }, [unsaved]);
   useUpdateHold(unsaved ? 'Save your changes before you update the app.' : undefined);
@@ -99,22 +115,31 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
       if (e.source !== frame.current?.contentWindow) return;
       if (d?.portfolio === 'ready') { tell(); return; }
       if (d?.portfolio !== 'words' || !Array.isArray(d.texts)) return;
-      const found = findWords(latest.current, d.texts.filter((t): t is string => typeof t === 'string').slice(0, 6));
-      const go = !live && typeof d.page === 'string' && d.page ? pageAt(at, d.page, pages) : undefined;
+      const found = findWords(latest.current, d.texts.filter((t): t is string => typeof t === 'string').slice(0, 6), !!live || still);
+      const go = !still && !live && typeof d.page === 'string' && d.page ? pageAt(at, d.page, pages) : undefined;
       if (go && go !== at) { setPage(go); return; }
       setQuery('');
-      if (!found.length) setNote({ bad: true, text: 'These words are not written in the code. They may be drawn in a picture or a 3D model, or loaded from the internet.' });
-      else if (found.length === 1) show(found[0]);
-      else setNote({ text: 'These words are in more than one place. Which one do you want to change?', choices: found });
+      if (found.length === 1) show(found[0]);
+      else {
+        group.current = [];
+        setChosen(null);
+        if (!found.length) setNote({ text: 'We could not find a sure match for those words in the source code.' });
+        else setNote({ text: 'These words are in more than one place. Which one do you want to change?', choices: found });
+      }
     };
     addEventListener('message', hear); return () => removeEventListener('message', hear);
-  }, [at, pages, live]);
+  }, [at, pages, live, still]);
 
   const q = query.trim().toLowerCase(), pick = chosen && key(chosen);
   const shown = useMemo(() => files.map(f => ({ f, rows: f.spots.map((s, i) => ({ s, i })).filter(({ s, i }) => (all || s.main || f.was[i] !== s.value) && s.value.trim() && (!q || s.value.toLowerCase().includes(q))) })).filter(x => x.rows.length), [files, all, q]);
   const count = shown.reduce((n, x) => n + x.rows.length, 0), file = chosen && files.find(f => f.path === chosen.path), spot = file?.spots[chosen!.index];
   const lines = file && spot ? file.text.split('\n').slice(Math.max(0, spot.line - 3), spot.line + 2) : [], first = spot ? Math.max(1, spot.line - 2) : 1;
   const from = file && spot ? spot.start - (file.text.lastIndexOf('\n', spot.start - 1) + 1) : 0, cut = from > 48 ? from - 24 : 0, long = spot ? Math.min(from + spot.end - spot.start, lines[spot.line - first]?.length ?? 0) : 0;
+  const other = shown.filter(x => x.f.other);
+  const showFile = ({ f, rows }: typeof shown[number]) => (
+    <section key={f.path} aria-label={f.path}><h2>{f.path}{changed(f) && <small>changed</small>}</h2>
+      <ul>{rows.map(({ s, i }) => <Words key={i} path={f.path} index={i} spot={s} was={f.was[i]} chosen={pick === `${f.path}\n${i}` ? asked + 1 : 0} onChoose={choose} onChange={edit} onDraft={type} />)}</ul></section>
+  );
 
   return (
     <div className={`codes view-${view}${site ? '' : ' no-site'}`}>
@@ -133,17 +158,16 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
           <label className="tick"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} />Show text used by the code too</label>
         </div>
         {!count && <div className="none"><p>{q ? `Nothing in the code says “${query.trim()}”.` : 'We found no words for visitors in these files.'}</p>{!all && <button type="button" className="btn" onClick={() => setAll(true)}>Look in all text</button>}</div>}
-        {shown.map(({ f, rows }) => (
-          <section key={f.path} aria-label={f.path}><h2>{f.path}{changed(f) && <small>changed</small>}</h2>
-            <ul>{rows.map(({ s, i }) => <Words key={i} path={f.path} index={i} spot={s} was={f.was[i]} chosen={pick === `${f.path}\n${i}` ? asked + 1 : 0} onChoose={choose} onChange={edit} onDraft={type} />)}</ul></section>
-        ))}
+        {shown.filter(x => !x.f.other).map(showFile)}
+        {other.length > 0 && <details className="other-files" open={!!q || undefined}><summary>Other files</summary>{other.map(showFile)}</details>}
         {source.unread.length > 0 && <details className="unread"><summary>{source.unread.length} {source.unread.length === 1 ? 'file' : 'files'} could not be read</summary><p>These use a format we cannot read yet, are very large, or have a mistake in the code.</p><ul>{source.unread.map(u => <li key={u}>{u}</li>)}</ul></details>}
       </main>
       <aside className="side" aria-label="Your website and code">
         {site ? <div className="site">
-          <div className="site-bar"><div className="modes" role="group" aria-label="Clicking the website"><button type="button" aria-pressed={!using} onClick={() => setUsing(false)}>Change words</button><button type="button" aria-pressed={using} onClick={() => setUsing(true)}>Use the website</button></div>
-          {!live && pages.length > 1 && <label className="pages">Page<select value={at} onChange={e => setPage(e.target.value)}>{pages.map(p => <option key={p}>{p}</option>)}</select></label>}</div>
-          {live ? <iframe key={turn} ref={frame} title="Your website. Click any words to change them." src={live} /> : <iframe ref={frame} title="Your website. Click any words to change them." sandbox="allow-scripts" srcDoc={html} />}
+          <div className="site-bar">{!still && <div className="modes" role="group" aria-label="Clicking the website"><button type="button" aria-pressed={!using} onClick={() => setUsing(false)}>Change words</button><button type="button" aria-pressed={using} onClick={() => setUsing(true)}>Use the website</button></div>}
+          {!still && !live && pages.length > 1 && <label className="pages">Page<select value={at} onChange={e => setPage(e.target.value)}>{pages.map(p => <option key={p}>{p}</option>)}</select></label>}
+          {still && <p className="hint">{source.stillReason && `${source.stillReason} `}This is a still preview of your last build. Your edits change the source code. Rebuild and reopen the project to see them here.</p>}</div>
+          <iframe key={turn} ref={frame} title={still ? 'Still preview of your last build' : 'Your website. Click any words to change them.'} sandbox={live && !still ? undefined : 'allow-scripts'} src={live} srcDoc={live ? undefined : html} />
         </div> : <div className="needs"><h2>Want to click the words on the page itself?</h2><p>This project has to run before it can be seen. If you have this app’s code on your computer, open a terminal in its folder and run this with the path of your project:</p><code>npm run studio -- "C:\path\to\{source.name}"</code></div>}
         <div className="where">{spot && file
           ? <><p>{file.path}, line {spot.line}</p><pre tabIndex={0} aria-label="The code around these words">{lines.map((l, i) => <span key={i} className={first + i === spot.line ? 'on' : undefined}><i>{first + i}</i>{first + i === spot.line ? <>{cut > 0 && '…'}{l.slice(cut, from)}<mark>{l.slice(from, Math.min(long, from + 300))}</mark>{l.slice(long, long + 200)}</> : l.slice(0, 300)}{'\n'}</span>)}</pre></>

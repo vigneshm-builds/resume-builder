@@ -67,6 +67,10 @@
 <li><a class="text-gray-600 transition-colors duration-300 hover:text-[var(--accent-color)]" href="{{HREF}}">{{LABEL}}</a></li>
 </template>
 
+<template id="project-link">
+<a class="project-arrow" href="{{HREF}}" aria-label="{{LABEL}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+</template>
+
 <template id="photo">
 <img class="rounded-xl max-w-full" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
 </template>
@@ -102,7 +106,8 @@
 <template id="project">
 <div class="group relative"{{ITEM}}>
   <div class="block relative p-4 sm:p-6 md:p-8 bg-gray-50 rounded-xl sm:rounded-2xl border border-gray-200 transition-all duration-300">
-    <div class="space-y-4">
+    {{GO}}
+    <div class="space-y-4 project-copy">
       <div>
         <span class="text-sm font-mono copied-accent">{{N}}</span>
         <h3 class="text-xl sm:text-2xl font-bold text-gray-900 mt-1"{{TITLE_FIELD}}>{{TITLE}}</h3>
@@ -113,7 +118,6 @@
       <ul class="space-y-2"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
       <ul class="tool-chips" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
       <p class="text-sm sm:text-base text-gray-600"{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
-      <ul class="flex flex-wrap gap-x-6">{{GO}}</ul>
       <p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p>
     </div>
   </div>
@@ -132,7 +136,7 @@
       </div>
       <span class="text-xs sm:text-sm text-gray-500 mt-2 sm:mt-0"{{WHEN_FIELD}}>{{WHEN}}</span>
     </div>
-    <ul class="space-y-2"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="space-y-2{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
     <ul class="tool-chips" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
     <p class="text-sm sm:text-base text-gray-600"{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
     <ul class="flex flex-wrap gap-x-6">{{GO}}</ul>
@@ -147,4 +151,8 @@
 
 <template id="tool">
 <li class="tool-chip bg-gray-900 text-white rounded-md sm:rounded-lg text-xs sm:text-sm font-medium">{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li class="skill-chip"{{FIELD}}>{{VALUE}}</li>
 </template>

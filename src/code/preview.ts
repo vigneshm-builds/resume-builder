@@ -1,6 +1,6 @@
 import type { CodeFile, Source } from './project';
 
-const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', avif: 'image/avif', ico: 'image/x-icon', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf', mp4: 'video/mp4', webm: 'video/webm' };
+export const assetTypes: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', avif: 'image/avif', ico: 'image/x-icon', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf', mp4: 'video/mp4', webm: 'video/webm' };
 /** Reports clicks to the app. It runs inside the closed-off preview and can do nothing else. */
 export const REPORTER = `(() => {
   let on = true; const style = document.createElement('style'); style.textContent = '*, *::before, *::after { pointer-events: auto !important; cursor: text !important; }';
@@ -14,7 +14,13 @@ export const REPORTER = `(() => {
     if (!on) return;
     e.preventDefault(); e.stopImmediatePropagation();
     let n = document.elementsFromPoint(e.clientX, e.clientY).find(own) || e.target; const a = n.closest && n.closest('a[href]'), out = [];
-    for (let i = 0; n && n.nodeType === 1 && n !== document.body && i < 5; i++, n = n.parentElement) { const t = (n.textContent || n.getAttribute('alt') || n.value || n.placeholder || '').trim(); if (t && t.length < 700) out.push(t); }
+    const hit = document.caretPositionFromPoint?.(e.clientX, e.clientY)?.offsetNode ?? document.caretRangeFromPoint?.(e.clientX, e.clientY)?.startContainer;
+    if (hit?.nodeType === 3 && n.contains(hit) && hit.data.trim()) out.push(hit.data.trim());
+    if (!out.length && /^(?:IMG|INPUT)$/.test(n.tagName)) {
+      const label = n.getAttribute('alt') || n.value || n.placeholder || '';
+      if (label) out.push(label);
+    }
+    for (let i = 0; n && n.nodeType === 1 && n !== document.body && i < 5; i++, n = n.parentElement) { const t = (n.innerText || n.textContent || '').trim(); if (t && t.length < 700) out.push(t); }
     parent.postMessage({ portfolio: 'words', texts: out, page: a ? a.getAttribute('href') : '' }, '*');
   }, true);
 })()`;
@@ -34,7 +40,7 @@ export const pagesOf = (files: CodeFile[]) => mustRun(files) ? [] : files.filter
 export async function buildPreview(source: Source, files: CodeFile[], page: string): Promise<string> {
   const text = async (path: string) => { const f = files.find(x => x.path === path); if (f) return f.text; const b = await source.read(path); return b && new TextDecoder().decode(b); };
   const known = new Map<string, Promise<string | null>>();
-  const data = (path: string) => { if (!known.has(path)) known.set(path, (async () => { const type = TYPES[/\.(\w+)$/.exec(path)?.[1].toLowerCase() ?? ''], b = type ? await source.read(path) : null; if (!b || b.length > 12_000_000) return null; return new Promise<string>(done => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.readAsDataURL(new Blob([b as Uint8Array<ArrayBuffer>], { type })); }); })()); return known.get(path)!; };
+  const data = (path: string) => { if (!known.has(path)) known.set(path, (async () => { const type = assetTypes[/\.(\w+)$/.exec(path)?.[1].toLowerCase() ?? ''], b = type ? await source.read(path) : null; if (!b || b.length > 12_000_000) return null; return new Promise<string>(done => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.readAsDataURL(new Blob([b as Uint8Array<ArrayBuffer>], { type })); }); })()); return known.get(path)!; };
   const css = async (body: string, from: string): Promise<string> => { const found = [...body.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/g)], urls = await Promise.all(found.map(m => { const p = resolve(from, m[2]); return p ? data(p) : null; })); let k = 0; return body.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/g, whole => { const u = urls[k++]; return u ? `url("${u}")` : whole; }); };
   const doc = new DOMParser().parseFromString(await text(page) ?? '', 'text/html');
   await Promise.all([...doc.querySelectorAll<HTMLLinkElement>('link[rel~=stylesheet][href]')].map(async l => { const p = resolve(page, l.getAttribute('href')!), body = p && await text(p); if (!body) return; const s = doc.createElement('style'); s.textContent = (await css(body, p)).replace(/<\/style/gi, '<\\/style'); if (l.media) s.media = l.media; l.replaceWith(s); }));

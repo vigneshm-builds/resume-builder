@@ -614,6 +614,8 @@ main { min-width: 0; }
 .btn-brand { --btn-bg: var(--key); --btn-fg: var(--onkey); }
 .btn-light { --btn-bg: var(--color-paper); --btn-fg: var(--color-ink); }
 .copied-points { list-style: disc; padding-inline-start: 1.35em; }
+.skill-chips { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; padding: 0; }
+.skill-chip { padding: .35rem .85rem; color: var(--ink); border: 1px solid var(--ink); border-radius: 1rem; font-size: .875rem; }
 .project-name-panel {
   aspect-ratio: 16 / 10; display: grid; place-items: center; padding: 1.5rem;
   background: var(--key); color: var(--onkey); text-align: center;

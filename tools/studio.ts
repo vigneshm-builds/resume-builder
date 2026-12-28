@@ -12,6 +12,7 @@ import type { AddressInfo } from 'node:net';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
+import { studioPreview } from './studio-preview.ts';
 
 const HOME = dirname(dirname(fileURLToPath(import.meta.url))), HERE = '127.0.0.1';
 const args = process.argv.slice(2), quiet = args.includes('--no-open'), given = args.find(a => !a.startsWith('--'));
@@ -29,11 +30,7 @@ if (!existsSync(given!) || !statSync(given!).isDirectory()) fail(`There is no fo
 const root = realpathSync(resolve(given!)), inRoot = (path: string) => { try { const real = realpathSync(join(root, path)); return real.startsWith(root + sep) ? real : null; } catch { return null; } };
 
 /** Starts the project the way its author does, and waits for its address */
-async function run(): Promise<URL | null> {
-  if (!existsSync(join(root, 'package.json'))) return null;
-  const scripts = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8').replace(/^\ufeff/, '')) as { scripts?: Record<string, string> }).scripts ?? {}, name = ['dev', 'start', 'develop', 'serve'].find(s => scripts[s]);
-  if (!name) { if (existsSync(join(root, 'index.html'))) return null; fail('This project has no "dev" or "start" script in package.json, so it cannot be run.'); }
-  if (!existsSync(join(root, 'node_modules')) && !existsSync(join(dirname(root), 'node_modules'))) fail(`This project's packages are not installed. Installing runs other people's code, so do it yourself if you trust the project:\n  cd "${root}"\n  npm install\nThen run this again.`);
+async function run(name: string): Promise<URL> {
   console.log(`Running "npm run ${name}" in ${root}\nThis runs the project's own code on your computer.`);
   child = spawn(`npm run ${name}`, { cwd: root, shell: true, detached: process.platform !== 'win32', env: { ...process.env, BROWSER: 'none', NO_COLOR: '1', FORCE_COLOR: '0' }, stdio: ['ignore', 'pipe', 'pipe'] });
   return new Promise(done => {
@@ -44,13 +41,33 @@ async function run(): Promise<URL | null> {
     child!.on('exit', () => { clearTimeout(late); if (!stopping) fail(`The project stopped. It said:\n${said.slice(-1500)}`); });
   });
 }
-const target = await run();
-if (target?.protocol === 'https:') fail('This project uses https on your computer, which is not supported yet. Turn that off in its settings and try again.');
-
 const listen = (s: Server) => new Promise<number>(done => s.listen(0, HERE, () => done((s.address() as AddressInfo).port)));
 const finder = createHttp(), port = await listen(finder); await new Promise(r => finder.close(r));
 const vite = await createServer({ root: HOME, configFile: join(HOME, 'vite.config.ts'), logLevel: 'error', server: { host: HERE, port, strictPort: true, cors: false, open: false, hmr: false, ws: false }, plugins: [{ name: 'studio', configureServer(s) { s.middlewares.use('/studio-api', (q, r) => { void answer(q, r); }); } }] });
-const { gather, skipped } = await vite.ssrLoadModule('/src/code/project.ts') as typeof import('../src/code/project'), { REPORTER } = await vite.ssrLoadModule('/src/code/preview.ts') as typeof import('../src/code/preview');
+const { finishedBuild, gather, skipped } = await vite.ssrLoadModule('/src/code/project.ts') as typeof import('../src/code/project'), { REPORTER } = await vite.ssrLoadModule('/src/code/preview.ts') as typeof import('../src/code/preview');
+const read = async (path: string) => {
+  const real = inRoot(path);
+  return real && statSync(real).isFile() ? new Uint8Array(await readFile(real)) : null;
+};
+const manifestPath = join(root, 'package.json');
+const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8').replace(/^\ufeff/, '')) : {};
+const installed = existsSync(join(root, 'node_modules')) || existsSync(join(dirname(root), 'node_modules'));
+const preview = await studioPreview(manifest, installed, () => finishedBuild(read));
+const build = preview.kind === 'still' ? preview.build : undefined;
+const stillReason = preview.kind === 'still' ? preview.reason : undefined;
+if (stillReason) console.log(`${stillReason} Showing a still preview of the last build. Edits change your source code.`);
+if (preview.kind === 'missing-packages') {
+  fail(`${preview.reason} Run npm install inside "${root}" if you trust the project, then open Studio again.`);
+}
+if (preview.kind === 'no-script' && !existsSync(join(root, 'index.html'))) {
+  fail(`${preview.reason} We could not find a finished build or an index.html to show.`);
+}
+const target = preview.kind === 'live' ? await run(preview.script) : null;
+if (target?.protocol === 'https:') fail('This project uses https on your computer, which is not supported yet. Turn that off in its settings and try again.');
+const snapshot = build ? await (async () => {
+  const { buildSnapshot } = await vite.ssrLoadModule('/src/code/snapshot.ts') as typeof import('../src/code/snapshot');
+  return buildSnapshot(read, build);
+})() : undefined;
 
 // ---- The project's website, with the click reporter added to each page
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff', '.glb': 'model/gltf-binary', '.mp4': 'video/mp4', '.pdf': 'application/pdf' };
@@ -60,6 +77,11 @@ const mine = (q: IncomingMessage, at: number) => q.headers.host === `${HERE}:${a
 let sitePort = 0;
 const site = createHttp((q, r) => {
   if (!mine(q, sitePort)) { r.writeHead(403).end(); return; }
+  if (snapshot) {
+    if (q.url !== '/') { r.writeHead(404).end(); return; }
+    r.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(snapshot);
+    return;
+  }
   if (!target) { void serveFile(q, r); return; }
   const page = /text\/html/.test(q.headers.accept ?? ''), headers = headersTo(q); if (page) headers['accept-encoding'] = 'identity';
   const up = request({ host: target.hostname.replace(/[[\]]/g, ''), port: target.port, path: q.url, method: q.method, headers }, a => {
@@ -100,9 +122,9 @@ async function answer(q: IncomingMessage, r: ServerResponse) {
   if (!mine(q, port) || q.headers['x-studio-key'] !== token || (q.headers.origin && q.headers.origin !== `http://${HERE}:${port}`)) { say(403, { problem: 'Open the address shown in the terminal.' }); return; }
   try {
     if (q.method === 'GET') {
-      const { files, unread } = await gather(await list(), async path => new Uint8Array(await readFile(join(root, path))));
+      const { files, unread } = await gather(await list(), read);
       known.clear(); for (const f of files) known.add(f.path);
-      say(200, { name: basename(root), site: `http://${HERE}:${sitePort}${target?.pathname ?? '/'}`, reload: !target, unread, files: files.map(f => ({ path: f.path, text: f.text })) }); return;
+      say(200, { name: basename(root), site: `http://${HERE}:${sitePort}${target?.pathname ?? '/'}`, build, stillReason, reload: !target && !build, unread, files: files.map(f => ({ path: f.path, text: f.text, other: f.other })) }); return;
     }
     let body = ''; for await (const b of q.setEncoding('utf8')) { body += b as string; if (body.length > 5_000_000) { say(413, { problem: 'This file is too large.' }); return; } }
     const { path, was, text } = JSON.parse(body) as { path: string; was: string; text: string }, real = known.has(path) && typeof text === 'string' ? inRoot(path) : null;

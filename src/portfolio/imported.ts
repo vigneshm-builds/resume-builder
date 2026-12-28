@@ -51,7 +51,8 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
       const optional = k === 'tools' || k === 'link';
       text[`${k.toUpperCase()}_FIELD`] = (optional && !work) || (k === 'link' && !edit) ? ' hidden' : field(`${path}.${k}`, values[k], hints[k]);
     }
-    const points = i.points.map((value, n) => edit || value ? fill('point', {
+    const point = section === 'skills' && fragments.has('skill-point') ? 'skill-point' : 'point';
+    const points = i.points.map((value, n) => edit || value ? fill(point, {
       VALUE: esc(value), FIELD: field(`${path}.points.${n}`, value, section === 'skills' ? 'A skill' : 'What you did'),
     }) : '').join('');
     const tools = work && !edit && fragments.has('tool')
@@ -63,7 +64,7 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
       ? fill('project-panel', { TITLE: esc(i.title) }) : '';
     return fill(project ? 'project' : section === 'skills' && fragments.has('skill') ? 'skill' : 'item', {
       ...text, ITEM: edit ? ` data-item="${esc(path)}"` : '', N: String(index + 1).padStart(2, '0'),
-      POINTS: points, POINTS_HIDDEN: points ? '' : ' hidden',
+      POINTS: points, POINTS_HIDDEN: points ? '' : ' hidden', SKILL_POINTS: point === 'skill-point' ? ' skill-chips' : '',
       TOOLS_CHIPS: tools, TOOLS_CHIPS_HIDDEN: tools ? '' : ' hidden',
       TOOLS_EDITOR: work && edit ? text.TOOLS_FIELD : ' hidden', TOOLS_EDIT_VALUE: edit ? text.TOOLS : '',
       PICTURE: projectImage || projectPanel,

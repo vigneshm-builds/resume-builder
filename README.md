@@ -14,13 +14,17 @@ The six 3D designs are built into the app and work offline after your first visi
 
 Open `#/code` (Portfolio, then Edit a portfolio you already have) and choose your project folder or a zip. The app shows every piece of text in your HTML, JavaScript, TypeScript, JSON and Markdown files as a readable page. Type over any words and only those characters change in your files. Words inside pictures or 3D models cannot be edited.
 
-Projects that must run first can be edited on the live page too. This is tested with Vite and React, and should work with other tools that start with `npm run dev` or `npm start`, such as Next.js. Install the project's packages, then run this in the resume builder's folder:
+The browser editor shows a still preview if it finds a finished build in `out`, `dist` or `build`. Edits change the source files. Rebuild and reopen the project to update that preview.
+
+To edit a running site, install the project's packages and run this in the Resume Builder folder:
 
 ```
 npm run studio -- "C:\path\to\your-portfolio"
 ```
 
-It starts the project's own dev server, so use it only with code you trust. Click any words on the page to change them. Changes are saved in your files straight away, and Undo puts them back.
+Studio runs the project's own dev or start script, even if it finds an older build. Only run it with code you trust. Changes are saved to your source files straight away. A dev server with live updates shows the new words as you edit. If the script serves a production build, rebuild to see the edits.
+
+If the project has no start script or its packages are missing, Studio uses a finished build as a still preview when one is available and tells you why.
 
 ## Your work stays on your device
 

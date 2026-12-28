@@ -121,7 +121,7 @@
   <h3 class="text-3xl/tight font-medium tracking-tight"{{TITLE_FIELD}}>{{TITLE}}</h3>
   <p class="text-muted"{{ORG_FIELD}}>{{ORG}}</p>
   <p class="text-caption text-muted"{{WHEN_FIELD}}>{{WHEN}}</p>
-  <ul class="copied-points text-muted"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <ul class="copied-points text-muted{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
   <p class="text-caption uppercase"{{TOOLS_FIELD}}>{{TOOLS}}</p>
   <ul class="flex flex-wrap items-center gap-6">{{GO}}</ul>
   <p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p>
@@ -130,4 +130,8 @@
 
 <template id="point">
 <li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li class="skill-chip"{{FIELD}}>{{VALUE}}</li>
 </template>

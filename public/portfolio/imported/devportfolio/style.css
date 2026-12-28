@@ -882,6 +882,19 @@ main h2 { font-size: clamp(1.75rem, 3.4vw, 3.75rem); line-height: 1.08; }
 @media (min-width: 64rem) { main h2 { font-size: clamp(1.75rem, 3vw, 3.75rem); } }
 .tool-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
 .tool-chip { padding: .3rem .7rem; }
+.project-arrow {
+  position: absolute; top: 1rem; right: 1rem; z-index: 1;
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+  border-radius: 50%; background: var(--color-gray-900); color: white;
+}
+.project-arrow:hover { background: var(--key); color: var(--onkey); }
+.project-arrow + .project-copy > :first-child { padding-inline-end: 3rem; }
+@media (max-width: 25rem) {
+  .project-arrow + .project-copy > :first-child { padding-inline-end: 0; }
+  .project-arrow + .project-copy > :first-child > h3 { margin-top: 1.75rem; }
+}
+.skill-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.skill-chips > .skill-chip { margin: 0; padding: .3rem .8rem; border-radius: 1rem; background: var(--color-gray-100); font-size: .875rem; }
 img { max-width: 100%; height: auto; }
 main { min-width: 0; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }

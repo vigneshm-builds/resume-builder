@@ -1,7 +1,9 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { change, findWords, openZip, pack } from '../src/code/project';
 import { CannotChange, replace, scan } from '../src/code/scan';
+import { buildSnapshot } from '../src/code/snapshot';
+import { studioPreview } from '../tools/studio-preview';
 
 const nasty = `It's "50%" \`tick\` \${x} <b> & &amp; {y} \\n back\\slash தமிழ் 🎉`;
 const main = (p: string, t: string) => scan(p, t).filter(s => s.main).map(s => s.value);
@@ -83,5 +85,80 @@ describe('a whole project', () => {
     expect(findWords(source.files, ['Intern'])).toHaveLength(2);
     expect(findWords(source.files, ['Hi Asha']).map(p => source.files[0].spots[p.index].value)).toEqual(['Asha']);
     expect(findWords(source.files, ['Not there at all'])).toEqual([]);
+  });
+});
+
+describe('a Next.js portfolio with a finished export', () => {
+  const project = {
+    'package.json': '{"dependencies":{"next":"16.0.0"},"scripts":{"dev":"next dev"}}',
+    'tsconfig.json': '{"compilerOptions":{"paths":{"@/*":["./src/*"]}}}',
+    'src/app/page.tsx': `import { Dashboard } from '@/components/Dashboard'; export default function Home() { return <main><h1>Sensor lab</h1><Dashboard /></main>; }`,
+    'src/components/Dashboard.tsx': `import { metrics } from '../data/metrics'; export const Dashboard = () => <>{metrics.map(report => <article key={report.id}>{report.stat}</article>)}</>;`,
+    'src/data/metrics.ts': `export const metrics = [{title:'Secondary', stat:'94%', id:'MACRO', className:'bg-red-400', color:'#fff', img:'/icons/lab.svg'}, {stat:'97.6%'}, {stat:'7.7'}, {short:'CRM',tools:['PyQt5','SQL','BERT','TF-IDF','Node.js','SQLAlchemy']}];`,
+    'screens/Sample.tsx': `export const Sample = () => <h1>Example words which are unused</h1>;`,
+    'out/index.html': `<!doctype html><head><link rel="stylesheet" href="/_next/static/page.css"><script src="/_next/main.js"></script></head>
+      <body><div id="loader">Loading</div><h1>Sensor lab</h1><p>Accuracy <strong>94%</strong></p>
+      <img src="/plot.svg" srcset="/plot.svg 1x" onload="bad()"><script>document.body.append('never run');</script>
+      <iframe src="https://example.com/"></iframe></body>`,
+    'out/_next/static/page.css': `@import 'extra.css'; #loader{position:fixed;inset:0} h1{background-image:url('../../plot.svg')}`,
+    'out/_next/static/extra.css': 'h1{color:rgb(20, 30, 40)}',
+    'out/plot.svg': '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32"/></svg>',
+  };
+  const open = (files: Record<string, string> = project) => openZip('sensor-lab.zip', zipSync(Object.fromEntries(Object.entries(files).map(([p, t]) => [p, strToU8(t)]))));
+
+  it('displays a self-contained still preview while leaving the build out of the editable files', async () => {
+    for (const dir of ['out', 'dist', 'build']) {
+      const source = await open(Object.fromEntries(Object.entries(project).map(([p, t]) => [p.replace(/^out\//, `${dir}/`), t])));
+      expect(source.build).toBe(`${dir}/index.html`);
+      expect(source.files.every(f => !f.path.startsWith(`${dir}/`))).toBe(true);
+      const preview = await buildSnapshot(source.read, source.build!);
+      expect(preview).toContain('<strong>94%</strong>');
+      expect(preview).toContain('color:rgb(20, 30, 40)');
+      expect(preview.match(/data:image\/svg\+xml;base64,/g)).toHaveLength(2);
+      expect(preview).toContain("getComputedStyle(e).position !== 'fixed'");
+      expect(preview).not.toMatch(/never run|main\.js|srcset|onload=|<iframe/);
+      const edited = change(source.files[0], source.files[0].spots.findIndex(s => s.value === 'Sensor lab'), 'New name');
+      expect(strFromU8(unzipSync(pack(source, [edited]))[`${dir}/index.html`])).toBe(project['out/index.html']);
+    }
+  });
+
+  it('puts the Next page and its imported data ahead of an unused sample', async () => {
+    const { files } = await open();
+    expect(files.filter(f => f.spots.some(s => s.main)).map(f => [f.path, f.other])).toEqual([
+      ['src/app/page.tsx', false], ['src/data/metrics.ts', false], ['screens/Sample.tsx', true],
+    ]);
+  });
+
+  it('exposes stats and tool names and keeps plumbing out of the default view', () => {
+    const path = 'src/data/metrics.ts', before = project[path], spots = scan(path, before);
+    expect(spots.filter(s => s.main).map(s => s.value)).toEqual([
+      'Secondary', '94%', '97.6%', '7.7', 'CRM', 'PyQt5', 'SQL', 'BERT', 'TF-IDF', 'Node.js', 'SQLAlchemy',
+    ]);
+    expect(replace(path, before, spots.find(s => s.value === '94%')!, '95%')).toBe(before.replace('94%', '95%'));
+  });
+
+  it('uses only a sure match to the clicked words in Studio', async () => {
+    const { files } = await open();
+    const exact = findWords(files, ['94%', 'Secondary 94%', 'Secondary'], true);
+    expect(exact).toHaveLength(1);
+    expect(files.find(f => f.path === exact[0].path)?.spots[exact[0].index].value).toBe('94%');
+    expect(findWords(files, ['93%', 'Secondary 93%', 'Secondary'], true)).toEqual([]);
+    expect(findWords(files, ['Example words which are unused'], true)).toEqual([]);
+  });
+});
+
+describe('Studio preview selection', () => {
+  it('prefers a runnable script to an existing build', async () => {
+    const oldBuild = vi.fn(async () => 'out/index.html');
+    const scripts = { dev: 'vite', start: 'next start' };
+    expect(await studioPreview({ scripts, devDependencies: { vite: '^8' } }, true, oldBuild)).toEqual({ kind: 'live', script: 'dev' });
+    expect(await studioPreview({ scripts: { start: 'node server.js' } }, false, oldBuild)).toEqual({ kind: 'live', script: 'start' });
+    expect(oldBuild).not.toHaveBeenCalled();
+  });
+
+  it('explains why it falls back to the build', async () => {
+    const oldBuild = async () => 'dist/index.html';
+    expect(await studioPreview({}, false, oldBuild)).toMatchObject({ kind: 'still', build: 'dist/index.html', reason: /no script/ });
+    expect(await studioPreview({ scripts: { dev: 'next dev' }, dependencies: { next: '^16' } }, false, oldBuild)).toMatchObject({ kind: 'still', reason: /packages are not installed/ });
   });
 });
