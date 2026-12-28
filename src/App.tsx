@@ -5,6 +5,8 @@ import { Editor } from './ui/Editor';
 import { Home } from './ui/Home';
 import { STEPS } from './ui/steps';
 
+const PortfolioHome = lazy(() => import('./portfolio/PortfolioHome').then(module => ({ default: module.PortfolioHome })));
+const PortfolioPage = lazy(() => import('./portfolio/PortfolioEditor').then(module => ({ default: module.PortfolioPage })));
 const FileEditor = lazy(() => import('./ui/FileEditor').then(module => ({ default: module.FileEditor })));
 
 export function App() {
@@ -19,6 +21,8 @@ export function App() {
     return <main className="lost"><h1>This resume is not on this device</h1><p>It may have been deleted, or made in another browser.</p><a className="btn primary" href="#/">See my resumes</a></main>;
   }
   if (!id && open) { setOpen(null); return null; }
+  const folio = /^#\/portfolio(?:\/(\w+))?/.exec(hash);
+  if (folio) return <Suspense fallback={<p role="status">Opening…</p>}>{folio[1] ? <PortfolioPage key={folio[1]} id={folio[1]} /> : <PortfolioHome />}</Suspense>;
   if (file) return <Suspense fallback={<p role="status">Opening your PDF…</p>}><FileEditor key={file} id={file} /></Suspense>;
   return open ? <Editor key={open.id} initial={open} step={Math.min(Math.max(Number(m?.[2] ?? 1), 1), STEPS.length) - 1} ask={m?.[3] ?? ''} /> : <Home />;
 }

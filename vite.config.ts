@@ -1,10 +1,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { threeGlobal } from './tools/three-global.ts';
 
 export default defineConfig({
   base: './',
   plugins: [
+    threeGlobal(),
     react(),
     VitePWA({
       registerType: 'prompt',

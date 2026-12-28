@@ -50,3 +50,12 @@ Refused with a reason: more than one page, two columns, scans, locked files, ver
 ## Whole entries in uploaded PDFs
 
 `src/pdf/entries.ts` finds sections and the projects, jobs and degrees inside them. A new or replacing entry copies the rows, letters, bullets and gaps of the fullest entry already in that section. A new section also copies a heading and its line.
+
+## Portfolio websites
+
+- **Made here, not collected.** Most popular 3D portfolios on GitHub have no licence, or copy one that has none. Every scene is our own code, so students can publish it safely.
+- **Real HTML first.** All words are in the page and the 3D sits behind it. Search engines, screen readers, reduced motion and devices without WebGL still get everything.
+- **No build step.** A download is `index.html`, `style.css`, `scene.js`, `three.js`, fonts and pictures. Plain scripts are used because browsers block modules in files opened from a folder. `three.js` is made from the npm package by `tools/three-global.ts`.
+- **Editing code stays in the app.** `src/portfolio/edit.ts` is added to the preview only.
+- **Phone number.** It is not copied from the resume, because a website is public. The student can add it.
+- **Storage.** Portfolios are in IndexedDB (`portfolios`), because pictures do not fit in localStorage.
