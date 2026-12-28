@@ -5,7 +5,7 @@ export interface CodeFile { path: string; text: string; /** as it is on disk */ 
 export interface Source { name: string; kind: 'folder' | 'zip' | 'copy' | 'studio'; files: CodeFile[]; /** Files whose words we cannot reach */ unread: string[]; read(path: string): Promise<Uint8Array | null>; write?(f: CodeFile): Promise<void> }
 
 const SKIP = /(?:^|\/)(?:node_modules|bower_components|vendor|dist|build|out|coverage|__MACOSX|\.[^/]+)\//, SKIP_FILE = /(?:^|\/)\.[^/]+$|\.min\.\w+$|(?:^|\/)(?:package-lock|npm-shrinkwrap|composer)\.json$/;
-const OTHER = /\.(?:vue|svelte|astro|php|mdx|pug|hbs|ejs)$/i, MOST = 1_000_000;
+const OTHER = /\.(?:vue|svelte|astro|php|mdx|pug|hbs|ejs)$/i, MOST = 1_000_000, LIBRARY = 150_000;
 export const skipped = (path: string) => SKIP.test(path) || SKIP_FILE.test(path);
 const decode = (b: Uint8Array) => new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(b);
 
@@ -19,11 +19,12 @@ export async function gather(all: { path: string; size: number }[], read: Source
     if (skipped(path)) continue;
     if (OTHER.test(path)) { unread.push(path); continue; }
     if (!canScan(path)) continue;
-    if (size > MOST) { unread.push(path); continue; }
+    // A script this long is a library, such as three.js, and not something a person wrote
+    if (size > (/\.[mc]?js$/i.test(path) ? LIBRARY : MOST)) { unread.push(path); continue; }
     try { const b = await read(path); if (b) { const f = openFile(path, decode(b)); if (f.spots.length) files.push(f); } } catch { unread.push(path); }
   }
   // Start with the file that says the most
-  const weight = (f: CodeFile) => f.spots.filter(s => s.main).length - (/readme|\.md$|config|test/i.test(f.path) ? 1e6 : 0);
+  const weight = (f: CodeFile) => f.spots.filter(s => s.main).length - (/readme|\.md$|config|test/i.test(f.path) ? 1e6 : 0) + (/(?:^|\/)index\.html?$/i.test(f.path) && f.spots.some(s => s.kind === 'html' && s.name === 'h1') ? 1e5 : 0);
   return { files: files.sort((a, b) => weight(b) - weight(a)), unread };
 }
 
@@ -40,7 +41,9 @@ export async function openFolder(): Promise<Source> {
   const root = await (window as unknown as { showDirectoryPicker(o: object): Promise<Dir> }).showDirectoryPicker({ id: 'portfolio-code', mode: 'readwrite' }), handles = new Map<string, FileSystemFileHandle>(), all: { path: string; size: number }[] = [];
   const look = async (dir: Dir, at: string) => { for await (const h of dir.values()) { const path = at + h.name; if (h.kind === 'directory') { if (!skipped(`${path}/`)) await look(h as Dir, `${path}/`); } else { handles.set(path, h as FileSystemFileHandle); all.push({ path, size: canScan(path) ? (await (h as FileSystemFileHandle).getFile()).size : 0 }); } } };
   await look(root, '');
-  const read = async (path: string) => { const h = handles.get(path); return h ? new Uint8Array(await (await h.getFile()).arrayBuffer()) : null; };
+  // The website may need files we do not look for words in, so those are fetched when asked for
+  const find = async (path: string) => { const known = handles.get(path); if (known) return known; let dir: FileSystemDirectoryHandle = root; const parts = path.split('/'), file = parts.pop()!; try { for (const p of parts) dir = await dir.getDirectoryHandle(p); return await dir.getFileHandle(file); } catch { return null; } };
+  const read = async (path: string) => { const h = await find(path); return h ? new Uint8Array(await (await h.getFile()).arrayBuffer()) : null; };
   return { name: root.name, kind: 'folder', read, ...await gather(all, read), async write(f) {
     const now = await read(f.path);
     if (!now || decode(now) !== f.saved) throw new CannotChange(`${f.path} was changed in another program.`);

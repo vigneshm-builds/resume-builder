@@ -27,7 +27,8 @@ const resolve = (from: string, to: string) => {
   return out.join('/');
 };
 /** Pages that open without a build step */
-export const pagesOf = (files: CodeFile[]) => files.filter(f => /\.html?$/i.test(f.path) && !/<script[^>]+src=["'][^"']*\.(?:jsx|tsx|ts)["']|%PUBLIC_URL%/.test(f.text)).map(f => f.path).sort((a, b) => Number(!/^index\.html?$/i.test(a)) - Number(!/^index\.html?$/i.test(b)) || a.split('/').length - b.split('/').length);
+const mustRun = (files: CodeFile[]) => { try { const { scripts = {} } = JSON.parse(files.find(f => f.path === 'package.json')?.text ?? '{}') as { scripts?: Record<string, string> }; return !!(scripts.dev || scripts.start); } catch { return false; } };
+export const pagesOf = (files: CodeFile[]) => mustRun(files) ? [] : files.filter(f => /\.html?$/i.test(f.path) && !/<script[^>]+src=["'][^"']*\.(?:jsx|tsx|ts)["']|%PUBLIC_URL%/.test(f.text)).map(f => f.path).sort((a, b) => Number(!/^index\.html?$/i.test(a)) - Number(!/^index\.html?$/i.test(b)) || a.split('/').length - b.split('/').length);
 
 /** One page with its styles, scripts and pictures inside it, so it can run closed off from this app */
 export async function buildPreview(source: Source, files: CodeFile[], page: string): Promise<string> {
@@ -40,6 +41,8 @@ export async function buildPreview(source: Source, files: CodeFile[], page: stri
   await Promise.all([...doc.querySelectorAll('script[src]')].map(async s => { const p = resolve(page, s.getAttribute('src')!), body = p && await text(p); if (body) { s.removeAttribute('src'); s.textContent = body.replace(/<\/script/gi, '<\\/script'); } }));
   await Promise.all([...doc.querySelectorAll('img[src], source[src], video[src], video[poster]')].flatMap(e => ['src', 'poster'].map(async k => { const v = e.getAttribute(k), p = v && resolve(page, v), u = p && await data(p); if (u) e.setAttribute(k, u); })));
   await Promise.all([...doc.querySelectorAll<HTMLElement>('[style*="url("], style')].map(async e => { if (e.tagName === 'STYLE') e.textContent = await css(e.textContent ?? '', page); else e.setAttribute('style', await css(e.getAttribute('style')!, page)); }));
+  // Once a script is inside the page it no longer waits by itself
+  for (const d of doc.querySelectorAll('script[defer]:not([src]):not([type=module])')) doc.body.append(d);
   const s = doc.createElement('script'); s.textContent = REPORTER; doc.head.prepend(s);
   return `<!doctype html>\n${doc.documentElement.outerHTML}`;
 }

@@ -9,19 +9,19 @@ const key = (p: Place) => `${p.path}\n${p.index}`;
 const about: Partial<Record<Spot['role'], string>> = { picture: 'Picture description', address: 'Link goes to', label: 'Label' };
 
 /** One piece of the manuscript, set in the style it has on the page */
-const Words = memo(function Words({ path, index, spot, was, chosen, onChoose, onChange }: { path: string; index: number; spot: Spot; was: string; chosen: boolean; onChoose: (p: Place) => void; onChange: (p: Place, v: string) => string }) {
+const Words = memo(function Words({ path, index, spot, was, chosen, onChoose, onChange, onDraft }: { path: string; index: number; spot: Spot; was: string; /** Goes up each time these words are asked for */ chosen: number; onChoose: (p: Place) => void; onChange: (p: Place, v: string) => string; onDraft: (p: Place, v: string | null) => void }) {
   const [v, setV] = useState(spot.value), [error, setError] = useState(''), box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { setV(spot.value); setError(''); }, [spot.value]);
   useEffect(() => { if (chosen && box.current && document.activeElement !== box.current) { box.current.focus({ preventScroll: true }); box.current.scrollIntoView({ block: 'center' }); } }, [chosen]);
   // Browsers without field-sizing need the height set
   useEffect(() => { const b = box.current; if (b && !CSS.supports('field-sizing', 'content')) { b.style.height = 'auto'; b.style.height = `${b.scrollHeight}px`; } }, [v]);
-  const put = () => { if (v === spot.value) return; const problem = onChange({ path, index }, v); setError(problem); if (!problem) setV(x => x); };
+  const put = () => { onDraft({ path, index }, null); if (v === spot.value) return; const problem = onChange({ path, index }, v); setError(problem); if (!problem) setV(x => x); };
   const label = spot.name === 'content' ? 'Search result text' : about[spot.role] ?? (spot.role === 'text' ? 'Text' : spot.role === 'heading' ? 'Heading' : spot.role === 'link' ? 'Link' : 'Button');
   return (
     <li className={`words is-${spot.main ? spot.role : 'code'}${was !== spot.value ? ' is-new' : ''}`}>
       {spot.main ? about[spot.role] && <span className="about" aria-hidden="true">{label}</span> : <span className="about" aria-hidden="true">{spot.name || 'text'}</span>}
-      <textarea ref={box} rows={1} spellCheck={spot.main} aria-label={`${label}, line ${spot.line} of ${path}`} value={v} onFocus={() => onChoose({ path, index })} onChange={e => setV(e.target.value)} onBlur={put}
-        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } if (e.key === 'Escape') { setV(spot.value); setError(''); } }} />
+      <textarea ref={box} rows={1} spellCheck={spot.main} aria-label={`${label}, line ${spot.line} of ${path}`} value={v} onFocus={() => onChoose({ path, index })} onChange={e => { setV(e.target.value); onDraft({ path, index }, e.target.value === spot.value ? null : e.target.value); }} onBlur={put}
+        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.blur(); } if (e.key === 'Escape') { setV(spot.value); setError(''); onDraft({ path, index }, null); } }} />
       {was !== spot.value && <del>{was}</del>}
       {error && <p className="error" role="alert">{error}</p>}
     </li>
@@ -30,7 +30,8 @@ const Words = memo(function Words({ path, index, spot, was, chosen, onChoose, on
 
 export function CodeEditor({ source, onClose, live, reload }: { source: Source; onClose: () => void; /** The address of a running project */ live?: string; /** The page does not redraw itself after a change */ reload?: boolean }) {
   const [files, setFiles] = useState(source.files), latest = useRef(files), [chosen, setChosen] = useState<Place | null>(null), [query, setQuery] = useState(''), [all, setAll] = useState(false);
-  const [history, setHistory] = useState<{ file: CodeFile; words: string }[]>([]), [note, setNote] = useState<{ bad?: boolean; text: string; choices?: Place[] } | null>(null), [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<{ files: CodeFile[]; words: string }[]>([]), [note, setNote] = useState<{ bad?: boolean; text: string; choices?: Place[] } | null>(null), [busy, setBusy] = useState(false);
+  const [asked, setAsked] = useState(0), draft = useRef<{ p: Place; v: string } | null>(null), [drafting, setDrafting] = useState(false), group = useRef<Place[]>([]);
   const pages = useMemo(() => pagesOf(files), [files]), [page, setPage] = useState(''), [html, setHtml] = useState(''), frame = useRef<HTMLIFrameElement>(null), [view, setView] = useState<'words' | 'site'>('words');
   const [using, setUsing] = useState(false), [turn, setTurn] = useState(0), saving = useRef(Promise.resolve(''));
   const at = page || pages[0] || '', dirty = files.filter(changed), site = live || at;
@@ -38,10 +39,14 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
 
   useEffect(() => { document.title = `${source.name} | Resume Builder`; }, [source]);
   useEffect(() => { if (live || !at) return; let on = true; const t = setTimeout(() => { void buildPreview(source, files, at).then(h => { if (on) setHtml(h); }); }, html ? 250 : 0); return () => { on = false; clearTimeout(t); }; }, [files, at, source, live]);
-  useEffect(() => { if (!dirty.length) return; const ask = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', ask); return () => removeEventListener('beforeunload', ask); }, [dirty.length]);
-  useUpdateHold(dirty.length ? 'Save your changes before you update the app.' : undefined);
+  const unsaved = dirty.length > 0 || drafting;
+  useEffect(() => { if (!unsaved) return; const ask = (e: BeforeUnloadEvent) => e.preventDefault(); addEventListener('beforeunload', ask); return () => removeEventListener('beforeunload', ask); }, [unsaved]);
+  useUpdateHold(unsaved ? 'Save your changes before you update the app.' : undefined);
 
-  const choose = useCallback((p: Place) => setChosen(p), []);
+  const choose = useCallback((p: Place) => { if (!group.current.some(g => key(g) === key(p))) group.current = []; setChosen(p); }, []);
+  const type = useCallback((p: Place, v: string | null) => { draft.current = v === null ? null : { p, v }; setDrafting(v !== null); }, []);
+  /** Show these words in the list, ready to type over */
+  const show = (p: Place, together: Place[] = []) => { group.current = together; setChosen(p); setAsked(n => n + 1); setView('words'); setNote(together.length ? { text: `Your next change goes to all ${together.length} places.` } : null); };
   const store = async (f: CodeFile) => {
     if (!source.write) return '';
     try { await source.write(f); put(latest.current.map(x => (x.path === f.path ? { ...x, saved: f.text } : x))); if (reload) setTurn(t => t + 1); return ''; }
@@ -50,21 +55,25 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
   // One save at a time, each checked against the one before it
   const queue = (path: string) => (saving.current = saving.current.then(() => { const f = latest.current.find(x => x.path === path)!; return changed(f) ? store(f) : ''; }));
   const edit = useCallback((p: Place, v: string) => {
-    const f = latest.current.find(x => x.path === p.path)!;
+    const first = latest.current.find(x => x.path === p.path)!, words = first.spots[p.index].value;
+    // From the end of each file, so earlier places keep their number
+    const places = (group.current.some(g => key(g) === key(p)) ? group.current : [p]).filter(g => latest.current.find(f => f.path === g.path)?.spots[g.index]?.value === words).sort((a, b) => b.index - a.index);
     try {
-      const next = change(f, p.index, v); if (next === f) return '';
-      put(latest.current.map(x => (x === f ? next : x))); setHistory(h => [...h, { file: f, words: f.spots[p.index].value }]); setNote(null);
-      if (source.kind === 'studio') void queue(f.path).then(problem => problem && setNote({ bad: true, text: problem }));
+      const next = new Map<string, CodeFile>();
+      for (const g of places) next.set(g.path, change(next.get(g.path) ?? latest.current.find(f => f.path === g.path)!, g.index, v));
+      const before = latest.current.filter(f => next.has(f.path) && next.get(f.path) !== f); if (!before.length) return '';
+      put(latest.current.map(f => next.get(f.path) ?? f)); setHistory(h => [...h, { files: before, words }]); setNote(places.length > 1 ? { text: `Changed in ${places.length} places.` } : null); group.current = [];
+      if (source.kind === 'studio') for (const f of before) void queue(f.path).then(problem => problem && setNote({ bad: true, text: problem }));
       return '';
     } catch (e) { return e instanceof CannotChange ? e.message : 'These words could not be put in the code.'; }
   }, [source]);
   const undo = () => {
     const last = history.at(-1); if (!last) return;
-    const now = latest.current.find(f => f.path === last.file.path)!, back = { ...last.file, saved: now.saved };
-    put(latest.current.map(f => (f.path === back.path ? back : f))); setHistory(h => h.slice(0, -1)); setNote({ text: `Put back “${last.words.slice(0, 60)}”` });
-    if (source.kind === 'studio') void queue(back.path).then(problem => problem && setNote({ bad: true, text: problem }));
+    put(latest.current.map(f => { const old = last.files.find(o => o.path === f.path); return old ? { ...old, saved: f.saved } : f; })); setHistory(h => h.slice(0, -1)); setNote({ text: `Put back “${last.words.slice(0, 60)}”` });
+    if (source.kind === 'studio') for (const f of last.files) void queue(f.path).then(problem => problem && setNote({ bad: true, text: problem }));
   };
   const save = async () => {
+    if (draft.current) { const { p, v } = draft.current; type(p, null); if (edit(p, v)) return; }
     setBusy(true);
     try {
       if (source.write) {
@@ -95,7 +104,7 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
       if (go && go !== at) { setPage(go); return; }
       setQuery('');
       if (!found.length) setNote({ bad: true, text: 'These words are not written in the code. They may be drawn in a picture or a 3D model, or loaded from the internet.' });
-      else if (found.length === 1) { setNote(null); setChosen(found[0]); setView('words'); }
+      else if (found.length === 1) show(found[0]);
       else setNote({ text: 'These words are in more than one place. Which one do you want to change?', choices: found });
     };
     addEventListener('message', hear); return () => removeEventListener('message', hear);
@@ -110,11 +119,11 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
   return (
     <div className={`codes view-${view}${site ? '' : ' no-site'}`}>
       <header className="bar">
-        <button type="button" className="tool" aria-label="Close this project" onClick={() => { if (!dirty.length || confirm('Leave without saving? Your new words will be lost.')) onClose(); }}><Icon name="back" /></button>
+        <button type="button" className="tool" aria-label="Close this project" onClick={() => { if (!unsaved || confirm('Leave without saving? Your new words will be lost.')) onClose(); }}><Icon name="back" /></button>
         <p className="bar-name">{source.name}</p>
         <p className="bar-saved" role="status">{dirty.length ? `${dirty.length} ${dirty.length === 1 ? 'file' : 'files'} not saved` : history.length ? 'Saved' : ''}</p>
         <button type="button" className="btn" disabled={!history.length} onClick={undo}>Undo</button>
-        {source.kind !== 'studio' && <button type="button" className="btn primary" disabled={!dirty.length || busy} onClick={() => void save()}>{source.write ? 'Save to my folder' : 'Download my code'}</button>}
+        {source.kind !== 'studio' && <button type="button" className="btn primary" disabled={!unsaved || busy} onClick={() => void save()}>{source.write ? 'Save to my folder' : 'Download my code'}</button>}
       </header>
       {site && <div className="views" role="group" aria-label="Show"><button type="button" aria-pressed={view === 'words'} onClick={() => setView('words')}>Words</button><button type="button" aria-pressed={view === 'site'} onClick={() => setView('site')}>Website</button></div>}
       <main className="script">
@@ -126,7 +135,7 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
         {!count && <div className="none"><p>{q ? `Nothing in the code says “${query.trim()}”.` : 'We found no words for visitors in these files.'}</p>{!all && <button type="button" className="btn" onClick={() => setAll(true)}>Look in all text</button>}</div>}
         {shown.map(({ f, rows }) => (
           <section key={f.path} aria-label={f.path}><h2>{f.path}{changed(f) && <small>changed</small>}</h2>
-            <ul>{rows.map(({ s, i }) => <Words key={i} path={f.path} index={i} spot={s} was={f.was[i]} chosen={pick === `${f.path}\n${i}`} onChoose={choose} onChange={edit} />)}</ul></section>
+            <ul>{rows.map(({ s, i }) => <Words key={i} path={f.path} index={i} spot={s} was={f.was[i]} chosen={pick === `${f.path}\n${i}` ? asked + 1 : 0} onChoose={choose} onChange={edit} onDraft={type} />)}</ul></section>
         ))}
         {source.unread.length > 0 && <details className="unread"><summary>{source.unread.length} {source.unread.length === 1 ? 'file' : 'files'} could not be read</summary><p>These use a format we cannot read yet, are very large, or have a mistake in the code.</p><ul>{source.unread.map(u => <li key={u}>{u}</li>)}</ul></details>}
       </main>
@@ -141,7 +150,8 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
           : <p>{site ? 'Click any words on the website or in the list.' : 'Click any words to see where they are in the code.'}</p>}</div>
       </aside>
       {note && <div className="note" role="status"><div><p className={note.bad ? 'error' : undefined}>{note.text}</p>
-        {note.choices && <ul className="choose">{note.choices.map(c => { const f = files.find(x => x.path === c.path)!; return <li key={key(c)}><button type="button" onClick={() => { setChosen(c); setNote(null); setView('words'); }}><b>{f.spots[c.index].value.slice(0, 80)}</b><span>{c.path}, line {f.spots[c.index].line}</span></button></li>; })}</ul>}</div>
+        {note.choices && <ul className="choose">{note.choices.map(c => { const f = files.find(x => x.path === c.path)!; return <li key={key(c)}><button type="button" onClick={() => show(c)}><b>{f.spots[c.index].value.slice(0, 80)}</b><span>{c.path}, line {f.spots[c.index].line}</span></button></li>; })}</ul>}
+        {note.choices && new Set(note.choices.map(c => files.find(f => f.path === c.path)?.spots[c.index]?.value)).size === 1 && <button type="button" className="btn" onClick={() => show(note.choices![0], note.choices)}>Change all {note.choices.length} together</button>}</div>
         <button type="button" className="tool" aria-label="Close this message" onClick={() => setNote(null)}><Icon name="close" /></button></div>}
     </div>
   );

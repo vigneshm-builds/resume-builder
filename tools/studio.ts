@@ -81,7 +81,7 @@ site.on('upgrade', (q, socket, head) => {
 async function serveFile(q: IncomingMessage, r: ServerResponse) {
   let path: string; try { path = decodeURIComponent(new URL(q.url ?? '/', 'http://x').pathname).slice(1); } catch { r.writeHead(400).end(); return; }
   if (!path || path.endsWith('/')) path += 'index.html';
-  let real = skipped(path) ? null : inRoot(path); if (real && statSync(real).isDirectory()) real = inRoot(`${path}/index.html`);
+  let real = /(?:^|[\\/])\./.test(path) ? null : inRoot(path); if (real && statSync(real).isDirectory()) real = inRoot(`${path}/index.html`);
   if (!real) { r.writeHead(404, { 'content-type': 'text/plain' }).end('Not found'); return; }
   const type = TYPES[extname(real).toLowerCase()] ?? 'application/octet-stream', b = await readFile(real);
   r.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' }); r.end(/html/.test(type) ? withReporter(b.toString('utf8')) : b);

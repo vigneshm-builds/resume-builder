@@ -51,6 +51,7 @@
 .needs code { display: block; padding: .75rem .875rem; border-radius: var(--r); background: var(--paper); font: .875rem/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
 .codes > .note { position: fixed; z-index: 5; align-items: start; background: var(--paper); }
 .codes > .note > div { padding-block: .625rem; max-width: 34rem; }
+.codes > .note .btn { margin-top: .625rem; }
 .choose { display: grid; margin-top: .5rem; max-height: 40dvh; overflow-y: auto; }
 .choose button { display: grid; width: 100%; padding: .5rem .625rem; border: 0; border-radius: 6px; background: none; text-align: left; }
 .choose button:hover { background: var(--tint); }

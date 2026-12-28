@@ -14,7 +14,7 @@ The 3D scenes are drawn by our own code. They use no downloaded models or other 
 
 Open `#/code` (Portfolio, then Edit a portfolio you already have) and choose your project folder or a zip. The app shows every piece of text in your HTML, JavaScript, TypeScript, JSON and Markdown files as a readable page. Type over any words and only those characters change in your files. Words inside pictures or 3D models cannot be edited.
 
-React, Next.js and other projects that must run first can be edited on the live page too. Install the project's packages, then run this in the resume builder's folder:
+Projects that must run first can be edited on the live page too. This is tested with Vite and React, and should work with other tools that start with `npm run dev` or `npm start`, such as Next.js. Install the project's packages, then run this in the resume builder's folder:
 
 ```
 npm run studio -- "C:\path\to\your-portfolio"

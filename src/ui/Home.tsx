@@ -105,7 +105,7 @@ export function Home() {
         <div className="wrap">
           <div><h2 tabIndex={-1}>Your resume can be a 3D website too</h2>
             <p className="sub">Your projects become a world people scroll through. Click any words to change them, then download the whole website and put it online for free.</p></div>
-          <a className="btn primary big" href="#/portfolio">Make a portfolio</a>
+          <div className="actions"><a className="btn primary big" href="#/portfolio">Make a portfolio</a><a className="btn big" href="#/code">Edit one I have</a></div>
         </div>
       </section>
 
