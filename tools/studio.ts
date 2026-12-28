@@ -44,23 +44,30 @@ async function run(name: string): Promise<URL> {
 const listen = (s: Server) => new Promise<number>(done => s.listen(0, HERE, () => done((s.address() as AddressInfo).port)));
 const finder = createHttp(), port = await listen(finder); await new Promise(r => finder.close(r));
 const vite = await createServer({ root: HOME, configFile: join(HOME, 'vite.config.ts'), logLevel: 'error', server: { host: HERE, port, strictPort: true, cors: false, open: false, hmr: false, ws: false }, plugins: [{ name: 'studio', configureServer(s) { s.middlewares.use('/studio-api', (q, r) => { void answer(q, r); }); } }] });
-const { finishedBuild, gather, skipped } = await vite.ssrLoadModule('/src/code/project.ts') as typeof import('../src/code/project'), { REPORTER } = await vite.ssrLoadModule('/src/code/preview.ts') as typeof import('../src/code/preview');
+const { finishedBuild, gather, skipped } = await vite.ssrLoadModule('/src/code/project.ts') as typeof import('../src/code/project'), { REPORTER, hasPlainIndex } = await vite.ssrLoadModule('/src/code/preview.ts') as typeof import('../src/code/preview');
 const read = async (path: string) => {
   const real = inRoot(path);
   return real && statSync(real).isFile() ? new Uint8Array(await readFile(real)) : null;
 };
 const manifestPath = join(root, 'package.json');
-const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8').replace(/^\ufeff/, '')) : {};
+const manifestText = existsSync(manifestPath) ? readFileSync(manifestPath, 'utf8').replace(/^\ufeff/, '') : '{}';
+const manifest = JSON.parse(manifestText);
 const installed = existsSync(join(root, 'node_modules')) || existsSync(join(dirname(root), 'node_modules'));
-const preview = await studioPreview(manifest, installed, () => finishedBuild(read));
+const preview = await studioPreview(manifest, installed, async () => {
+  const index = await read('index.html');
+  return !!index && hasPlainIndex([
+    { path: 'index.html', text: new TextDecoder().decode(index) },
+    { path: 'package.json', text: manifestText },
+  ]);
+}, () => finishedBuild(read));
 const build = preview.kind === 'still' ? preview.build : undefined;
 const stillReason = preview.kind === 'still' ? preview.reason : undefined;
 if (stillReason) console.log(`${stillReason} Showing a still preview of the last build. Edits change your source code.`);
 if (preview.kind === 'missing-packages') {
   fail(`${preview.reason} Run npm install inside "${root}" if you trust the project, then open Studio again.`);
 }
-if (preview.kind === 'no-script' && !existsSync(join(root, 'index.html'))) {
-  fail(`${preview.reason} We could not find a finished build or an index.html to show.`);
+if (preview.kind === 'no-script') {
+  fail(`${preview.reason} We could not find a finished build or a page that opens on its own.`);
 }
 const target = preview.kind === 'live' ? await run(preview.script) : null;
 if (target?.protocol === 'https:') fail('This project uses https on your computer, which is not supported yet. Turn that off in its settings and try again.');

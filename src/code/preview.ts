@@ -33,8 +33,11 @@ const resolve = (from: string, to: string) => {
   return out.join('/');
 };
 /** Pages that open without a build step */
-const mustRun = (files: CodeFile[]) => { try { const { scripts = {} } = JSON.parse(files.find(f => f.path === 'package.json')?.text ?? '{}') as { scripts?: Record<string, string> }; return !!(scripts.dev || scripts.start); } catch { return false; } };
-export const pagesOf = (files: CodeFile[]) => mustRun(files) ? [] : files.filter(f => /\.html?$/i.test(f.path) && !/<script[^>]+src=["'][^"']*\.(?:jsx|tsx|ts)["']|%PUBLIC_URL%/.test(f.text)).map(f => f.path).sort((a, b) => Number(!/^index\.html?$/i.test(a)) - Number(!/^index\.html?$/i.test(b)) || a.split('/').length - b.split('/').length);
+type PreviewFile = Pick<CodeFile, 'path' | 'text'>;
+const mustRun = (files: PreviewFile[]) => { try { const { scripts = {} } = JSON.parse(files.find(f => f.path === 'package.json')?.text.replace(/^\ufeff/, '') ?? '{}') as { scripts?: Record<string, string> }; return !!(scripts.dev || scripts.start); } catch { return false; } };
+export const pagesOf = (files: PreviewFile[]) => mustRun(files) ? [] : files.filter(f => /\.html?$/i.test(f.path) && !/<script[^>]+src=["'][^"']*\.(?:jsx|tsx|ts)["']|%PUBLIC_URL%/.test(f.text)).map(f => f.path).sort((a, b) => Number(!/^index\.html?$/i.test(a)) - Number(!/^index\.html?$/i.test(b)) || a.split('/').length - b.split('/').length);
+
+export const hasPlainIndex = (files: PreviewFile[]) => pagesOf(files).includes('index.html');
 
 /** One page with its styles, scripts and pictures inside it, so it can run closed off from this app */
 export async function buildPreview(source: Source, files: CodeFile[], page: string): Promise<string> {

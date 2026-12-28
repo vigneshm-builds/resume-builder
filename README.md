@@ -14,7 +14,7 @@ The six 3D designs are built into the app and work offline after your first visi
 
 Open `#/code` (Portfolio, then Edit a portfolio you already have) and choose your project folder or a zip. The app shows every piece of text in your HTML, JavaScript, TypeScript, JSON and Markdown files as a readable page. Type over any words and only those characters change in your files. Words inside pictures or 3D models cannot be edited.
 
-The browser editor shows a still preview if it finds a finished build in `out`, `dist` or `build`. Edits change the source files. Rebuild and reopen the project to update that preview.
+The browser editor previews a plain `index.html` from your source files and updates it as you edit. For projects that need a build, it can show a still preview from `out`, `dist` or `build`. Rebuild and reopen the project to update a still preview.
 
 To edit a running site, install the project's packages and run this in the Resume Builder folder:
 
@@ -24,7 +24,7 @@ npm run studio -- "C:\path\to\your-portfolio"
 
 Studio runs the project's own dev or start script, even if it finds an older build. Only run it with code you trust. Changes are saved to your source files straight away. A dev server with live updates shows the new words as you edit. If the script serves a production build, rebuild to see the edits.
 
-If the project has no start script or its packages are missing, Studio uses a finished build as a still preview when one is available and tells you why.
+For a plain site with no start script, Studio serves the current files. When a project needs to run first and has no start script or is missing its packages, Studio uses an available finished build as a still preview and tells you why.
 
 ## Your work stays on your device
 

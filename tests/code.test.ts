@@ -1,12 +1,14 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it, vi } from 'vitest';
 import { change, findWords, openZip, pack } from '../src/code/project';
+import { hasPlainIndex, pagesOf } from '../src/code/preview';
 import { CannotChange, replace, scan } from '../src/code/scan';
 import { buildSnapshot } from '../src/code/snapshot';
 import { studioPreview } from '../tools/studio-preview';
 
 const nasty = `It's "50%" \`tick\` \${x} <b> & &amp; {y} \\n back\\slash தமிழ் 🎉`;
 const main = (p: string, t: string) => scan(p, t).filter(s => s.main).map(s => s.value);
+const zipped = (files: Record<string, string>) => openZip('portfolio.zip', zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)]))));
 const FILES: Record<string, string> = {
   'index.html': '\ufeff<!doctype html>\r\n<html lang="en"><head><title>Asha &amp; co</title><meta name="description" content="My work"></head>\r\n<body class="dark flex">\r\n  <h1>\r\n    Hello,\r\n    I am <span>Asha</span>\r\n  </h1>\r\n  <img src=me.png alt=Portrait>\r\n  <a href=\'https://github.com/asha\'>GitHub</a><button>Say hi</button>\r\n<script>const words = "Loading my work"; document.title = words;</script></body></html>\r\n',
   'src/App.jsx': `import React from 'react';\nimport './app.css';\nconst projects = [{ title: "River map", description: 'Maps 40 rivers.', image: "/img/river.png", color: '#ff0000' }];\nexport default function App() {\n  return (\n    <main className="flex items-center gap-4" id="top">\n      <h1>Hi, I&apos;m\n        Asha</h1>\n      <p>{\`I build \${projects.length} things.\`}</p>\n      <img src="/a.png" alt="A river" />\n      <a href="mailto:asha@example.com">Email me</a>\n      {open === 'Very Open' && <Card label={"See more"} />}\n    </main>\n  );\n}\n`,
@@ -122,6 +124,13 @@ describe('a Next.js portfolio with a finished export', () => {
     }
   });
 
+  it('opens a built Next.js project in Studio even when its packages are missing', async () => {
+    const source = await open();
+    expect(pagesOf(source.files)).toEqual([]);
+    expect(await studioPreview(JSON.parse(project['package.json']), false, async () => hasPlainIndex(source.files), async () => source.build))
+      .toMatchObject({ kind: 'still', build: 'out/index.html', reason: /packages are not installed/ });
+  });
+
   it('puts the Next page and its imported data ahead of an unused sample', async () => {
     const { files } = await open();
     expect(files.filter(f => f.spots.some(s => s.main)).map(f => [f.path, f.other])).toEqual([
@@ -147,18 +156,53 @@ describe('a Next.js portfolio with a finished export', () => {
   });
 });
 
+describe('choosing between current files and an older build', () => {
+  const oldBuild = '<h1>Old export</h1>';
+
+  it('previews and edits a plain site’s current index.html with an old dist folder', async () => {
+    const source = await zipped({ 'index.html': '<h1>Current garden</h1>', 'dist/index.html': oldBuild });
+    expect(pagesOf(source.files)).toEqual(['index.html']);
+    expect(source.build).toBeUndefined();
+    const index = source.files.find(f => f.path === 'index.html')!;
+    const updated = change(index, 0, 'Spring garden');
+    expect(updated.text).toBe('<h1>Spring garden</h1>');
+    expect(strFromU8(unzipSync(pack(source, [updated]))['dist/index.html'])).toBe(oldBuild);
+    const findBuild = vi.fn(async () => 'dist/index.html');
+    expect(await studioPreview({}, false, async () => hasPlainIndex(source.files), findBuild)).toEqual({ kind: 'plain' });
+    expect(findBuild).not.toHaveBeenCalled();
+  });
+
+  it('keeps the built Vite preview available when the source needs Vite', async () => {
+    const manifest = { scripts: { dev: 'vite' }, devDependencies: { vite: '^8' } };
+    const source = await zipped({
+      'index.html': '<title>Current Vite project</title><div id="app"></div><script type="module" src="/src/main.js"></script>',
+      'src/main.js': 'document.querySelector("#app").textContent = "Hello from Vite";',
+      'package.json': JSON.stringify(manifest),
+      'dist/index.html': oldBuild,
+    });
+    expect(pagesOf(source.files)).toEqual([]);
+    expect(source.build).toBe('dist/index.html');
+    expect(await buildSnapshot(source.read, source.build!)).toContain(oldBuild);
+    const canServeIndex = async () => hasPlainIndex(source.files);
+    const findBuild = async () => source.build;
+    expect(await studioPreview(manifest, false, canServeIndex, findBuild)).toMatchObject({ kind: 'still', build: 'dist/index.html' });
+    expect(await studioPreview(manifest, true, canServeIndex, findBuild)).toEqual({ kind: 'live', script: 'dev' });
+  });
+});
+
 describe('Studio preview selection', () => {
+  const noPlainIndex = async () => false;
   it('prefers a runnable script to an existing build', async () => {
     const oldBuild = vi.fn(async () => 'out/index.html');
     const scripts = { dev: 'vite', start: 'next start' };
-    expect(await studioPreview({ scripts, devDependencies: { vite: '^8' } }, true, oldBuild)).toEqual({ kind: 'live', script: 'dev' });
-    expect(await studioPreview({ scripts: { start: 'node server.js' } }, false, oldBuild)).toEqual({ kind: 'live', script: 'start' });
+    expect(await studioPreview({ scripts, devDependencies: { vite: '^8' } }, true, noPlainIndex, oldBuild)).toEqual({ kind: 'live', script: 'dev' });
+    expect(await studioPreview({ scripts: { start: 'node server.js' } }, false, noPlainIndex, oldBuild)).toEqual({ kind: 'live', script: 'start' });
     expect(oldBuild).not.toHaveBeenCalled();
   });
 
   it('explains why it falls back to the build', async () => {
     const oldBuild = async () => 'dist/index.html';
-    expect(await studioPreview({}, false, oldBuild)).toMatchObject({ kind: 'still', build: 'dist/index.html', reason: /no script/ });
-    expect(await studioPreview({ scripts: { dev: 'next dev' }, dependencies: { next: '^16' } }, false, oldBuild)).toMatchObject({ kind: 'still', reason: /packages are not installed/ });
+    expect(await studioPreview({}, false, noPlainIndex, oldBuild)).toMatchObject({ kind: 'still', build: 'dist/index.html', reason: /no script/ });
+    expect(await studioPreview({ scripts: { dev: 'next dev' }, dependencies: { next: '^16' } }, false, noPlainIndex, oldBuild)).toMatchObject({ kind: 'still', reason: /packages are not installed/ });
   });
 });

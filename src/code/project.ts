@@ -1,4 +1,5 @@
 import { unzipSync, zipSync, type Zippable } from 'fflate';
+import { hasPlainIndex } from './preview';
 import { canScan, CannotChange, importsIn, replace, scan, type Spot } from './scan';
 
 export interface CodeFile { path: string; text: string; /** as it is on disk */ saved: string; spots: Spot[]; /** the saved words of each spot */ was: string[]; other?: boolean }
@@ -91,14 +92,15 @@ export async function gather(all: { path: string; size: number }[], read: Source
       const text = decode(b);
       code.set(path, text);
       const f = openFile(path, text);
-      if (f.spots.length) files.push(f);
+      if (f.spots.length || path === 'index.html') files.push(f);
     } catch { unread.push(path); }
   }
   const order = new Map(pageFiles(code).map((path, i) => [path, i]));
   const weight = (f: CodeFile) => f.spots.filter(s => s.main).length - (/readme|\.md$|config|test/i.test(f.path) ? 1e6 : 0) + (/(?:^|\/)index\.html?$/i.test(f.path) && f.spots.some(s => s.kind === 'html' && s.name === 'h1') ? 1e5 : 0);
   files.sort((a, b) => (order.get(a.path) ?? Infinity) - (order.get(b.path) ?? Infinity) || weight(b) - weight(a));
   if (order.size) for (const file of files) file.other = !order.has(file.path);
-  return { files, unread, build: await finishedBuild(read) };
+  const build = hasPlainIndex(files) ? undefined : await finishedBuild(read);
+  return { files, unread, build };
 }
 
 export function change(f: CodeFile, i: number, value: string): CodeFile {
