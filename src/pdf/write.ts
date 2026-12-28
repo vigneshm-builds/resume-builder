@@ -64,6 +64,8 @@ export async function writePage(p: Page, e: Edits, spare: Spare, redraw: number[
   const base = (font: string) => p.fonts.get(font)!, group = (font: string) => base(font).base;
   const chars = new Map<string, Map<string, { g: Glyph }>>(), kerns = new Map<string, number>(), gaps = new Map<string, number[]>();
   for (const row of p.glyphs) row.forEach((g, i) => {
+    // Type 3 drawings can only be reused as original marks.
+    if (base(g.font).type3Scale) return;
     const m = chars.get(group(g.font)) ?? chars.set(group(g.font), new Map()).get(group(g.font))!;
     if (g.u && !m.has(g.u)) m.set(g.u, { g });
     const n = row[i + 1]; if (n && n.k > g.k) { const k = (n.x - g.x1 - g.st.tc * g.st.tz) / g.em; if (Math.abs(k) < 0.13) kerns.set(`${group(g.font)} ${g.u} ${n.u}`, k); }
@@ -86,10 +88,10 @@ export async function writePage(p: Page, e: Edits, spare: Spare, redraw: number[
     const plan: { g?: Glyph; look: Look; u: string; lock?: boolean }[] = [];
     let lacking = false;
     for (let i = 0; i < text.length;) {
-      const l = looks[i], m = chars.get(group(l.font))!;
+      const l = looks[i], m = chars.get(group(l.font));
       if (isLock(text[i])) { const g = locks.get(text[i]); if (g) plan.push({ g, look: look(g), u: text[i], lock: true }); i++; continue; }
       const char = String.fromCodePoint(text.codePointAt(i)!);
-      const u = [3, 2].map(n => text.slice(i, i + n)).find(s => m.has(s) && s.length > 1 && [...s].every((_, k) => looks[i + k]?.font === l.font)) ?? char, g = m.get(u)?.g;
+      const u = [3, 2].map(n => text.slice(i, i + n)).find(s => m?.has(s) && s.length > 1 && [...s].every((_, k) => looks[i + k]?.font === l.font)) ?? char, g = m?.get(u)?.g;
       if (!g) lacking = true;
       plan.push({ g, look: l, u }); i += u.length;
     }
@@ -98,7 +100,8 @@ export async function writePage(p: Page, e: Edits, spare: Spare, redraw: number[
       const { g, look: l, u, lock } = plan[i], prev = plan[i - 1], scale = l.em / l.size;
       if (g && (!lacking || lock)) {
         if (prev && !lacking && group(prev.look.font) === group(l.font)) x += (kerns.get(`${group(l.font)} ${prev.u} ${u}`) ?? 0) * l.em;
-        const w = g.w / 1000 * l.em * l.st.tz;
+        const type3Scale = base(g.font).type3Scale;
+        const w = (type3Scale ? g.w * type3Scale : g.w / 1000) * l.em * l.st.tz;
         // The code belongs to the font copy it was seen in: Word splits one font into several
         out.push({ say: lock ? '' : u, hex: hexOf(g.code, g.font), w, x, look: { ...l, font: g.font }, res: resName.get(g.font)! }); x += w + l.st.tc * l.st.tz * scale;
         continue;
@@ -129,7 +132,9 @@ export async function writePage(p: Page, e: Edits, spare: Spare, redraw: number[
     const old = b.text, max = Math.min(old.length, text.length); let a = 0, z = 0;
     if (!extra) { while (a < max && old[a] === text[a]) a++; while (z < max - a && old[old.length - 1 - z] === text[text.length - 1 - z]) z++; }
     // Added lines use the ordinary look of the line they copy, which is the look of its last letter
-    const plain = look(b.words.at(-1)!.gl.at(-1)!), near = (i: number) => oldLooks[i] ?? oldLooks[i + 1] ?? oldLooks[i - 1] ?? plain;
+    const last = b.words.at(-1)!.gl.at(-1)!;
+    const plain = look(base(last.font).type3Scale ? b.words.flatMap(w => w.gl).findLast(g => !base(g.font).type3Scale) ?? last : last);
+    const near = (i: number) => oldLooks[i] ?? oldLooks[i + 1] ?? oldLooks[i - 1] ?? plain;
     // A changed word takes the look of the word it replaces: first name thin, last name bold
     const counterpart = (i: number) => {
       const nth = text.slice(a, i + 1).split(' ').length - 1, end = old.length - z; let at = a;

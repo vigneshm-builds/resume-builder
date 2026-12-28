@@ -19,7 +19,7 @@ The owner rejected the first green and gold design and asked for a professional,
 
 Our own PDFs reopen as a new resume from the data inside them. For any other PDF the page's own drawing commands are changed (`src/pdf`): only the edited words are redrawn, with the letters already in the file, and everything below moves. A word with a letter the file does not have is drawn in the closest spare font. The original file and the edits are saved separately on the device, and every download is made from the original.
 
-Refused with a reason: more than one page, two columns, scans, locked files, and files with bitmap (Type 3) fonts.
+Refused with a reason: more than one page, two columns, scans, locked files, vertical fonts, and files that use Type 3 fonts for text. Small Type 3 marks such as bullet dots are kept in the original design.
 
 ## Build order
 
@@ -40,10 +40,10 @@ Refused with a reason: more than one page, two columns, scans, locked files, and
 
 - Batch 3 (approved 27 Dec 2026), famous open-source designs only, at the user's request: Deedy and Alta Columns (two columns), Harshibar's Resume, Rover, Simple CV, Blue Classic, RenderCV Classic, Harvard Style, Ink, Opal. Fonts, sizes, margins, colours and lines were measured from the original PDFs.
 - Batch 4 (approved): Medium Length CV, Basic Resume, Class Blue, Imprecv, Matty's Resume, Orange Bars, Chi CV. The two-column designs are Plush, Dark Header and Macchiato. Sample resumes use the names the owner asked for: Aswin, Vignesh, and plain English names such as Jake Miller and Jane Doe.
-- Batch 5 (approved except the replacement) brings the gallery to 50. The approved one-column designs are Expressive Resume, Resume NG, Brilliant CV, ModernPro CV (single), Stack Overflow, Markdown CV, Lapis CV Serif, Modern CV Typst, Engineering Classic and LaTeX CV Rows. The three approved two-column designs are LaTeX CV Two Column, LaTeX CV Sidebar Left and Lime CV.
+- Batch 5 (approved) brings the gallery to 50. The one-column designs are Expressive Resume, Resume NG, Brilliant CV, ModernPro CV (single), Stack Overflow, Even, Markdown CV, Lapis CV Serif, Modern CV Typst, Engineering Classic and LaTeX CV Rows. The three two-column designs are LaTeX CV Two Column, LaTeX CV Sidebar Left and Lime CV.
   - We used the published PDFs, preview images and source styles to measure each design and recreated them with the shared layout engine. All use A4 and selectable text. Rows uses horizontal section titles. The original vertical titles would change the reading order.
   - Modern CV Typst is Paul Tsouchlos’s modern-cv. It is separate from Dark Header in batch 4.
-  - Pandoc Resume was excluded from approval and removed because its stylesheet required share-alike licensing. Even is the one-column replacement, waiting for approval. Rafael Bardini’s MIT licence covers the print stylesheet used to measure its colours, fonts, and section layout. The masthead is shorter to fit a one-page resume. Old saves open in Even.
+  - Pandoc Resume was excluded from approval and removed because its stylesheet required share-alike licensing. Even is the approved one-column replacement. Rafael Bardini’s MIT licence covers the print stylesheet used to measure its colours, fonts, and section layout. The masthead is shorter to fit a one-page resume. Old saves open in Even.
 - Left out on purpose: photos, skill ratings and charts. Contact icons are drawn as shapes, so no stray letters reach hiring software. Fontin and Ubuntu were not used because of their licences.
 - Two-column designs carry a label in the app because some hiring software mixes up the order.
 

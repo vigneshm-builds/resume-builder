@@ -5,7 +5,7 @@ export type { Path } from './content';
 export type Problem = 'notpdf' | 'locked' | 'pages' | 'scan' | 'columns' | 'unusual';
 export class CannotEdit extends Error { constructor(public why: Problem, public pages = 0) { super(why); } }
 
-export interface FontInfo { name: string; base: string; wide: boolean; csc: boolean; symbol: boolean; icon: boolean }
+export interface FontInfo { name: string; base: string; wide: boolean; csc: boolean; symbol: boolean; icon: boolean; type3Scale?: number }
 export interface Glyph { code: number; u: string; w: number; x: number; x1: number; y: number; em: number; show: number; k: number; st: State; tm: M; font: string; line?: Path; link: number }
 /** Letters written without a gap. `soft` marks a word that the old page split with a hyphen */
 export interface Word { text: string; gl: Glyph[]; row: number; soft?: number }
@@ -46,7 +46,26 @@ export const TIGHT = 0.15;
 
 // The letter codes and widths come from pdf.js, which understands every kind of PDF font
 type Api = typeof import('pdfjs-dist/legacy/build/pdf.mjs');
-interface JsGlyph { originalCharCode: number; unicode: string; width: number }
+interface JsGlyph { originalCharCode: number; unicode: string; width: number; operatorListId?: string | number }
+interface JsFont {
+  name?: string; composite?: boolean; type?: string; isType3Font?: boolean; vertical?: boolean;
+  fontMatrix?: M; bbox?: number[];
+  charProcOperatorList?: Map<string | number, { fnArray: number[]; argsArray: number[][] }>;
+}
+
+function type3Mark(g: JsGlyph, font: JsFont, boundsOp: number) {
+  const proc = font.charProcOperatorList?.get(g.operatorListId!);
+  const bounds = proc?.fnArray[0] === boundsOp ? proc.argsArray[0].slice(2) : font.bbox;
+  if (!proc?.fnArray.length || !bounds || bounds.length !== 4 || !bounds.every(Number.isFinite)) throw new CannotEdit('unusual');
+  // A private encoding can identify a dot by its drawing and position on the page.
+  const m = font.fontMatrix!, w = Math.abs((bounds[2] - bounds[0]) * m[0]), h = Math.abs((bounds[3] - bounds[1]) * m[3]);
+  const u = g.unicode ?? '';
+  if (!w || !h || w > 1.1 || h > 1.1 || /[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{N}]/u.test(u)) throw new CannotEdit('unusual');
+  if (DOT.test(u) || /^(?:bullet|periodcentered|middot|blackcircle|opendot|openbullet)$/i.test(String(g.operatorListId))) return 'bullet';
+  if (/^[\p{S}\p{P}]$/u.test(u)) return 'symbol';
+  if (w > 0.55 || h > 0.55 || w < h * 0.45 || h < w * 0.45) throw new CannotEdit('unusual');
+  return 'unknown';
+}
 
 export async function loadDocument(bytes: Uint8Array): Promise<PDFDocument> {
   try { return await PDFDocument.load(bytes, { updateMetadata: false }); }
@@ -66,7 +85,8 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
   const { src } = contents(doc, page), ops = parse(src);
 
   const task = js.getDocument({ data: bytes.slice(), verbosity: 0, fontExtraProperties: true });
-  const fonts = new Map<string, FontInfo>(), shown: (JsGlyph | number)[][] = [], fontAt: string[] = [];
+  const fonts = new Map<string, FontInfo>(), drawn = new Map<string, JsFont>(), shown: (JsGlyph | number)[][] = [], fontAt: string[] = [];
+  const marks = new Map<JsGlyph, ReturnType<typeof type3Mark>>();
   try {
     const p = await (await task.promise).getPage(1), list = await p.getOperatorList(), O = js.OPS;
     let depth = 0, font = ''; const kept: string[] = [];
@@ -78,22 +98,33 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
       if (fn === O.setFont) {
         font = a[0];
         if (!fonts.has(font)) {
-          const f = p.commonObjs.get(font) as { name?: string; composite?: boolean; type?: string; isType3Font?: boolean; vertical?: boolean } | null;
-          const name = String(f?.name ?? '');
-          if (f?.isType3Font || f?.type === 'Type3' || f?.vertical) throw new CannotEdit('unusual');
-          fonts.set(font, { name, base: name.replace(/^[A-Z]{6}\+/, ''), wide: !!f?.composite, csc: /csc|smallcaps/i.test(name), icon: /awesome|icon/i.test(name), symbol: /awesome|symbol|wingding|dingbat|icon|cmsy|cmmi|msam|marvosym/i.test(name) });
+          const f = p.commonObjs.get(font) as JsFont | null;
+          const name = String(f?.name ?? ''), type3 = !!(f?.isType3Font || f?.type === 'Type3');
+          if (f?.vertical) throw new CannotEdit('unusual');
+          if (type3) {
+            const m = f!.fontMatrix;
+            if (!m || !m.every(Number.isFinite) || m[0] <= 0 || m[3] <= 0 || m[1] || m[2]) throw new CannotEdit('unusual');
+            drawn.set(font, f!);
+          }
+          fonts.set(font, { name, base: name.replace(/^[A-Z]{6}\+/, ''), wide: !!f?.composite, csc: /csc|smallcaps/i.test(name), icon: type3 || /awesome|icon/i.test(name), symbol: type3 || /awesome|symbol|wingding|dingbat|icon|cmsy|cmmi|msam|marvosym/i.test(name), type3Scale: type3 ? f!.fontMatrix![0] : undefined });
         }
       }
-      if (fn === O.showText) { shown.push((a[0] as (JsGlyph | number | null)[]).filter(x => x !== null) as (JsGlyph | number)[]); fontAt.push(font); }
+      if (fn === O.showText) {
+        const glyphs = (a[0] as (JsGlyph | number | null)[]).filter(x => x !== null);
+        const type3 = drawn.get(font);
+        if (type3) for (const g of glyphs) if (typeof g !== 'number') marks.set(g, type3Mark(g, type3, O.setCharWidthAndBounds));
+        shown.push(glyphs); fontAt.push(font);
+      }
     });
   } finally { void task.destroy(); }
   if (!shown.some(s => s.length)) throw new CannotEdit('scan');
 
-  const adv = (g: JsGlyph, st: State, wide: boolean) => (g.width / 1000 * st.size + st.tc + (!wide && g.originalCharCode === 32 ? st.tw : 0)) * st.tz;
+  const glyphWidth = (g: JsGlyph, font: FontInfo) => font.type3Scale ? g.width * font.type3Scale : g.width / 1000;
+  const adv = (g: JsGlyph, st: State, font: FontInfo) => (glyphWidth(g, font) * st.size + st.tc + (!font.wide && g.originalCharCode === 32 ? st.tw : 0)) * st.tz;
   const { shows, paths, images, open } = walk(ops, src, (n, st) => {
     if (!shown[n]) throw new CannotEdit('unusual');
-    const wide = !!fonts.get(fontAt[n])?.wide;
-    return shown[n].reduce((s: number, g) => s + (typeof g === 'number' ? -g / 1000 * st.size * st.tz : adv(g, st, wide)), 0);
+    const font = fonts.get(fontAt[n])!;
+    return shown[n].reduce((s: number, g) => s + (typeof g === 'number' ? -g / 1000 * st.size * st.tz : adv(g, st, font)), 0);
   });
   if (shows.length !== shown.length) throw new CannotEdit('unusual');
 
@@ -107,20 +138,24 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
   }
 
   // Every letter with its place on the page
+  const drawnDots = new Map<Glyph, 'bullet' | 'unknown'>();
   const glyphs = shows.map((s, n) => {
     const info = fonts.get(fontAt[n])!, m = mul(s.tm, s.st.ctm); let x = 0, k = 0; const out: Glyph[] = [];
     for (const g of shown[n]) {
       if (typeof g === 'number') { x -= g / 1000 * s.st.size * s.st.tz; k++; continue; }
-      const a = adv(g, s.st, info.wide), [gx, gy] = at(m, x, s.st.rise), [ex] = at(m, x + g.width / 1000 * s.st.size * s.st.tz, s.st.rise);
+      const a = adv(g, s.st, info), [gx, gy] = at(m, x, s.st.rise), [ex] = at(m, x + glyphWidth(g, info) * s.st.size * s.st.tz, s.st.rise);
       let u = (g.unicode ?? '').normalize('NFKC').replace(/\u00ad/g, '-').replace(/[\0-\x1f]/g, '').replace(/[\u00a0\u2000-\u200a]/g, ' ');
       if (g.unicode === '\u00b7' || g.unicode === '\u2022') u = g.unicode;
-      out.push({ code: g.originalCharCode, u, w: g.width, x: gx, x1: ex, y: gy, em: Math.abs(s.st.size * m[3]), show: n, k: k++, st: s.st, tm: s.tm, font: fontAt[n], link: -1 });
+      const mark = marks.get(g);
+      const glyph = { code: g.originalCharCode, u: mark === 'bullet' ? '•' : u, w: g.width, x: gx, x1: ex, y: gy, em: Math.abs(s.st.size * m[3]), show: n, k: k++, st: s.st, tm: s.tm, font: fontAt[n], link: -1 };
+      if (mark === 'bullet' || mark === 'unknown') drawnDots.set(glyph, mark);
+      out.push(glyph);
       x += a;
     }
     return out;
   });
-  const flat = glyphs.flat().filter(g => { const m = mul(g.tm, g.st.ctm); return Math.abs(m[1]) < 1e-3 && Math.abs(m[2]) < 1e-3 && m[0] > 0 && m[3] > 0 && g.em > 3 && g.st.tr !== 3; });
-  const ink = flat.filter(g => g.u.trim());
+  const flat = glyphs.flat().filter(g => { const m = mul(g.tm, g.st.ctm); return Math.abs(m[1]) < 1e-3 && Math.abs(m[2]) < 1e-3 && m[0] > 0 && m[3] > 0 && (g.em > 3 || drawnDots.has(g)) && g.st.tr !== 3; });
+  const ink = flat.filter(g => g.u.trim() && !drawnDots.has(g));
   if (ink.length < 40) throw new CannotEdit('scan');
   if (ink.filter(g => g.u === '\ufffd' || (isLock(g.u) && !fonts.get(g.font)!.symbol)).length > ink.length * 0.1) throw new CannotEdit('unusual');
   for (const g of ink) g.link = links.findIndex(l => g.x + g.x1 > 2 * l.rect[0] && g.x + g.x1 < 2 * l.rect[2] && g.y + g.em * 0.25 > l.rect[1] && g.y + g.em * 0.25 < l.rect[3]);
@@ -128,6 +163,25 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
   // Lines of text, then pieces of a line that sit apart (a title on the left, a date on the right)
   const lines: Glyph[][] = [];
   for (const g of [...ink].sort((a, b) => b.y - a.y || a.x - b.x)) { const l = lines.at(-1); if (l && l[0].y - g.y < Math.max(l[0].em, g.em) * 0.2) l.push(g); else lines.push([g]); }
+  const attached = new Set<Glyph>(), dottedRows = new Set<Glyph[]>();
+  for (const [dot, mark] of drawnDots) {
+    if (!flat.includes(dot)) continue;
+    let row: Glyph[] | undefined, distance = Infinity;
+    for (const line of lines) {
+      if (dottedRows.has(line)) continue;
+      const left = line.reduce((a, b) => a.x < b.x ? a : b), dy = Math.abs(left.y - dot.y), gap = left.x - dot.x1;
+      if (fonts.get(left.font)!.type3Scale || dy > 0.6 * left.em || dy >= distance || dot.x >= left.x || gap < -0.1 * left.em || gap >= 3.5 * left.em) continue;
+      row = line; distance = dy;
+    }
+    if (row) { dot.u = '•'; row.push(dot); ink.push(dot); attached.add(dot); dottedRows.add(row); }
+    else if (mark === 'unknown') throw new CannotEdit('unusual');
+    else if (dot.u) {
+      const sameLine = lines.find(l => Math.abs(l[0].y - dot.y) < 0.2 * l[0].em);
+      if (sameLine) sameLine.push(dot); else lines.push([dot]);
+      ink.push(dot);
+    }
+  }
+  if (drawnDots.size) lines.sort((a, b) => b[0].y - a[0].y);
   const x = ink.map(g => g.x), x1 = ink.map(g => g.x1).sort((a, b) => b - a), L = Math.min(...x), R = x1[0];
   interface Piece extends Row { x0: number; x1: number; bullet: Glyph[]; dot: Path | null; line: number; n: number; of: number }
   const spaces = new Set(flat.filter(g => !g.u.trim()).map(g => `${g.y.toFixed(1)}`)), pieces: Piece[] = [];
@@ -154,7 +208,7 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
     groups.forEach((gl, n) => {
       let bullet: Glyph[] = [];
       const first = gl[0], after = gl[1];
-      if (after && after.x - first.x1 > 0.2 * after.em && (DOT.test(first.u) || (n === 0 && fonts.get(first.font)!.symbol && !/[a-z0-9]/i.test(first.u) && gl.length > 6 && !gl.slice(1).some(g => fonts.get(g.font)!.symbol && SIGN.test(g.u))))) { bullet = [first]; gl = gl.slice(1); }
+      if (after && (attached.has(first) || after.x - first.x1 > 0.2 * after.em && (DOT.test(first.u) || (n === 0 && fonts.get(first.font)!.symbol && !/[a-z0-9]/i.test(first.u) && gl.length > 6 && !gl.slice(1).some(g => fonts.get(g.font)!.symbol && SIGN.test(g.u)))))) { bullet = [first]; gl = gl.slice(1); }
       const words: Word[] = [];
       gl.forEach((g, i) => {
         const p = gl[i - 1];

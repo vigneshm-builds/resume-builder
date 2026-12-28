@@ -13,6 +13,7 @@ import { spareWith } from '../src/pdf/spare';
 import { matchEdits, remember } from '../src/pdf/match';
 import { followLink, noEdits, safeLink, writePage, type Edits } from '../src/pdf/write';
 import { extract, fontsFor, readFont } from './helpers';
+import { type3Resume } from './type3-fixture';
 
 const spare = spareWith(readFont), load = async (f: string) => readPage(new Uint8Array(await readFile(`tests/files/${f}.pdf`)), js);
 const save = (p: Page, e: Partial<Edits>, redraw?: number[], how?: 'letters' | 'wrap') => writePage(p, { ...noEdits(), ...e }, spare, redraw, how);
@@ -199,6 +200,54 @@ describe('column detection', () => {
     const opened = readPage(await doc.save(), js).then(() => 'opened');
     await expect(opened).rejects.toBeInstanceOf(CannotEdit);
     await expect(opened).rejects.toMatchObject({ why: 'columns' });
+  });
+});
+
+describe('Type 3 fonts', () => {
+  it('reads the original dot and uses its font matrix to place the text', async () => {
+    const p = await readPage(await type3Resume(), js);
+    const b = find(p, 'Built a seed tracker');
+    expect(b.text).toBe('Built a seed tracker for the garden.');
+    expect(b.bullet).toHaveLength(1);
+    expect(b.bullet[0].code).toBe(136);
+    expect(b.bullet[0].x1 - b.bullet[0].x).toBeCloseTo(5.76, 3);
+    expect(b.x0).toBeCloseTo(56, 3);
+    const bullets = p.blocks.filter(b => b.bullet.length);
+    expect(bullets).toHaveLength(3);
+    expect(bullets.every(b => b.rows.length === 1)).toBe(true);
+  });
+
+  it('keeps the original dot when editing, adding, deleting and moving bullet text', async () => {
+    const p = await readPage(await type3Resume(), js);
+    const [first, second, third] = p.blocks.filter(b => b.bullet.length);
+    const changed = 'Built a seed tracker and wrote a longer guide so volunteers could check the garden stock twice each week.';
+    const added = 'Posted new signs beside the seed boxes.';
+    const edited = await readPage((await save(p, { text: { [first.id]: changed }, added: [{ id: 'extra', after: second.id, text: added }] })).bytes, js);
+    const after = edited.blocks.filter(b => b.bullet.length);
+    expect(after.map(b => b.text)).toEqual([changed, second.text, added, third.text]);
+    expect(after[0].rows.length).toBeGreaterThan(1);
+    expect(after[3].rows[0].y).toBeLessThan(third.rows[0].y);
+    for (const b of after) {
+      const [dot] = b.bullet;
+      expect(dot.code).toBe(136);
+      expect(dot.x).toBeCloseTo(first.bullet[0].x, 3);
+      expect(dot.y - b.rows[0].y).toBeCloseTo(first.bullet[0].y - first.rows[0].y, 3);
+      expect(dot.x1 - dot.x).toBeCloseTo(5.76, 3);
+      expect(b.rows.flatMap(r => r.gl).some(g => g.font === dot.font)).toBe(false);
+    }
+    const deleted = await readPage((await save(edited, { gone: [after[1].id] })).bytes, js);
+    expect(deleted.blocks.filter(b => b.bullet.length).map(b => b.text)).toEqual([changed, added, third.text]);
+    expect(deleted.glyphs.flat().filter(g => g.code === 136)).toHaveLength(3);
+  });
+
+  it('keeps a small Type 3 symbol with an ordinary text line', async () => {
+    const p = await readPage(await type3Resume('symbols'), js);
+    expect(p.blocks.some(b => b.rows.some(r => r.gl.some(g => g.code === 136)))).toBe(true);
+  });
+
+  it('still refuses Type 3 body text and vertical fonts', async () => {
+    await expect(readPage(await type3Resume('body'), js)).rejects.toMatchObject({ why: 'unusual' });
+    await expect(readPage(await type3Resume('vertical'), js)).rejects.toMatchObject({ why: 'unusual' });
   });
 });
 

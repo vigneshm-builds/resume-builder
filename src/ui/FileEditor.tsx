@@ -111,7 +111,7 @@ export function FileEditor({ id }: { id: string }) {
       try {
         const [, , { writePage }, { spare }] = await load(), r = await writePage(page, edits, spare);
         if (!stop) { made.current = edits; setOut(r); setMessage(null); }
-      } catch (e) { console.error(e); if (!stop) setMessage({ bad: true, text: 'The page could not be updated. Check your internet, then try again.' }); }
+      } catch (e) { console.error(e); if (!stop) setMessage({ bad: true, text: 'The page could not be updated. If you see “Save and update”, choose it before trying again.' }); }
     }, made.current ? 180 : 0);
     return () => { stop = true; clearTimeout(t); };
   }, [page, edits, tick]);

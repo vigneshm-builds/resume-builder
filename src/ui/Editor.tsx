@@ -75,7 +75,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setMessage({ text: `Downloaded ${file.name}` });
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setMessage({ bad: true, text: 'The PDF could not be made. Try downloading again before closing this tab.' });
+      if ((e as Error).name !== 'AbortError') setMessage({ bad: true, text: 'The PDF could not be made. If you see “Save and update”, choose it before downloading again.' });
     } finally { setBusy(false); }
   };
   const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] });
