@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { CodeEditor } from './CodeEditor';
-import { canOpenFolder, openCopy, openFolder, openZip, type Source } from './project';
+import { canOpenFolder, openCopy, openStudio, openFolder, openZip, type Source } from './project';
 import { CannotChange, replace, scan } from './scan';
 import '../portfolio/portfolio.css';
 import './code.css';
@@ -23,13 +23,16 @@ function Demo() {
 export function CodeHome() {
   const [source, setSource] = useState<Source | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), folder = useRef<HTMLInputElement>(null), zip = useRef<HTMLInputElement>(null);
   useEffect(() => { if (!source) document.title = 'Edit your portfolio code | Resume Builder'; }, [source]);
+  const key = /^#\/code\/studio\/(\w+)/.exec(location.hash)?.[1] ?? '';
+  useEffect(() => { if (key) void open(() => openStudio(key)); }, []);
   const open = async (get: () => Promise<Source>) => {
     setBusy(true); setError('');
     try { const s = await get(); if (s.files.length) setSource(s); else setError(`We found no HTML, JavaScript, TypeScript, JSON or Markdown with words in ${s.name}. Open the main folder of your project.`); }
     catch (e) { if ((e as Error).name !== 'AbortError') setError(e instanceof CannotChange ? e.message : 'This could not be opened. Choose the project folder itself, or a zip of it.'); }
     finally { setBusy(false); }
   };
-  if (source) return <CodeEditor source={source} onClose={() => setSource(null)} />;
+  if (source) { const run = source as Partial<{ site: string; reload: boolean }>; return <CodeEditor source={source} live={run.site} reload={run.reload} onClose={() => { if (key) history.replaceState(null, '', '#/code'); setSource(null); }} />; }
+  if (key && !error) return <p role="status" className="wait">Reading your code…</p>;
   return (
     <div className="folio-home code-home">
       <header className="top wrap"><a className="brand" href="#/">Resume Builder</a><a href="#/portfolio">Make a new portfolio</a></header>

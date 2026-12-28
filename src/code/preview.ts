@@ -2,7 +2,22 @@ import type { CodeFile, Source } from './project';
 
 const TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', avif: 'image/avif', ico: 'image/x-icon', woff2: 'font/woff2', woff: 'font/woff', ttf: 'font/ttf', otf: 'font/otf', mp4: 'video/mp4', webm: 'video/webm' };
 /** Reports clicks to the app. It runs inside the closed-off preview and can do nothing else. */
-export const REPORTER = `(() => { addEventListener('click', e => { let n = e.target, out = []; for (let i = 0; n && n.nodeType === 1 && n !== document.body && i < 4; i++, n = n.parentElement) { const t = (n.textContent || n.getAttribute('alt') || n.value || '').trim(); if (t && t.length < 700) out.push(t); } const a = e.target.closest && e.target.closest('a[href]'); e.preventDefault(); e.stopPropagation(); parent.postMessage({ portfolio: 'words', texts: out, page: a ? a.getAttribute('href') : '' }, '*'); }, true); })()`;
+export const REPORTER = `(() => {
+  let on = true; const style = document.createElement('style'); style.textContent = '*, *::before, *::after { pointer-events: auto !important; cursor: text !important; }';
+  const show = () => { if (on) document.documentElement.append(style); else style.remove(); };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', show); else show();
+  addEventListener('message', e => { if (e.source === parent && e.data && e.data.portfolio === 'mode') { on = !!e.data.edit; show(); } });
+  parent.postMessage({ portfolio: 'ready' }, '*');
+  const own = n => [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim()) || !!n.getAttribute('alt') || /^(?:BUTTON|INPUT)$/.test(n.tagName);
+  for (const kind of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) addEventListener(kind, e => { if (on) e.stopImmediatePropagation(); }, true);
+  addEventListener('click', e => {
+    if (!on) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    let n = document.elementsFromPoint(e.clientX, e.clientY).find(own) || e.target; const a = n.closest && n.closest('a[href]'), out = [];
+    for (let i = 0; n && n.nodeType === 1 && n !== document.body && i < 5; i++, n = n.parentElement) { const t = (n.textContent || n.getAttribute('alt') || n.value || n.placeholder || '').trim(); if (t && t.length < 700) out.push(t); }
+    parent.postMessage({ portfolio: 'words', texts: out, page: a ? a.getAttribute('href') : '' }, '*');
+  }, true);
+})()`;
 
 const resolve = (from: string, to: string) => {
   if (/^(?:[a-z][\w+.-]*:|\/\/|#)/i.test(to)) return null;

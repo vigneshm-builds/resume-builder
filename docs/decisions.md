@@ -67,3 +67,4 @@ Refused with a reason: more than one page, two columns, scans, locked files, ver
 - **Their code never runs beside our data.** The preview is a sandboxed frame without `allow-same-origin`, so its scripts cannot reach saved resumes.
 - **Files changed elsewhere are safe.** Saving compares the file on disk with the one that was opened and stops if they differ.
 - **Not read:** Vue, Svelte, Astro and PHP files. The app lists them by name.
+- **The helper is local and closed.** `tools/studio.ts` listens on 127.0.0.1 only. The project's website and the editor are on different ports, so the project's code cannot reach the editor. Changes need a random key that is only in the address opened for the user. It never installs packages.

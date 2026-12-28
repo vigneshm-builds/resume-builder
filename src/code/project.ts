@@ -47,6 +47,16 @@ export async function openFolder(): Promise<Source> {
     const w = await handles.get(f.path)!.createWritable(); await w.write(f.text); await w.close();
   } };
 }
+/** A project opened by tools/studio.ts, which runs it and saves every change at once */
+export async function openStudio(key: string): Promise<Source & { site: string; reload: boolean }> {
+  const headers = { 'x-studio-key': key }, r = await fetch('/studio-api/project', { headers });
+  if (!r.ok) throw new CannotChange('Open the address shown in the terminal.');
+  const got = await r.json() as { name: string; site: string; reload: boolean; unread: string[]; files: { path: string; text: string }[] };
+  return { ...got, kind: 'studio', files: got.files.map(f => openFile(f.path, f.text)), read: async () => null, async write(f) {
+    const a = await fetch('/studio-api/file', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: JSON.stringify({ path: f.path, was: f.saved, text: f.text }) }).catch(() => null);
+    if (!a?.ok) throw new CannotChange(a ? (await a.json() as { problem: string }).problem : 'The terminal window that runs your project is closed, so nothing was saved. Start it again.');
+  } };
+}
 /** A folder in browsers that can only read it. The changed copy is downloaded. */
 export async function openCopy(list: FileList): Promise<Source> {
   const all = [...list].map(file => ({ file, path: file.webkitRelativePath.split('/').slice(1).join('/'), size: file.size })), by = new Map(all.map(a => [a.path, a.file]));

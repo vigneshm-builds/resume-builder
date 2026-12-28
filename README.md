@@ -14,6 +14,14 @@ The 3D scenes are drawn by our own code. They use no downloaded models or other 
 
 Open `#/code` (Portfolio, then Edit a portfolio you already have) and choose your project folder or a zip. The app shows every piece of text in your HTML, JavaScript, TypeScript, JSON and Markdown files as a readable page. Type over any words and only those characters change in your files. Words inside pictures or 3D models cannot be edited.
 
+React, Next.js and other projects that must run first can be edited on the live page too. Install the project's packages, then run this in the resume builder's folder:
+
+```
+npm run studio -- "C:\path\to\your-portfolio"
+```
+
+It starts the project's own dev server, so use it only with code you trust. Click any words on the page to change them. Changes are saved in your files straight away, and Undo puts them back.
+
 ## Your work stays on your device
 
 There is no account or upload server. Your answers, PDFs and pasted job descriptions stay in your browser. The app works offline once the browser has finished saving its files on the first visit. Keep a downloaded PDF in case you clear browser data or browser storage is full or blocked.

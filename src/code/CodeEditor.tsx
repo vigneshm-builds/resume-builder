@@ -28,10 +28,11 @@ const Words = memo(function Words({ path, index, spot, was, chosen, onChoose, on
   );
 });
 
-export function CodeEditor({ source, onClose, live }: { source: Source; onClose: () => void; /** The address of a running project */ live?: string }) {
+export function CodeEditor({ source, onClose, live, reload }: { source: Source; onClose: () => void; /** The address of a running project */ live?: string; /** The page does not redraw itself after a change */ reload?: boolean }) {
   const [files, setFiles] = useState(source.files), latest = useRef(files), [chosen, setChosen] = useState<Place | null>(null), [query, setQuery] = useState(''), [all, setAll] = useState(false);
   const [history, setHistory] = useState<{ file: CodeFile; words: string }[]>([]), [note, setNote] = useState<{ bad?: boolean; text: string; choices?: Place[] } | null>(null), [busy, setBusy] = useState(false);
   const pages = useMemo(() => pagesOf(files), [files]), [page, setPage] = useState(''), [html, setHtml] = useState(''), frame = useRef<HTMLIFrameElement>(null), [view, setView] = useState<'words' | 'site'>('words');
+  const [using, setUsing] = useState(false), [turn, setTurn] = useState(0), saving = useRef(Promise.resolve(''));
   const at = page || pages[0] || '', dirty = files.filter(changed), site = live || at;
   const put = (next: CodeFile[]) => { latest.current = next; setFiles(next); };
 
@@ -43,15 +44,17 @@ export function CodeEditor({ source, onClose, live }: { source: Source; onClose:
   const choose = useCallback((p: Place) => setChosen(p), []);
   const store = async (f: CodeFile) => {
     if (!source.write) return '';
-    try { await source.write(f); put(latest.current.map(x => (x.path === f.path ? { ...x, saved: f.text } : x))); return ''; }
+    try { await source.write(f); put(latest.current.map(x => (x.path === f.path ? { ...x, saved: f.text } : x))); if (reload) setTurn(t => t + 1); return ''; }
     catch (e) { return e instanceof CannotChange ? e.message : `${f.path} could not be written. Check that the folder still exists and is not read-only.`; }
   };
+  // One save at a time, each checked against the one before it
+  const queue = (path: string) => (saving.current = saving.current.then(() => { const f = latest.current.find(x => x.path === path)!; return changed(f) ? store(f) : ''; }));
   const edit = useCallback((p: Place, v: string) => {
     const f = latest.current.find(x => x.path === p.path)!;
     try {
       const next = change(f, p.index, v); if (next === f) return '';
       put(latest.current.map(x => (x === f ? next : x))); setHistory(h => [...h, { file: f, words: f.spots[p.index].value }]); setNote(null);
-      if (source.kind === 'studio') void store(next).then(problem => { if (problem) { put(latest.current.map(x => (x.path === f.path ? f : x))); setHistory(h => h.slice(0, -1)); setNote({ bad: true, text: problem }); } });
+      if (source.kind === 'studio') void queue(f.path).then(problem => problem && setNote({ bad: true, text: problem }));
       return '';
     } catch (e) { return e instanceof CannotChange ? e.message : 'These words could not be put in the code.'; }
   }, [source]);
@@ -59,7 +62,7 @@ export function CodeEditor({ source, onClose, live }: { source: Source; onClose:
     const last = history.at(-1); if (!last) return;
     const now = latest.current.find(f => f.path === last.file.path)!, back = { ...last.file, saved: now.saved };
     put(latest.current.map(f => (f.path === back.path ? back : f))); setHistory(h => h.slice(0, -1)); setNote({ text: `Put back “${last.words.slice(0, 60)}”` });
-    if (source.kind === 'studio') void store(back).then(problem => problem && setNote({ bad: true, text: problem }));
+    if (source.kind === 'studio') void queue(back.path).then(problem => problem && setNote({ bad: true, text: problem }));
   };
   const save = async () => {
     setBusy(true);
@@ -77,11 +80,16 @@ export function CodeEditor({ source, onClose, live }: { source: Source; onClose:
     } finally { setBusy(false); }
   };
 
+  const mode = useRef(using); mode.current = using;
+  const tell = () => frame.current?.contentWindow?.postMessage({ portfolio: 'mode', edit: !mode.current }, '*');
+  useEffect(tell, [using]);
   // Words clicked on the page
   useEffect(() => {
     const hear = (e: MessageEvent) => {
       const d = e.data as { portfolio?: string; texts?: unknown; page?: unknown };
-      if (e.source !== frame.current?.contentWindow || d?.portfolio !== 'words' || !Array.isArray(d.texts)) return;
+      if (e.source !== frame.current?.contentWindow) return;
+      if (d?.portfolio === 'ready') { tell(); return; }
+      if (d?.portfolio !== 'words' || !Array.isArray(d.texts)) return;
       const found = findWords(latest.current, d.texts.filter((t): t is string => typeof t === 'string').slice(0, 6));
       const go = !live && typeof d.page === 'string' && d.page ? pageAt(at, d.page, pages) : undefined;
       if (go && go !== at) { setPage(go); return; }
@@ -124,8 +132,9 @@ export function CodeEditor({ source, onClose, live }: { source: Source; onClose:
       </main>
       <aside className="side" aria-label="Your website and code">
         {site ? <div className="site">
-          {!live && pages.length > 1 && <label className="pages">Page<select value={at} onChange={e => setPage(e.target.value)}>{pages.map(p => <option key={p}>{p}</option>)}</select></label>}
-          {live ? <iframe ref={frame} title="Your website. Click any words to change them." src={live} /> : <iframe ref={frame} title="Your website. Click any words to change them." sandbox="allow-scripts" srcDoc={html} />}
+          <div className="site-bar"><div className="modes" role="group" aria-label="Clicking the website"><button type="button" aria-pressed={!using} onClick={() => setUsing(false)}>Change words</button><button type="button" aria-pressed={using} onClick={() => setUsing(true)}>Use the website</button></div>
+          {!live && pages.length > 1 && <label className="pages">Page<select value={at} onChange={e => setPage(e.target.value)}>{pages.map(p => <option key={p}>{p}</option>)}</select></label>}</div>
+          {live ? <iframe key={turn} ref={frame} title="Your website. Click any words to change them." src={live} /> : <iframe ref={frame} title="Your website. Click any words to change them." sandbox="allow-scripts" srcDoc={html} />}
         </div> : <div className="needs"><h2>Want to click the words on the page itself?</h2><p>This project has to run before it can be seen. If you have this app’s code on your computer, open a terminal in its folder and run this with the path of your project:</p><code>npm run studio -- "C:\path\to\{source.name}"</code></div>}
         <div className="where">{spot && file
           ? <><p>{file.path}, line {spot.line}</p><pre tabIndex={0} aria-label="The code around these words">{lines.map((l, i) => <span key={i} className={first + i === spot.line ? 'on' : undefined}><i>{first + i}</i>{first + i === spot.line ? <>{cut > 0 && '…'}{l.slice(cut, from)}<mark>{l.slice(from, Math.min(long, from + 300))}</mark>{l.slice(long, long + 200)}</> : l.slice(0, 300)}{'\n'}</span>)}</pre></>
