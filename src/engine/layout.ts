@@ -98,6 +98,7 @@ class Writer {
   lineH(size: number) { return size * this.style.lineHeight * (0.94 + 0.06 * Math.min(1, (this.fit.squeeze - 0.5) * 2)); }
 
   paragraph(spans: Span[], x: number, width: number, align: 'left' | 'center' | 'right' = 'left', before?: (baseline: number) => void) {
+    if (!spans.length) return;
     const size = Math.max(...spans.map(s => s.size)), h = this.lineH(size);
     this.wrap(spans, width).forEach((line, i) => {
       this.need(h);
@@ -200,7 +201,10 @@ function write(resume: Resume, style: Style, fonts: FontSet, fit: Fit, paginate:
     o.y += h;
   } else {
     const grid = () => { const half = o.width / 2; for (let i = 0; i < contacts.length; i += 2) { const y = o.y; o.paragraph(said(contacts[i]), o.left, half - 8); const end = o.y; o.y = y; if (contacts[i + 1]) o.paragraph(said(contacts[i + 1]), o.left + half, half - 8); o.y = Math.max(o.y, end); } };
-    if (header.align === 'band') { if (contactW <= o.width) o.paragraph(contactSpans, o.left, o.width, 'center'); else grid(); o.y += 5; }
+    if (header.align === 'band') {
+      if (contactW <= o.width) o.paragraph(contactSpans, o.left, o.width, 'center'); else grid();
+      if (contacts.length) o.y += 5;
+    }
     // A name band may share its background with the contacts, or start below them.
     const roleStrip = header.align === 'band' && header.stripColor;
     const bandTop = header.align === 'band' && !roleStrip ? o.y : 0;
@@ -214,7 +218,7 @@ function write(resume: Resume, style: Style, fonts: FontSet, fit: Fit, paginate:
     if (banded) {
       o.y += header.align === 'band' ? 1 : 8;
       const end = o.y;
-      if (header.align === 'strip') { o.y += 7; grid(); o.y += 7; o.ops.unshift({ t: 'rect', x: 0, y: end, w: PAGE.w, h: o.y - end, color: header.stripColor! }); }
+      if (header.align === 'strip' && contacts.length) { o.y += 7; grid(); o.y += 7; o.ops.unshift({ t: 'rect', x: 0, y: end, w: PAGE.w, h: o.y - end, color: header.stripColor! }); }
       const bandX = header.inColumn ? headerX : 0, bandW = header.inColumn ? headerW : PAGE.w;
       o.ops.unshift({ t: 'rect', x: bandX, y: bandTop, w: bandW, h: end - bandTop, color: header.banner! });
       if (roleStrip) {
@@ -222,9 +226,9 @@ function write(resume: Resume, style: Style, fonts: FontSet, fit: Fit, paginate:
         else o.gap(4);
         o.ops.unshift({ t: 'rect', x: bandX, y: end, w: bandW, h: o.y - end, color: roleStrip });
       }
-      if (header.align === 'below') { o.y += 14; grid(); }
+      if (header.align === 'below' && contacts.length) { o.y += 14; grid(); }
     } else if (ct.aside) o.gap(2);
-    else if (header.align === 'under') {
+    else if (header.align === 'under' && contacts.length) {
       o.gap(5);
       for (let i = 0; i < Math.max(links.length, direct.length); i++) o.row(links[i] ? said(links[i]) : { text: '', face: 'regular', size: cs }, direct[i] ?? { text: '' }, cFace, cs, o.left, o.width);
     } else contacts.forEach(c => {

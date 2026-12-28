@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { files, type SavedFile } from '../data/files';
 import { uid } from '../data/model';
 import { keepStorage, store } from '../data/store';
-import type { Problem } from '../pdf/read';
+import type { CannotEdit, Problem } from '../pdf/read';
 import { Icon } from './icons';
 import { useUpdateHold } from './fields';
 
-export const WHY: Record<Problem, string> = {
+const WHY: Record<Problem, string> = {
   notpdf: 'This file is not a PDF, or it is damaged. In Word or Google Docs, choose “Download as PDF” and upload that file.',
   locked: 'This PDF is locked with a password. Save a copy without the password and upload that.',
   pages: 'Upload a resume that is one page long.',
@@ -14,6 +14,12 @@ export const WHY: Record<Problem, string> = {
   columns: 'This resume has two columns. Only one-column resumes can be edited here.',
   unusual: 'This PDF is built in a way that cannot be edited safely. Download it again from Overleaf or Word and upload the new file.',
 };
+
+export function pdfProblem(error: unknown) {
+  const problem = error as Partial<CannotEdit> | null;
+  if (problem?.detail === 'type3-text') return 'The letters in this PDF are stored as pictures. If you use LaTeX, add \\usepackage{lmodern}, then compile again and upload the new PDF.';
+  return problem?.why ? WHY[problem.why] : undefined;
+}
 
 export function Upload() {
   const input = useRef<HTMLInputElement>(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -31,8 +37,9 @@ export function Upload() {
       passOpenedPage(id, got.page);
       location.hash = `#/file/${id}`;
     } catch (e) {
-      const { why, pages } = e as { why?: Problem; pages?: number };
-      setError(why ? (why === 'pages' && pages ? `This PDF has ${pages} pages. ${WHY.pages}` : WHY[why]) : 'The upload tool did not load. Check your internet and try again.');
+      const problem = e as Partial<CannotEdit> | null;
+      setError(problem?.why === 'pages' && problem.pages ? `This PDF has ${problem.pages} pages. ${WHY.pages}` :
+        pdfProblem(e) ?? 'The upload tool did not load. Check your internet and try again.');
     } finally { setBusy(false); if (input.current) input.current.value = ''; }
   };
   return (

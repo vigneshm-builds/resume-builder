@@ -8,7 +8,7 @@ import type { Block, Page } from '../pdf/read';
 import type { Edits, Result } from '../pdf/write';
 import { FileScorePanel } from './FileScorePanel';
 import { Icon } from './icons';
-import { WHY } from './Upload';
+import { pdfProblem } from './Upload';
 import { StorageWarning } from './StorageWarning';
 
 /** New sections that are only a list of lines */
@@ -78,7 +78,7 @@ export function FileEditor({ id }: { id: string }) {
           setPage(p); setFile(latest.current); setLost(lost); setSaveStatus(files.failure(id) ?? 'saved');
         }
       }
-      catch (e) { if (!stop) setProblem(WHY[(e as { why: keyof typeof WHY }).why] ?? 'The editor did not load. Check your internet and open this page again.'); }
+      catch (e) { if (!stop) setProblem(pdfProblem(e) ?? 'The editor did not load. Check your internet and open this page again.'); }
     })();
     return () => { stop = true; };
   }, [id]);

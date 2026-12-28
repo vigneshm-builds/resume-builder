@@ -3,7 +3,9 @@ import { at, mul, parse, walk, type M, type Op, type Path, type Placed, type Sho
 
 export type { Path } from './content';
 export type Problem = 'notpdf' | 'locked' | 'pages' | 'scan' | 'columns' | 'unusual';
-export class CannotEdit extends Error { constructor(public why: Problem, public pages = 0) { super(why); } }
+export class CannotEdit extends Error {
+  constructor(public why: Problem, public pages = 0, public detail?: 'type3-text') { super(why); }
+}
 
 export interface FontInfo { name: string; base: string; wide: boolean; csc: boolean; symbol: boolean; icon: boolean; type3Scale?: number }
 export interface Glyph { code: number; u: string; w: number; x: number; x1: number; y: number; em: number; show: number; k: number; st: State; tm: M; font: string; line?: Path; link: number }
@@ -54,13 +56,14 @@ interface JsFont {
 }
 
 function type3Mark(g: JsGlyph, font: JsFont, boundsOp: number) {
+  const u = g.unicode ?? '';
+  if (/[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{N}]/u.test(u)) throw new CannotEdit('unusual', 0, 'type3-text');
   const proc = font.charProcOperatorList?.get(g.operatorListId!);
   const bounds = proc?.fnArray[0] === boundsOp ? proc.argsArray[0].slice(2) : font.bbox;
   if (!proc?.fnArray.length || !bounds || bounds.length !== 4 || !bounds.every(Number.isFinite)) throw new CannotEdit('unusual');
   // A private encoding can identify a dot by its drawing and position on the page.
   const m = font.fontMatrix!, w = Math.abs((bounds[2] - bounds[0]) * m[0]), h = Math.abs((bounds[3] - bounds[1]) * m[3]);
-  const u = g.unicode ?? '';
-  if (!w || !h || w > 1.1 || h > 1.1 || /[\p{Lu}\p{Ll}\p{Lt}\p{Lo}\p{N}]/u.test(u)) throw new CannotEdit('unusual');
+  if (!w || !h || w > 1.1 || h > 1.1) throw new CannotEdit('unusual');
   if (DOT.test(u) || /^(?:bullet|periodcentered|middot|blackcircle|opendot|openbullet)$/i.test(String(g.operatorListId))) return 'bullet';
   if (/^[\p{S}\p{P}]$/u.test(u)) return 'symbol';
   if (w > 0.55 || h > 0.55 || w < h * 0.45 || h < w * 0.45) throw new CannotEdit('unusual');

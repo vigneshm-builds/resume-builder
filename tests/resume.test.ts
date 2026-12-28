@@ -2,7 +2,7 @@ import { store } from '../src/data/store';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { describe, expect, it, vi } from 'vitest';
 import { draftBullets, emptyAnswers, splitPasted, withArticle } from '../src/data/bullets';
-import { clean, formatRange, printable } from '../src/data/model';
+import { clean, formatRange, newResume, printable } from '../src/data/model';
 import { layout, PAGE } from '../src/engine/layout';
 import { makePdf, readPdfData } from '../src/engine/pdf';
 import { TEMPLATES } from '../src/engine/templates';
@@ -10,8 +10,34 @@ import { messy, overloaded, sparse, typical } from './fixtures';
 import { extract, fontsFor } from './helpers';
 
 const PRINTABLE_SYMBOLS = '₹ € – — “ ” ‘ ’ • é ñ ö ā ś ṛ ° ± × ÷ µ ² ½ ™ © → ≥ ≤ Ω';
+const blank = newResume();
+const nameOnly = { ...blank, basics: { ...blank.basics, name: 'Ira Example' } };
+const noContacts = {
+  ...typical,
+  basics: { ...typical.basics, phone: '', email: '', linkedin: '', github: '', site: '' },
+};
 
 describe.each(TEMPLATES)('$name', style => {
+  it.each([['blank', blank], ['name only', nameOnly], ['full', noContacts]] as const)('makes a %s PDF without contact details', async (kind, resume) => {
+    const fonts = await fontsFor(style), drawing = layout(resume, style, fonts);
+    for (const op of drawing.pages.flatMap(p => p.ops)) {
+      for (const [field, value] of Object.entries(op)) {
+        if (typeof value === 'number') expect(Number.isFinite(value), `${op.t}.${field}`).toBe(true);
+      }
+    }
+    const pdf = await makePdf(resume, drawing, fonts), printed = await extract(pdf);
+    expect(printed.pages).toBe(drawing.pages.length);
+    const name = (resume.basics.name || 'Your Name').replace(/\s/g, '').toLowerCase();
+    expect(printed.text.replace(/\s/g, '').toLowerCase()).toContain(name);
+
+    if (kind === 'name only' && style.header.align === 'band') {
+      const withEmail = { ...resume, basics: { ...resume.basics, email: 'ira@example.com' } };
+      const nameBaseline = (result: typeof drawing) => result.pages[0].ops.filter(op => op.t === 'text').at(-1)!.y;
+      const contactRow = style.base * (style.contact?.size ?? 1) * style.lineHeight;
+      expect(nameBaseline(layout(withEmail, style, fonts)) - nameBaseline(drawing)).toBeCloseTo(contactRow + 5);
+    }
+  });
+
   it('prints the currency signs, punctuation, accents and maths symbols', async () => {
     const fonts = await fontsFor(style);
     const note = `Symbols: ${PRINTABLE_SYMBOLS}`;

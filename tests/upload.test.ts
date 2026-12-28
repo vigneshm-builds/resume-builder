@@ -246,8 +246,8 @@ describe('Type 3 fonts', () => {
   });
 
   it('still refuses Type 3 body text and vertical fonts', async () => {
-    await expect(readPage(await type3Resume('body'), js)).rejects.toMatchObject({ why: 'unusual' });
-    await expect(readPage(await type3Resume('vertical'), js)).rejects.toMatchObject({ why: 'unusual' });
+    await expect(readPage(await type3Resume('body'), js)).rejects.toMatchObject({ why: 'unusual', detail: 'type3-text' });
+    await expect(readPage(await type3Resume('vertical'), js)).rejects.toMatchObject({ why: 'unusual', detail: undefined });
   });
 });
 
