@@ -1,4 +1,5 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { newResume, newWork, type Resume } from '../src/data/model';
@@ -94,6 +95,20 @@ describe('the page', () => {
     expect(html).not.toContain('id="education"');
     expect(html.indexOf('id="skills"')).toBeLessThan(html.indexOf('id="projects"'));
   });
+});
+
+it('resolves every source stylesheet font path to a file', async () => {
+  const designs = (await readdir('public/portfolio/designs')).filter(name => name.endsWith('.css'));
+  for (const sheet of ['base.css', ...designs.map(name => `designs/${name}`)]) {
+    const css = say(await load(sheet));
+    const urls = [...css.matchAll(/@font-face\s*\{([^}]*)\}/g)]
+      .flatMap(([, block]) => [...block.matchAll(/url\(\s*(['"]?)([^)'"]+)\1\s*\)/g)].map(([, , url]) => url.trim()));
+    expect(urls, sheet).not.toHaveLength(0);
+    for (const url of urls) {
+      const asset = await stat(resolve('public/portfolio', dirname(sheet), url)).catch(() => undefined);
+      expect(asset?.isFile(), `${sheet} references ${url}`).toBe(true);
+    }
+  }
 });
 
 describe.each(DESIGNS)('the downloaded $name website', design => {

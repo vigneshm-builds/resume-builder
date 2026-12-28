@@ -81,7 +81,7 @@ export function Home() {
       <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <Hero>
         <header className="top wrap"><p className="brand">Resume Builder</p>
-          <nav aria-label="Page"><button type="button" onClick={() => jumpToSection('templates')}>Templates</button><a href="#/portfolio">Portfolio</a><button type="button" onClick={() => jumpToSection('how')}>How it works</button><button type="button" onClick={() => jumpToSection('questions')}>Questions</button></nav></header>
+          <nav aria-label="Page"><button type="button" onClick={() => jumpToSection('templates')}>Templates</button><a href="#/portfolio">Portfolio</a><button className="how-link" type="button" onClick={() => jumpToSection('how')}>How it works</button><button type="button" onClick={() => jumpToSection('questions')}>Questions</button></nav></header>
         <main id="main" tabIndex={-1} className="hero wrap">
           <h1>Everything lines up around you</h1>
           <p>Answer short questions about your marks, projects and internships. The app writes the lines and balances them on a one-page resume.</p>

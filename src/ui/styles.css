@@ -286,7 +286,10 @@ fieldset:disabled { opacity: .5; }
   .templates li button { padding: 1.75rem 1.75rem 0; }
 }
 @media (max-width: 39.99rem) {
-  .top nav button:nth-child(2) { display: none; }
+  .home .top { flex-wrap: wrap; gap: 0 1rem; padding-block: .5rem; }
+  .top nav { flex-wrap: wrap; margin-right: 0; }
+  .top nav :is(button, a) { padding-inline: .5rem; }
+  .top nav .how-link { display: none; }
 }
 @media (max-width: 63.99rem) {
   .step-name { display: none; }
