@@ -1,6 +1,6 @@
 import { store } from '../src/data/store';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { draftBullets, emptyAnswers, splitPasted, withArticle } from '../src/data/bullets';
 import { clean, formatRange, printable } from '../src/data/model';
 import { layout, PAGE } from '../src/engine/layout';
@@ -9,7 +9,20 @@ import { TEMPLATES } from '../src/engine/templates';
 import { messy, overloaded, sparse, typical } from './fixtures';
 import { extract, fontsFor } from './helpers';
 
+const PRINTABLE_SYMBOLS = '₹ € – — “ ” ‘ ’ • é ñ ö ā ś ṛ ° ± × ÷ µ ² ½ ™ © → ≥ ≤ Ω';
+
 describe.each(TEMPLATES)('$name', style => {
+  it('prints the currency signs, punctuation, accents and maths symbols', async () => {
+    const fonts = await fontsFor(style);
+    const note = `Symbols: ${PRINTABLE_SYMBOLS}`;
+    const resume = { ...typical, template: style.id, achievements: [note] };
+    const drawing = layout(resume, style, fonts);
+    expect(drawing.missing).toEqual([]);
+    const pdf = await makePdf(resume, drawing, fonts);
+    const { text } = await extract(pdf, true);
+    expect(text.replace(/\s/g, '')).toContain(note.replace(/\s/g, ''));
+  });
+
   it.each([['sparse', sparse], ['typical', typical], ['overloaded', overloaded], ['messy', messy]] as const)('%s', async (kind, resume) => {
     const fonts = await fontsFor(style), l = layout(resume, style, fonts);
     if (kind === 'overloaded') { expect(l.state).toBe('over'); expect(l.overBy).toBeGreaterThan(0); expect(l.pages.length).toBeGreaterThan(1); }
@@ -62,6 +75,37 @@ describe('bullet writer', () => {
     expect(draftBullets(emptyAnswers())).toEqual([]);
   });
   it('splits pasted bullets', () => expect(splitPasted('- **Built** an app\n\n2. Tested it • ')).toEqual(['Built an app', 'Tested it']));
+});
+
+it('keeps the most recent draft in the tab when browser storage is full', () => {
+  let full = false;
+  const kept = new Map<string, string>();
+  const mocked = {
+    getItem: (key: string) => kept.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      if (full) throw new DOMException('Storage is full', 'QuotaExceededError');
+      kept.set(key, value);
+    },
+    removeItem: (key: string) => kept.delete(key),
+  };
+  const id = 'storage-regression';
+  vi.stubGlobal('localStorage', mocked);
+  try {
+    const draft = { ...typical, id };
+    expect(store.save(draft)).toBe(true);
+    full = true;
+    const edited = { ...draft, objective: 'Most recent text' };
+    store.stage(edited);
+    expect(store.flush(id)).toBe(false);
+    expect(store.failure(id)).toBe('full');
+    expect(store.get(id)).toEqual(edited);
+    full = false;
+    expect(store.flush(id)).toBe(true);
+    expect(store.get(id)).toEqual(edited);
+  } finally {
+    store.remove(id);
+    vi.unstubAllGlobals();
+  }
 });
 
 it('formats dates', () => {

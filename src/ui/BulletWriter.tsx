@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ACTION_GROUPS, draftBullets, emptyAnswers, RESULTS, splitPasted, type Answers } from '../data/bullets';
 import { projectKinds, workKinds } from '../data/examples';
-import { Field, useLeave } from './fields';
+import { Field, useLeave, useUpdateHold } from './fields';
 import { Icon } from './icons';
 
 const Verbs = ({ label, value, onChange, optional }: { label: string; value: string; onChange: (v: string) => void; optional?: boolean }) => (
@@ -45,7 +45,15 @@ export function BulletWriter({ branch, job, kind, tools, bullets, onChange }: { 
   const choose = (n: typeof start) => { setK(n); if (n) setA(x => ({ ...x, action: n.action, link: n.purpose[2], result: '', detail: '' })); };
   const drafts = draftBullets({ ...a, tools }), result = RESULTS.find(r => r.id === a.result), more = k ? RESULTS.filter(r => !k.results.some(x => x[0] === r.id)) : [];
   const add = (lines: string[]) => { onChange([...bullets.filter(b => b.trim()), ...lines], job ? undefined : k?.id); setMode(null); setA(fresh(job ? undefined : k)); if (job) setK(undefined); setPasted(''); };
-  useLeave(() => { const lines = splitPasted(pasted), left = lines.length ? lines : mode === 'ask' && k && a.what.trim() ? drafts[0] : undefined; if (left?.length) add(left); });
+  const pastedLines = splitPasted(pasted), defaults = fresh(k);
+  const changedAnswers = (Object.keys(a) as (keyof Answers)[]).some(key => a[key].trim() !== defaults[key]);
+  useUpdateHold(changedAnswers || (pasted.trim() && !pastedLines.length)
+    ? 'Finish and add your bullet, or clear the unfinished answers, then try the update again.'
+    : undefined);
+  useLeave(() => {
+    const left = pastedLines.length ? pastedLines : mode === 'ask' && k && a.what.trim() ? drafts[0] : undefined;
+    if (left?.length) add(left);
+  });
 
   return (
     <div className="writer">

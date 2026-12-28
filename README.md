@@ -1,1 +1,33 @@
-# resume-builder
+# Resume Builder
+
+Resume Builder is a free app for students and people applying for their first jobs. It asks short questions about education, skills, projects and work, then lays out the answers in a resume. Pick from 50 templates and download a PDF with selectable text. You can also edit many single-page, single-column PDFs made in Word, Google Docs or Overleaf.
+
+Resume Strength explains what you could improve, and a separate job match checks keywords on your device. Some hiring software has trouble with two columns. The app labels those templates.
+
+## Your work stays on your device
+
+There is no account or upload server. Your answers, PDFs and pasted job descriptions stay in your browser. The app works offline once the browser has finished saving its files on the first visit. Keep a downloaded PDF in case you clear browser data or browser storage is full or blocked.
+
+## Run it locally
+
+Install Node.js 22.12 or later and use npm from the project folder.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local address printed in the terminal. Run the tests and make a production build with these commands.
+
+```sh
+npm test
+npm run build
+```
+
+The production files are in `dist/`. Use `npm run preview` to try the production build locally, including installing and using the app offline.
+
+## Credits
+
+- The app recreates open-source template designs, with the original authors and licences listed next to their templates on the home page and in [the template list](src/engine/templates.ts). [Design decisions](docs/decisions.md) describe the template batches.
+- Font credits and licence texts are in [public/fonts/LICENSES.txt](public/fonts/LICENSES.txt). Onest is used for the app interface.
+- Contact icons use [Font Awesome Free](https://fontawesome.com/license/free) under CC BY 4.0.

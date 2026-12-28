@@ -13,8 +13,13 @@ import { Later, TemplateThumb } from './PagePreview';
 function start(template?: string) {
   const r = { ...newResume(), ...(template ? { template, templateChosen: true } : {}) };
   store.save(r);
-  sessionStorage.setItem('draft', JSON.stringify(r)); // still works if saving is blocked
   location.hash = `#/edit/${r.id}/1`;
+}
+
+function jumpToSection(id: string) {
+  const section = document.getElementById(id);
+  section?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  section?.scrollIntoView();
 }
 
 function Try() {
@@ -76,7 +81,7 @@ export function Home() {
       <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <Hero>
         <header className="top wrap"><p className="brand">Resume Builder</p>
-          <nav aria-label="Page"><button type="button" onClick={() => document.getElementById('templates')?.scrollIntoView()}>Templates</button><button type="button" onClick={() => document.getElementById('how')?.scrollIntoView()}>How it works</button><button type="button" onClick={() => document.getElementById('questions')?.scrollIntoView()}>Questions</button></nav></header>
+          <nav aria-label="Page"><button type="button" onClick={() => jumpToSection('templates')}>Templates</button><button type="button" onClick={() => jumpToSection('how')}>How it works</button><button type="button" onClick={() => jumpToSection('questions')}>Questions</button></nav></header>
         <main id="main" tabIndex={-1} className="hero wrap">
           <h1>Everything lines up around you</h1>
           <p>Answer short questions about your marks, projects and internships. The app writes the lines and balances them on a one-page resume.</p>
@@ -88,23 +93,23 @@ export function Home() {
       <SavedFiles />
 
       <section id="templates" className="templates wrap">
-        <h2>{TEMPLATES.length} templates made for freshers</h2>
+        <h2 tabIndex={-1}>{TEMPLATES.length} templates made for freshers</h2>
         <p className="sub">No photo and no skill bars. One column is the safest choice for hiring software, and the two-column designs say so. Pick one now or switch later without typing anything again.</p>
         <ul>{samples.map(({ t, r }) => (
-          <li key={t.id}><button type="button" onClick={() => start(t.id)} aria-label={`Start with ${t.name}`}><Later><TemplateThumb resume={r} template={t.id} /></Later></button><h3>{t.name}</h3><p>{t.who}</p>{t.columns && <p className="risk">Two columns: riskier for ATS</p>}</li>
+          <li key={t.id}><button type="button" onClick={() => start(t.id)} aria-label={`Start with ${t.name}`} aria-describedby={t.columns ? `risk-${t.id}` : undefined}><Later><TemplateThumb resume={r} template={t.id} /></Later></button><h3>{t.name}</h3><p>{t.who}</p>{t.columns && <p id={`risk-${t.id}`} className="risk">Two columns: riskier for ATS</p>}</li>
         ))}</ul>
         <p className="credits">Some designs are our own versions of open-source resumes: {TEMPLATES.filter(t => t.credit).map(t => `${t.name} from ${t.credit}`).join('; ')}. Contact icons by Font Awesome (CC BY 4.0).</p>
       </section>
 
       <section id="how" className="write">
         <div className="wrap write-in">
-          <div><h2>You answer, it writes the bullet</h2><p className="sub">Change any answer and watch the line. Nothing is made up: leave the result empty and it is left out.</p></div>
+          <div><h2 tabIndex={-1}>You answer, it writes the bullet</h2><p className="sub">Change any answer and watch the line. Nothing is made up: leave the result empty and it is left out.</p></div>
           <Try />
         </div>
       </section>
 
       <section id="questions" className="faq wrap">
-        <h2>Common questions</h2>
+        <h2 tabIndex={-1}>Common questions</h2>
         <div>
           <details open><summary>Will it pass the ATS?</summary><p>An ATS is the software companies use to read and sort resumes. These PDFs use real text in a simple reading order, which that software can read. No builder can promise you a shortlist, because every company uses its own rules.</p></details>
           <details><summary>Can I edit a resume I already have?</summary><p>Yes. Upload a one-page, one-column PDF from Overleaf, Word or Google Docs. You change the words and the design stays the same. Scans, photos and two-column pages do not work.</p></details>

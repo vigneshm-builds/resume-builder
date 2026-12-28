@@ -1,13 +1,29 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { BEFORE_UPDATE, SAVE_FORM, type UpdateRequest } from '../data/storage';
+
+/** Gives the update notice a reason to wait while this screen has an unfinished draft. */
+export function useUpdateHold(reason?: string) {
+  useLayoutEffect(() => {
+    if (!reason) return;
+    const hold = (event: Event) => {
+      const request = event as UpdateRequest;
+      request.detail.reason ??= reason;
+      request.preventDefault();
+    };
+    addEventListener(BEFORE_UPDATE, hold);
+    return () => removeEventListener(BEFORE_UPDATE, hold);
+  }, [reason]);
+}
 
 /** Runs when the student leaves a screen or closes the page, so typed work is kept even if they never pressed Add */
 export function useLeave(keep: () => void) {
-  const latest = useRef(keep);
+  const latest = useRef<(() => void) | null>(keep);
   useEffect(() => { latest.current = keep; });
   useLayoutEffect(() => {
-    const now = () => latest.current();
+    const now = () => { const keepNow = latest.current; latest.current = null; keepNow?.(); };
     addEventListener('pagehide', now, true);
-    return () => { removeEventListener('pagehide', now, true); now(); };
+    addEventListener(SAVE_FORM, now);
+    return () => { removeEventListener('pagehide', now, true); removeEventListener(SAVE_FORM, now); now(); };
   }, []);
 }
 

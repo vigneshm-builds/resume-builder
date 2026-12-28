@@ -7,7 +7,7 @@ import { BOARDS, type KindId } from '../data/prompts';
 import { buildSections, SECTION_NAMES, sectionOrder } from '../engine/sections';
 import { TEMPLATES, templateById } from '../engine/templates';
 import { BulletWriter, LineList } from './BulletWriter';
-import { Choices, DateField, Field, useLeave } from './fields';
+import { Choices, DateField, Field, useLeave, useUpdateHold } from './fields';
 import { Icon } from './icons';
 import { TemplateThumb } from './PagePreview';
 
@@ -68,6 +68,7 @@ function EducationList({ r, set, go }: StepProps) {
 const skillLabels = (r: Resume) => [...new Set([...Object.keys(branchById(r.branch).skills), ...r.skills.map(g => g.label)])];
 function Skills({ r, set, label }: StepProps & { label: string }) {
   const [typed, setTyped] = useState(''), mine = r.skills.find(g => g.label === label)?.items ?? [];
+  useUpdateHold(typed.trim() ? 'Add or clear your custom skill, then try the update again.' : undefined);
   const save = (list: string[]) => set({ skills: skillLabels(r).map(l => { const g = r.skills.find(x => x.label === l); return { id: g?.id ?? uid(), label: l, items: l === label ? list : g?.items ?? [] }; }).filter(g => g.items.length) });
   const addTyped = () => { const more = typed.split(',').map(clean).filter(x => x && !mine.some(y => y.toLowerCase() === x.toLowerCase())); if (more.length) save([...mine, ...more]); setTyped(''); };
   return <fieldset className="field">
@@ -129,6 +130,7 @@ function Extra({ r, set, field }: StepProps & { field: ExtraField }) {
   const kinds = extraKinds(r.branch, field), lines = r[field].filter(x => x.trim());
   const [id, setId] = useState(kinds.length === 1 ? kinds[0].id : ''), [a, setA] = useState<Record<string, string>>({}), kind = kinds.find(k => k.id === id);
   const line = kind ? clean(kind.line(Object.fromEntries(Object.entries(a).map(([k, v]) => [k, clean(v)]))) || '') : '';
+  useUpdateHold(Object.values(a).some(value => value.trim()) ? 'Finish and add your Extras entry, or clear its fields, then try the update again.' : undefined);
   const save = (l: string[]) => set({ [field]: l });
   useLeave(() => { if (line) { save([...lines, line]); setA({}); } });
   return <>

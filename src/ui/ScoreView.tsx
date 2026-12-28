@@ -2,6 +2,7 @@ import { useId, useMemo, useState } from 'react';
 import type { ScoreInput } from '../score/input';
 import { matchJob } from '../score/match';
 import { scoreResume } from '../score/strength';
+import { useUpdateHold } from './fields';
 import './score.css';
 
 function KeywordList({ title, words, empty }: { title: string; words: string[]; empty: string }) {
@@ -20,6 +21,7 @@ export function ScoreView({ input, text, source = 'builder' }: { input: ScoreInp
   const result = useMemo(() => scoreResume(input, source), [input, source]);
   const [description, setDescription] = useState('');
   const [checked, setChecked] = useState('');
+  useUpdateHold(description.trim() ? 'Copy and clear the job description before you try the update again.' : undefined);
   const job = useMemo(() => checked ? matchJob(input.text, checked) : null, [input.text, checked]);
   const hasKeywords = job && job.matched.length + job.missing.length > 0;
 

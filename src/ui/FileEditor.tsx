@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { files, type SavedFile } from '../data/files';
+import type { SaveStatus } from '../data/storage';
 import { uid } from '../data/model';
 import { entryTitle, isDot, model, modelFor, sections, subs, titles, whole, type Entry, type Kind, type NewEntry, type Section } from '../pdf/entries';
 import { matchEdits, remember } from '../pdf/match';
@@ -8,6 +9,7 @@ import type { Edits, Result } from '../pdf/write';
 import { FileScorePanel } from './FileScorePanel';
 import { Icon } from './icons';
 import { WHY } from './Upload';
+import { StorageWarning } from './StorageWarning';
 
 /** New sections that are only a list of lines */
 const LISTS = ['Certifications', 'Achievements'];
@@ -40,7 +42,7 @@ function Sheet({ page, out, active, onPick }: { page: Page; out: Result; active:
     <div className="page pdf-page" ref={box} style={{ aspectRatio: `${W} / ${H}` }}>
       <canvas ref={canvas} role="img" aria-label="Your page as it will download" />
       {out.boxes.map(b => (
-        <button key={b.key} type="button" tabIndex={-1} aria-hidden="true" className={b.key === active ? 'spot on' : 'spot'} onClick={() => onPick(b.key)}
+        <span key={b.key} aria-hidden="true" className={b.key === active ? 'spot on' : 'spot'} onClick={() => onPick(b.key)}
           style={{ left: `${(b.x0 - x0 - 2) / W * 100}%`, top: `${(y1 - b.y1) / H * 100}%`, width: `${(b.x1 - b.x0 + 4) / W * 100}%`, height: `${(b.y1 - b.y0) / H * 100}%` }} />
       ))}
     </div>
@@ -56,11 +58,10 @@ function Grow({ id, value, label, hint, bad, onChange, onFocus }: { id: string; 
 }
 
 export function FileEditor({ id }: { id: string }) {
-  const [file, setFile] = useState<SavedFile | null>(null), [page, setPage] = useState<Page | null>(null), [out, setOut] = useState<Result | null>(null), [problem, setProblem] = useState(''), [saved, setSaved] = useState(true);
+  const [file, setFile] = useState<SavedFile | null>(null), [page, setPage] = useState<Page | null>(null), [out, setOut] = useState<Result | null>(null), [problem, setProblem] = useState(''), [saveStatus, setSaveStatus] = useState<SaveStatus>('saving');
   const [active, setActive] = useState(''), [undo, setUndo] = useState<{ name: string; before: Edits } | null>(null), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null), [tick, setTick] = useState(0), [lost, setLost] = useState(0);
   const [scored, setScored] = useState<ScoredDraft | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null), latest = useRef<SavedFile | null>(null), dirty = useRef(false), made = useRef<Edits | null>(null);
-  latest.current = file;
+  const dialog = useRef<HTMLDialogElement>(null), heading = useRef<HTMLHeadingElement>(null), latest = useRef<SavedFile | null>(null), made = useRef<Edits | null>(null);
 
   useEffect(() => {
     let stop = false;
@@ -71,19 +72,37 @@ export function FileEditor({ id }: { id: string }) {
       try {
         const open = await import('../pdf/open');
         const p = open.takeOpenedPage(id) ?? await (await import('../pdf/read')).readPage(f.bytes, await open.loadPdfJs());
-        if (!stop) { const { edits, lost } = matchEdits(p, f.edits, f.was ?? {}); setPage(p); setFile({ ...f, edits }); setLost(lost); setSaved(!files.unsaved(id)); }
+        if (!stop) {
+          const { edits, lost } = matchEdits(p, f.edits, f.was ?? {});
+          latest.current = { ...f, edits };
+          setPage(p); setFile(latest.current); setLost(lost); setSaveStatus(files.failure(id) ?? 'saved');
+        }
       }
       catch (e) { if (!stop) setProblem(WHY[(e as { why: keyof typeof WHY }).why] ?? 'The editor did not load. Check your internet and open this page again.'); }
     })();
     return () => { stop = true; };
   }, [id]);
 
+  useEffect(() => { if (page) heading.current?.focus({ preventScroll: true }); }, [page]);
   const edits = file?.edits;
   const change = (e: Edits, deleted?: string) => {
     if (!latest.current) return;
-    dirty.current = true; setMessage(null); setUndo(deleted ? { name: deleted, before: latest.current.edits } : null);
-    const n = { ...latest.current, edits: e, was: remember(page!, e), updatedAt: Date.now() }; latest.current = n; setFile(n);
+    setMessage(null); setUndo(deleted ? { name: deleted, before: latest.current.edits } : null);
+    const n = { ...latest.current, edits: e, was: remember(page!, e), updatedAt: Date.now() };
+    latest.current = n;
+    files.stage(n);
+    setSaveStatus(files.failure(id) ?? 'saving');
+    setFile(n);
   };
+  const flush = async () => {
+    const done = await files.flush(id);
+    setSaveStatus(done ? 'saved' : files.failure(id) ?? 'saving');
+  };
+  useEffect(() => {
+    if (!file || !files.unsaved(id)) return;
+    const timer = setTimeout(() => void flush(), 250);
+    return () => clearTimeout(timer);
+  }, [id, file]);
   // Make the real PDF again shortly after typing stops
   useEffect(() => {
     if (!page || !edits) return;
@@ -93,7 +112,6 @@ export function FileEditor({ id }: { id: string }) {
         const [, , { writePage }, { spare }] = await load(), r = await writePage(page, edits, spare);
         if (!stop) { made.current = edits; setOut(r); setMessage(null); }
       } catch (e) { console.error(e); if (!stop) setMessage({ bad: true, text: 'The page could not be updated. Check your internet, then try again.' }); }
-      if (!stop && dirty.current) setSaved(await files.save(latest.current!));
     }, made.current ? 180 : 0);
     return () => { stop = true; clearTimeout(t); };
   }, [page, edits, tick]);
@@ -118,10 +136,10 @@ export function FileEditor({ id }: { id: string }) {
     return () => { stop = true; clearTimeout(timer); };
   }, [page, edits, out]);
   useEffect(() => {
-    const flush = () => { if (dirty.current && latest.current) void files.save(latest.current); };
-    addEventListener('pagehide', flush); document.addEventListener('visibilitychange', flush);
-    return () => { flush(); removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', flush); };
-  }, []);
+    const save = () => { void flush(); };
+    addEventListener('pagehide', save); document.addEventListener('visibilitychange', save);
+    return () => { void files.flush(id); removeEventListener('pagehide', save); document.removeEventListener('visibilitychange', save); };
+  }, [id]);
 
   const rows = useMemo(() => (page ? sections(page) : []), [page]);
 
@@ -247,14 +265,14 @@ export function FileEditor({ id }: { id: string }) {
       <header className="bar">
         <a className="tool" href="#/" aria-label="All resumes"><Icon name="back" /></a>
         <p className="bar-name">{file.name}</p>
-        <p className="bar-saved" role="status">{saved ? 'Saved on this device' : ''}</p>
+        <p className="bar-saved" role="status">{saveStatus === 'saved' ? 'Saved on this device' : saveStatus === 'saving' ? 'Saving changes…' : 'Kept in this tab'}</p>
         <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" />See page</button>
       </header>
-      {!saved && <p className="banner" role="alert">This browser is not letting us save. Download your PDF before you close this page. A normal window, not a private one, usually fixes it.</p>}
+      {(saveStatus === 'full' || saveStatus === 'blocked') && <StorageWarning failure={saveStatus} retry={() => void flush()} />}
       {lost > 0 && <p className="banner" role="alert">{lost} earlier {lost > 1 ? 'changes' : 'change'} could not be matched to this page. Check your text before you download.</p>}
       <main className="work">
         <div className="turn">
-          <h1>Edit your PDF</h1>
+          <h1 ref={heading} tabIndex={-1}>Edit your PDF</h1>
           <p className="lead">Change any words. The design stays the same and the lines below move to make room.</p>
           {rows.map((g, i) => (
             <section className="pdf-lines" key={g.head?.id ?? `t${i}`}>
@@ -291,7 +309,7 @@ export function FileEditor({ id }: { id: string }) {
           <p className="hint">Your PDF stays on this device. The file you uploaded is not changed.</p>
         </section>
       </main>
-      <div className="undo-area" role="status">{undo && <p className="undo"><span>Deleted {undo.name}</span><button type="button" onClick={() => change(undo.before)}>Undo</button></p>}</div>
+      <div className="undo-area">{undo && <p className="undo"><span role="status">Deleted {undo.name}</span><button type="button" onClick={() => change(undo.before)}>Undo</button></p>}</div>
       <aside className="desk" aria-label="Your page">{status}<div className="sheet">{sheet}</div></aside>
       <dialog ref={dialog} className="overlay" aria-label="Your page" onClick={e => e.target === dialog.current && dialog.current.close()}>
         <div className="overlay-head"><button type="button" className="btn" onClick={() => dialog.current?.close()}><Icon name="close" />Close</button></div>

@@ -2,39 +2,58 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { fitAdvice, missingBasics } from '../data/advice';
 import { clean, type Resume } from '../data/model';
 import { keepStorage, store } from '../data/store';
+import type { SaveStatus } from '../data/storage';
 import { Icon } from './icons';
 import { Pages, useLayout } from './PagePreview';
 import { ScorePanel } from './ScorePanel';
 import { STEPS, type Update } from './steps';
+import { StorageWarning } from './StorageWarning';
 
 const fileName = (r: Resume) => `${clean(r.basics.name).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'My'}_Resume.pdf`;
 
 export function Editor({ initial, step, ask }: { initial: Resume; step: number; ask: string }) {
-  const [r, setR] = useState(initial), [saved, setSaved] = useState(true), [busy, setBusy] = useState(false), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null);
+  const [r, setR] = useState(initial), [saveStatus, setSaveStatus] = useState<SaveStatus>(() => store.failure(initial.id) ?? 'saved'), [busy, setBusy] = useState(false), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null);
   const { layout, fonts, failed, retry, updating } = useLayout(r), dialog = useRef<HTMLDialogElement>(null), heading = useRef<HTMLHeadingElement>(null), first = useRef(true), latest = useRef(r);
-  latest.current = r;
   const last = step === STEPS.length - 1, S = STEPS[step];
   // Decided when the step opens, not on every answer, or the screen would change while typing
   const begin = useMemo(() => S.start?.(latest.current), [step, ask]);
   const asks = S.asks(r), q = Math.max(0, asks.findIndex(x => x.id === (ask || begin))), A = asks[q];
 
   const [undo, setUndo] = useState<{ name: string; before: Resume } | null>(null);
-  const set: Update = (p, deleted) => { setMessage(null); setUndo(deleted ? { name: deleted, before: r } : null); const now = { ...p, updatedAt: Date.now() }; latest.current = { ...latest.current, ...now }; setR(x => ({ ...x, ...now })); };
+  function stage(next: Resume) {
+    latest.current = next;
+    store.stage(next);
+    setSaveStatus(store.failure(next.id) ?? 'saving');
+    setR(next);
+  }
+  const set: Update = (p, deleted) => {
+    setMessage(null);
+    setUndo(deleted ? { name: deleted, before: latest.current } : null);
+    stage({ ...latest.current, ...p, updatedAt: Date.now() });
+  };
+  const flush = (id = initial.id) => {
+    setSaveStatus(store.flush(id) ? 'saved' : store.failure(id) ?? 'blocked');
+  };
   // Save shortly after typing stops, and at once when the page is closed or hidden
   useEffect(() => {
-    if (r === initial) return;
-    const t = setTimeout(() => setSaved(store.save(r)), 250);
+    if (!store.unsaved(r.id) || r === initial) return;
+    const t = setTimeout(flush, 250);
     return () => clearTimeout(t);
   }, [r, initial]);
   useEffect(() => {
-    const flush = () => { if (latest.current !== initial) store.save(latest.current); };
-    const other = (e: StorageEvent) => { if (e.key === store.key(initial.id)) { const n = store.parse(e.newValue); if (n) setR(n); } };
-    addEventListener('pagehide', flush); document.addEventListener('visibilitychange', flush); addEventListener('storage', other);
-    return () => { flush(); removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', flush); removeEventListener('storage', other); };
+    const save = () => flush(initial.id);
+    const other = (e: StorageEvent) => {
+      if (e.key === store.key(initial.id) && !store.unsaved(initial.id)) {
+        const n = store.parse(e.newValue);
+        if (n) { latest.current = n; setR(n); }
+      }
+    };
+    addEventListener('pagehide', save); document.addEventListener('visibilitychange', save); addEventListener('storage', other);
+    return () => { store.flush(initial.id); removeEventListener('pagehide', save); document.removeEventListener('visibilitychange', save); removeEventListener('storage', other); };
   }, [initial]);
   useEffect(() => {
     document.title = `${S.name} | Resume Builder`;
-    if (first.current) { first.current = false; return; }
+    if (first.current) { first.current = false; heading.current?.focus({ preventScroll: true }); return; }
     setUndo(null); document.querySelector('.work')?.scrollTo(0, 0); scrollTo(0, 0); heading.current?.focus({ preventScroll: true });
   }, [S, A.id]);
 
@@ -56,7 +75,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setMessage({ text: `Downloaded ${file.name}` });
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setMessage({ bad: true, text: 'The PDF could not be made. Reload this page and try again. Your answers are saved.' });
+      if ((e as Error).name !== 'AbortError') setMessage({ bad: true, text: 'The PDF could not be made. Try downloading again before closing this tab.' });
     } finally { setBusy(false); }
   };
   const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] });
@@ -76,15 +95,15 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
       <header className="bar">
         <a className="tool" href="#/" aria-label="All resumes"><Icon name="back" /></a>
         <p className="bar-name">{clean(r.basics.name) || 'New resume'}</p>
-        <p className="bar-saved" role="status">{saved ? 'Saved on this device' : ''}</p>
+        <p className="bar-saved" role="status">{saveStatus === 'saved' ? 'Saved on this device' : saveStatus === 'saving' ? 'Saving changes…' : 'Kept in this tab'}</p>
         <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" />See page</button>
       </header>
-      {!saved && <p className="banner" role="alert">This browser is not letting us save. Download your PDF before you close this page. A normal window, not a private one, usually fixes it.</p>}
+      {(saveStatus === 'full' || saveStatus === 'blocked') && <StorageWarning failure={saveStatus} retry={() => flush()} />}
 
       <nav className="steps" aria-label="Steps">
         <ol>{STEPS.map((s, i) => (
-          <li key={s.name}><a href={`#/edit/${r.id}/${i + 1}`} aria-current={i === step ? 'step' : undefined} className={s.done(r) ? 'done' : ''}>
-            <span className="dot">{s.done(r) ? <Icon name="check" /> : i + 1}</span><span className="step-name">{s.name}</span>{s.done(r) && <span className="sr">, filled in</span>}
+          <li key={s.name}><a href={`#/edit/${r.id}/${i + 1}`} aria-label={`${s.name}${s.done(r) ? ', filled in' : ''}`} aria-current={i === step ? 'step' : undefined} className={s.done(r) ? 'done' : ''}>
+            <span className="dot" aria-hidden="true">{s.done(r) ? <Icon name="check" /> : i + 1}</span><span className="step-name">{s.name}</span>
           </a></li>
         ))}</ol>
       </nav>
@@ -115,7 +134,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
         </div>
       </main>
 
-      <div className="undo-area" role="status">{undo && <p className="undo"><span>Deleted {undo.name}</span><button type="button" onClick={() => { setR({ ...undo.before, updatedAt: Date.now() }); setUndo(null); }}>Undo</button></p>}</div>
+      <div className="undo-area">{undo && <p className="undo"><span role="status">Deleted {undo.name}</span><button type="button" onClick={() => { stage({ ...undo.before, updatedAt: Date.now() }); setUndo(null); }}>Undo</button></p>}</div>
 
       <aside className="desk" aria-label="Your page">
         {started && fit}

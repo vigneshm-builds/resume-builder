@@ -7,9 +7,10 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
+      injectRegister: false,
       // Fonts must be cached too, or PDFs could not be made offline
-      workbox: { globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest}'], maximumFileSizeToCacheInBytes: 4_000_000 },
+      workbox: { clientsClaim: true, globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest}'], maximumFileSizeToCacheInBytes: 4_000_000 },
       manifest: {
         name: 'Resume Builder',
         short_name: 'Resume',

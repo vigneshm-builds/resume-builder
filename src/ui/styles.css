@@ -6,7 +6,7 @@
   --shadow: 0 1px 2px #1c232c24, 0 14px 34px -10px #1c232c4d;
 }
 * { box-sizing: border-box; margin: 0; }
-html { -webkit-text-size-adjust: 100%; color-scheme: light; scroll-behavior: smooth; }
+html { -webkit-text-size-adjust: 100%; color-scheme: light; scroll-behavior: smooth; scroll-padding-block: 4rem 5.25rem; }
 body { font: 400 1rem/1.55 "Onest Variable", system-ui, sans-serif; color: var(--ink); background: var(--paper); accent-color: var(--orange-deep); caret-color: var(--orange-deep); scrollbar-color: #a4adb7 transparent; }
 ::selection { background: var(--mark); color: var(--ink); }
 h1, h2, h3, h4 { line-height: 1.12; text-wrap: balance; font-weight: 600; letter-spacing: -.02em; }
@@ -153,6 +153,13 @@ fieldset:disabled { opacity: .5; }
 .see { background: var(--orange); border-color: var(--orange); white-space: nowrap; margin-left: auto; }
 .see:hover { background: #ff6a42; border-color: #ff6a42; }
 .banner { padding: .75rem 1.25rem; background: var(--red); color: #fff; font-weight: 550; }
+.storage-warning { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.storage-warning p { flex: 1 1 18rem; }
+.storage-warning .btn:focus-visible { outline-color: #fff; }
+.update-notice { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .65rem 1.25rem; background: var(--tint); border-bottom: 1px solid var(--line); }
+.update-notice .error { flex-basis: 100%; }
+.update-dialog { margin: auto; max-width: min(calc(100% - 2rem), 28rem); padding: 1.25rem; border: 1px solid var(--edge); border-radius: var(--r); background: var(--paper); color: var(--ink); }
+.update-dialog::backdrop { background: #1c232c80; }
 .steps { border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .steps ol { display: flex; padding: .5rem .75rem; gap: .125rem; }
 .steps li { flex: 1 0 auto; }
@@ -248,7 +255,7 @@ fieldset:disabled { opacity: .5; }
 .line textarea[aria-invalid] { border-color: var(--red); }
 .line-dot { flex: none; width: .375rem; height: .375rem; margin: 1.3125rem .5rem 0 .25rem; border-radius: 50%; background: var(--ink); }
 .line-link { display: grid; gap: .25rem; margin-top: .5rem; padding-right: 3rem; color: var(--soft); font-size: .9375rem; }
-.templates li .risk, .thumb .risk { color: var(--orange-deep); font-size: .875rem; }
+.templates li .risk, .thumb .risk { color: #a92c08; font-size: .875rem; }
 .credits { margin-top: 2rem; max-width: 75ch; font-size: .875rem; color: var(--soft); }
 .entry { display: grid; gap: .625rem; min-width: 0; padding-bottom: 1rem; }
 .entry-tools { display: flex; flex-wrap: wrap; gap: 0 1.25rem; } .entry-tools .link { min-height: 2.75rem; }
@@ -261,7 +268,7 @@ fieldset:disabled { opacity: .5; }
 .add-line { display: inline-flex; align-items: center; gap: .375rem; min-height: 2.75rem; margin-top: .25rem; }
 .pdf-page { position: relative; overflow: hidden; }
 .pdf-page canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.spot { position: absolute; padding: 0; border: 0; border-radius: 3px; background: none; mix-blend-mode: multiply; transition: background-color .16s; }
+.spot { position: absolute; padding: 0; border: 0; border-radius: 3px; background: none; cursor: pointer; mix-blend-mode: multiply; transition: background-color .16s; }
 .spot:hover { background: var(--steel); }
 .spot.on { background: #ffe3d9; }
 
@@ -280,7 +287,8 @@ fieldset:disabled { opacity: .5; }
   .top nav button:nth-child(2) { display: none; }
 }
 @media (max-width: 63.99rem) {
-  .bar-saved, .step-name { display: none; }
+  .step-name { display: none; }
+  .bar-saved { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 @media (min-width: 56rem) {
   .opening { min-height: min(100dvh, 62rem); display: grid; grid-template-rows: auto 1fr; }
@@ -301,6 +309,8 @@ fieldset:disabled { opacity: .5; }
 }
 @media (min-width: 64rem) {
   .editor { display: grid; grid-template: auto auto 1fr / 12.5rem minmax(24rem, 1fr) minmax(24rem, 1.05fr); height: 100dvh; }
+  #root:has(> .update-notice):has(> .editor) { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
+  .update-notice ~ .editor { height: auto; min-height: 0; }
   .bar, .banner { grid-column: 1 / -1; }
   .see { display: none; }
   .editor.file { grid-template-columns: minmax(24rem, 1fr) minmax(24rem, 1.05fr); }

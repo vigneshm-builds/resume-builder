@@ -4,6 +4,7 @@ import { uid } from '../data/model';
 import { keepStorage, store } from '../data/store';
 import type { Problem } from '../pdf/read';
 import { Icon } from './icons';
+import { useUpdateHold } from './fields';
 
 export const WHY: Record<Problem, string> = {
   notpdf: 'This file is not a PDF, or it is damaged. In Word or Google Docs, choose “Download as PDF” and upload that file.',
@@ -16,6 +17,7 @@ export const WHY: Record<Problem, string> = {
 
 export function Upload() {
   const input = useRef<HTMLInputElement>(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  useUpdateHold(busy ? 'Finish opening your PDF before you try the update again.' : undefined);
   const take = async (file: File) => {
     setBusy(true); setError('');
     try {
@@ -23,7 +25,7 @@ export function Upload() {
       const [buffer, { openPdf, passOpenedPage }] = await Promise.all([file.arrayBuffer(), import('../pdf/open')]);
       const bytes = new Uint8Array(buffer), got = await openPdf(bytes);
       keepStorage();
-      if (got.kind === 'ours') { store.save(got.resume); sessionStorage.setItem('draft', JSON.stringify(got.resume)); location.hash = `#/edit/${got.resume.id}/8`; return; }
+      if (got.kind === 'ours') { store.save(got.resume); location.hash = `#/edit/${got.resume.id}/8`; return; }
       const id = uid();
       await files.save({ id, name: file.name.replace(/\.pdf$/i, ''), bytes, edits: { text: {}, gone: [], added: [], links: {}, entries: [] }, updatedAt: Date.now() });
       passOpenedPage(id, got.page);

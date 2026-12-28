@@ -60,7 +60,7 @@ export function Hero({ children }: { children: ReactNode }) {
 
   // One answer at a time: the page gains its lines as the ring locks
   useEffect(() => {
-    if (!ready || still || !pages) return;
+    if (!ready || still || !pages || !moving) return;
     const t = setTimeout(async () => {
       if (done) { await paint(picture, pages[SCENES.length - 1]); rings.current?.redraw(); return; }
       await paint(picture, pages[n], n ? pages[n - 1] : { ops: [] });
@@ -68,7 +68,7 @@ export function Hero({ children }: { children: ReactNode }) {
       setN(n + 1);
     }, done ? 2200 : n ? 1350 : 700);
     return () => clearTimeout(t);
-  }, [ready, still, pages, picture, n, done]);
+  }, [ready, still, pages, picture, n, done, moving]);
   useEffect(() => rings.current?.drift(moving), [moving, ready]);
 
   const card = n > 0 && !still ? SCENES[n - 1] : null;
@@ -80,7 +80,7 @@ export function Hero({ children }: { children: ReactNode }) {
         {still && <img src="./rings.webp" width="1200" height="1200" alt="" />}
         {card && <div className={done ? 'answer gone' : 'answer'} key={n} aria-hidden="true"><p>{card.q}</p><p><b>{card.a}</b></p></div>}
       </div>
-      {!still && done && <button type="button" className="tool hold" onClick={() => setMoving(!moving)} aria-label={moving ? 'Pause the rings' : 'Move the rings'} title={moving ? 'Pause' : 'Play'}><Icon name={moving ? 'pause' : 'play'} /></button>}
+      {!still && ready && <button type="button" className="tool hold" onClick={() => setMoving(!moving)} aria-label={moving ? 'Pause the animation' : 'Play the animation'} title={moving ? 'Pause' : 'Play'}><Icon name={moving ? 'pause' : 'play'} /></button>}
     </div>
   );
 }
