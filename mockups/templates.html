@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resume template samples</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/bitmaks/cm-web-fonts@latest/fonts.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:wght@400;700&family=Libre+Franklin:wght@400;600;700&family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#e4e6e8;color:#1c1f22;font:15px/1.45 system-ui,sans-serif}
+nav{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #c9cdd1;padding:10px 16px;display:flex;gap:6px;flex-wrap:wrap}
+nav button{font:inherit;padding:7px 12px;border:1px solid #c9cdd1;border-radius:6px;background:#fff;color:inherit;cursor:pointer}
+nav button[aria-pressed=true]{background:#1c1f22;color:#fff;border-color:#1c1f22}
+nav button:focus-visible{outline:2px solid #1b5fae;outline-offset:2px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:28px;padding:24px;max-width:1500px;margin:auto}
+main.one{grid-template-columns:minmax(0,794px);justify-content:center}
+figure[hidden]{display:none}
+figcaption{margin-bottom:8px}
+figcaption b{font-size:17px}
+figcaption span{display:block;color:#50565c}
+.frame{overflow:hidden;background:#fff;box-shadow:0 1px 5px #0003}
+
+/* shared page */
+.page{position:relative;width:794px;height:1123px;background:#fff;color:#000;transform-origin:0 0;overflow:hidden}
+.page h1{font-weight:700;line-height:1.15}
+.page h2{font-weight:700}
+.row{display:flex;justify-content:space-between;gap:16px}
+.row>:last-child{white-space:nowrap;text-align:right}
+.page ul{padding-left:17px}
+.contact span+span::before{content:"|";margin:0 7px}
+
+/* 1 Overleaf Classic */
+.classic{font:14.4px/1.34 "Computer Modern Serif","Latin Modern Roman",Cambria,serif;padding:50px 54px}
+.classic header{text-align:center;margin-bottom:12px}
+.classic h1{font-size:33px;font-variant:small-caps}
+.classic h2{font-size:17.5px;font-weight:400;font-variant:small-caps;border-bottom:1px solid #000;margin:15px 0 7px}
+.classic .entry{margin:0 0 9px 8px}
+.classic .sub{font-style:italic}
+.classic .sub i{font-style:normal}
+.classic .line{margin:0 0 3px 8px}
+.classic li{margin-top:2px}
+
+/* 2 Clean Modern */
+.modern{font:14.2px/1.42 "Source Sans 3",Arial,sans-serif;padding:52px 58px}
+.modern header{margin-bottom:18px}
+.modern h1{font-size:35px;color:#174f78}
+.modern .role{font-size:17px;margin:1px 0 5px}
+.modern h2{font-size:16.5px;color:#174f78;border-bottom:1.5px solid #174f78;padding-bottom:2px;margin:17px 0 8px}
+.modern .entry{margin-bottom:10px}
+.modern .entry b{font-weight:600;font-size:15px}
+.modern li{margin-top:2px}.modern li::marker{color:#174f78}
+.modern .line{margin-bottom:3px}
+
+/* 3 Compact */
+.compact{font:13.2px/1.27 Carlito,Calibri,sans-serif;padding:34px 40px}
+.compact header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:6px}
+.compact h1{font-size:28px}
+.compact .contact{text-align:right;white-space:nowrap}
+.compact h2{font-size:14.2px;background:#ebebeb;padding:1px 6px;margin:9px 0 4px}
+.compact .entry{margin-bottom:5px}
+.compact .line{margin-bottom:1px}
+
+/* 4 Spacious */
+.spacious{font:15.6px/1.55 "Source Serif 4",Georgia,serif;padding:70px 78px}
+.spacious header{margin-bottom:26px}
+.spacious h1{font-size:38px;font-weight:600;margin-bottom:6px}
+.spacious h2{font-size:18.5px;font-weight:600;margin:24px 0 8px}
+.spacious .entry{margin-bottom:14px}
+.spacious li{margin-top:4px}
+.spacious .line{margin-bottom:5px}
+
+/* 5 Campus Placement */
+.campus{font:14px/1.33 Tinos,"Times New Roman",serif;padding:44px 50px}
+.campus header{text-align:center;margin-bottom:10px}
+.campus h1{font-size:28px}
+.campus h2{font-size:15.5px;border-top:1px solid #000;border-bottom:1px solid #000;padding:2px 0;margin:12px 0 6px}
+.campus .acad{display:grid;grid-template-columns:2.1fr 2.8fr .9fr .9fr;border-bottom:1px solid #bbb;padding:3px 0}
+.campus .acad.head{font-weight:700}
+.campus .acad>:nth-child(n+3){text-align:right}
+.campus .entry{margin-bottom:8px}
+.campus .sub{font-style:italic}
+.campus .line{margin-bottom:3px}
+
+/* 6 Experience First */
+.experience{font:13.4px/1.44 "Libre Franklin",Arial,sans-serif;padding:50px 54px}
+.experience header{border-bottom:3px solid #000;padding-bottom:11px}
+.experience h1{font-size:31px}
+.experience .role{font-weight:600;margin:2px 0 4px}
+.experience h2{font-size:15.5px;margin:16px 0 7px}
+.experience .entry{margin-bottom:11px}
+.experience .entry b{font-size:14.2px}
+.experience li{margin-top:2.5px}
+.experience .line{margin-bottom:3px}
+</style>
+</head>
+<body>
+<nav aria-label="Templates"></nav>
+<main></main>
+<script>
+const sec=(t,...b)=>`<section><h2>${t}</h2>${b.join('')}</section>`;
+const ul=a=>a.length?`<ul>${a.map(x=>`<li>${x}</li>`).join('')}</ul>`:'';
+const entry=(a,b,c,d,...pts)=>`<div class="entry"><div class="row"><b>${a}</b><span>${b}</span></div>${c||d?`<div class="row sub"><span>${c}</span><span>${d}</span></div>`:''}${ul(pts)}</div>`;
+const line=(k,v)=>`<p class="line"><b>${k}:</b> ${v}</p>`;
+const contact=(...a)=>`<p class="contact">${a.map(x=>`<span>${x}</span>`).join('')}</p>`;
+const head=(n,c,r)=>`<header><h1>${n}</h1>${r?`<p class="role">${r}</p>`:''}${c}</header>`;
+const acad=(rows)=>rows.map((r,i)=>`<div class="acad${i?'':' head'}">${r.map(c=>`<span>${c}</span>`).join(' ')}</div>`).join('');
+
+const T=[
+{id:'classic',name:'1. Overleaf Classic',who:'The safe choice for any branch',html:
+ head('Arjun Nair',contact('+91 90000 00000','arjun@example.com','linkedin.com/in/arjun','github.com/arjun'))+
+ sec('Education',
+  entry('Example College of Engineering','Chennai, Tamil Nadu','B.E. Computer Science and Engineering, CGPA: 8.6/10','2023 – 2027'),
+  entry('Example Higher Secondary School','Chennai, Tamil Nadu','Class XII: 94%, Class X: 96%','2021 – 2023'))+
+ sec('Technical Skills',line('Languages','Java, Python, JavaScript, SQL'),line('Frameworks','React, Node.js, Flutter'),line('Tools','Git, Firebase, Docker, Postman'),line('Coursework','Data Structures, Operating Systems, DBMS, Computer Networks'))+
+ sec('Projects',
+  entry('Campus Attendance App','Jan 2026 – Apr 2026','Flutter, Firebase','github.com/arjun/attendance','Built a mobile app that records class attendance through time-limited QR codes','Used by 200 students across 3 departments during a one-semester trial','Reduced the time taken to mark attendance from 8 minutes to 1 minute per class'),
+  entry('Library Search Portal','Aug 2025 – Nov 2025','React, Node.js, PostgreSQL','github.com/arjun/library','Developed a search portal covering 12,000 books with filters for author, subject and availability','Added database indexes that cut average search time from 900 ms to 120 ms'),
+  entry('Expense Splitter','Mar 2025 – May 2025','Java, Spring Boot, MySQL','github.com/arjun/splitter','Created a REST API that splits shared expenses and works out the fewest payments needed','Wrote 45 unit tests covering uneven splits, refunds and rounding'))+
+ sec('Internship',entry('Web Development Intern','May 2026 – Jul 2026','Example Software Pvt. Ltd.','Chennai','Built 6 reusable React components for the customer dashboard','Fixed 20 reported interface bugs and documented the steps to test each fix'))+
+ sec('Achievements',ul(['Won first place among 60 teams at the college hackathon, 2026','Solved more than 400 problems on LeetCode','Completed the AWS Cloud Practitioner certification']))+
+ sec('Positions of Responsibility',ul(['Technical lead, Coding Club: ran weekly practice sessions for 50 juniors']))},
+
+{id:'modern',name:'2. Clean Modern',who:'For startups, product and design-aware companies',html:
+ head('Meera Iyer',contact('+91 90000 00000','meera@example.com','linkedin.com/in/meera','github.com/meera'),'Frontend Developer')+
+ sec('Skills',line('Languages','JavaScript, TypeScript, HTML, CSS, Python'),line('Frameworks','React, Next.js, Tailwind CSS'),line('Tools','Git, Figma, Jest, Chrome DevTools'))+
+ sec('Projects',
+  entry('Hostel Mess Feedback','Jan 2026 – Apr 2026','Next.js, Supabase','meera.example.com/mess','Designed and built a feedback site where residents rate each meal in under 10 seconds','Collected 3,500 ratings from 420 residents in the first two months','Shared a weekly report that helped the mess committee replace 5 low-rated dishes'),
+  entry('Accessible Component Kit','Sep 2025 – Dec 2025','React, TypeScript, Jest','github.com/meera/kit','Built 14 interface components that work with a keyboard and screen reader','Reached 92% test coverage and wrote usage examples for each component'),
+  entry('Bus Route Finder','Mar 2025 – Jun 2025','JavaScript, Leaflet','github.com/meera/bus','Mapped 38 college bus stops and showed the nearest one from the user’s location','Made the page work offline so students could use it in low-signal areas'))+
+ sec('Internship',entry('Frontend Intern','May 2026 – Jul 2026','Example Studio','Remote','Rebuilt the pricing and sign-up pages from Figma designs','Cut the home page load time from 4.1 to 1.9 seconds by compressing images and splitting code'))+
+ sec('Education',entry('B.Tech Information Technology','2023 – 2027','Example Institute of Technology, Kochi','CGPA: 8.9/10'),entry('Class XII, State Board','2023','Example Public School, Kochi','95%'))+
+ sec('Achievements',ul(['Finalist among 300 entries in a national web design contest, 2026','Design lead for the college technical festival website, visited by 6,000 people','Contributed 4 accepted fixes to an open-source React library']))},
+
+{id:'compact',name:'3. Compact',who:'For students with a lot of projects and achievements',html:
+ head('Karthik Raman',contact('+91 90000 00000','karthik@example.com','linkedin.com/in/karthik','github.com/karthik'))+
+ sec('Education',entry('B.E. Electronics and Communication, Example College of Engineering','2023 – 2027','CGPA: 9.1/10, Department rank 3 of 120','Coimbatore'),entry('Class XII: 97%, Class X: 98%','2021 – 2023','Example Matriculation School','Coimbatore'))+
+ sec('Technical Skills',line('Programming','C, C++, Python, MATLAB, Verilog'),line('Hardware','STM32, ESP32, Arduino, Raspberry Pi, FPGA (Artix-7)'),line('Tools','KiCad, Vivado, LTspice, Simulink, Git'),line('Protocols','UART, SPI, I2C, CAN, MQTT'))+
+ sec('Internships',
+  entry('Embedded Systems Intern, Example Devices','May 2026 – Jul 2026','C, STM32, FreeRTOS','Bengaluru','Wrote SPI and I2C drivers for 3 sensors used in an industrial monitoring board','Reduced standby current from 14 mA to 3 mA by using low-power modes','Created a 30-step bench test that the team now follows for each new board'),
+  entry('Summer Trainee, Example Telecom Centre','Jun 2025','Signal measurement','Chennai','Measured signal strength at 25 locations and mapped 4 weak coverage areas'))+
+ sec('Projects',
+  entry('Smart Irrigation Controller','Jan 2026 – Apr 2026','ESP32, MQTT, Python','github.com/karthik/irrigation','Built a controller that waters plants based on soil moisture and the weather forecast','Reduced water use by 28% in a 6-week trial on the college farm'),
+  entry('FPGA Image Filter','Aug 2025 – Dec 2025','Verilog, Vivado','github.com/karthik/filter','Implemented a 3x3 edge-detection filter that processes 640x480 video at 60 frames per second','Verified the design against a Python model using 50 test images'),
+  entry('Wearable Fall Detector','Feb 2025 – May 2025','Arduino, MPU6050','github.com/karthik/fall','Designed a wrist device that detects falls and sends an SMS alert within 5 seconds','Achieved 93% detection accuracy across 150 simulated falls'),
+  entry('Line-Following Robot','Aug 2024 – Nov 2024','C, PID control','github.com/karthik/robot','Tuned a PID controller that completed a 12-metre track in 19 seconds'),
+  entry('Digital Power Supply','Feb 2024 – Apr 2024','LTspice, KiCad','github.com/karthik/supply','Designed and assembled a 0–24 V bench supply with current limiting and a digital display'))+
+ sec('Publications',ul(['Co-author, “Low-Cost Soil Sensing for Small Farms”, Example National Conference on Electronics, 2026']))+
+ sec('Achievements and Certifications',ul(['Winner among 85 teams at a state-level embedded design contest, 2026','Second place, inter-college robotics competition, 2025','Merit scholarship for academic performance, awarded in 2024 and 2025','NPTEL certificates in Embedded Systems (Elite, 86%) and Digital Circuits (Elite, 82%)','Scored in the top 5% in the college aptitude and coding assessment']))+
+ sec('Positions of Responsibility',ul(['President, Electronics Club: led 12 organisers and ran 8 workshops for 300 students','Placement coordinator for the ECE department, 2026 – 2027','Volunteer teacher: taught basic electronics to 40 school students']))},
+
+{id:'spacious',name:'4. Spacious',who:'For students who are just starting and have less to show',html:
+ head('Divya Shankar',contact('+91 90000 00000','divya@example.com','linkedin.com/in/divya'))+
+ sec('Objective','<p>Second-year civil engineering student looking for a summer internship in structural design or site engineering.</p>')+
+ sec('Education',entry('B.E. Civil Engineering','2025 – 2029','Example College of Engineering, Madurai','CGPA: 8.2/10'),entry('Class XII, State Board','2025','Example Girls Higher Secondary School','91%'))+
+ sec('Project',entry('Model Footbridge','Jan 2026 – Mar 2026','AutoCAD, STAAD.Pro','Team of 4','Designed a 1-metre model footbridge and prepared its AutoCAD drawings','Checked the design in STAAD.Pro before building it from balsa wood','Carried a 45 kg load in testing, 15 kg more than the target'))+
+ sec('Skills',line('Software','AutoCAD, STAAD.Pro, Microsoft Excel'),line('Practical','Surveying, concrete mix testing, technical drawing'),line('Languages','English, Tamil, Hindi'))+
+ sec('Activities',ul(['Volunteer, college green campus team: helped plant 150 trees','Completed a 2-day workshop on total station surveying','Member of the college volleyball team']))},
+
+{id:'campus',name:'5. Campus Placement',who:'For college placement drives that check marks first',html:
+ head('Rahul Verma',contact('+91 90000 00000','rahul@example.com','linkedin.com/in/rahul'))+
+ sec('Academic Details',acad([['Qualification','Institution','Year','Score'],['B.E. Mechanical Engineering','Example College of Engineering','2027','8.4 CGPA'],['Class XII, CBSE','Example Senior Secondary School','2023','92%'],['Class X, CBSE','Example Senior Secondary School','2021','95%']]))+
+ sec('Technical Skills',line('Design','SolidWorks, AutoCAD, CATIA'),line('Analysis','ANSYS, MATLAB'),line('Manufacturing','CNC programming, 3D printing, GD&amp;T'))+
+ sec('Internship',entry('Production Intern','May 2026 – Jul 2026','Example Auto Components Ltd.','Pune','Studied 4 machining stations and recorded cycle times over 3 weeks','Suggested a new tool layout that reduced changeover time from 22 to 15 minutes','Prepared inspection sheets for 6 machined parts'))+
+ sec('Projects',
+  entry('Go-Kart Chassis Design','Aug 2025 – Feb 2026','SolidWorks, ANSYS','Team of 8','Designed a tubular steel chassis and tested it for front, side and rear impact in ANSYS','Reduced the chassis weight by 12% while keeping a safety factor above 2','Finished 7th among 48 teams in a national go-kart event'),
+  entry('Solar Dryer for Farm Produce','Jan 2025 – Apr 2025','AutoCAD, Arduino','Team of 3','Built a low-cost dryer that holds the air temperature between 50 and 60 °C','Cut drying time for chillies from 6 days to 2 days'),
+  entry('Hydraulic Lift Model','Aug 2024 – Oct 2024','SolidWorks','Team of 4','Modelled and assembled a scissor lift with a 30 kg capacity'))+
+ sec('Certifications',ul(['Certified SolidWorks Associate (CSWA), 2026','NPTEL: Manufacturing Process Technology, Elite, 81%']))+
+ sec('Achievements',ul(['Second place in a CAD modelling contest with 70 participants, 2025','Won the best project award in the department exhibition, 2026']))+
+ sec('Positions of Responsibility',ul(['Vice-captain, college motorsport team: managed a budget of ₹2.5 lakh','Student coordinator, mechanical department symposium with 400 participants']))},
+
+{id:'experience',name:'6. Experience First',who:'For students with strong or multiple internships',html:
+ head('Ananya Das',contact('+91 90000 00000','ananya@example.com','linkedin.com/in/ananya','github.com/ananya'),'Data Analyst')+
+ sec('Experience',
+  entry('Data Analyst Intern, Example Retail','Jan 2026 – Jun 2026','SQL, Python, Power BI','Hyderabad','Built a Power BI dashboard that tracks daily sales across 45 stores','Automated a weekly stock report in Python, saving the team 6 hours each week','Found 3 slow-moving product groups, leading to a change in how stock was ordered'),
+  entry('Business Analyst Intern, Example Logistics','May 2025 – Jul 2025','Excel, SQL','Remote','Analysed 80,000 delivery records to find the main causes of late orders','Recommended new dispatch times that reduced late deliveries by 9% in a pilot city'),
+  entry('Research Assistant, Example College','Aug 2024 – Dec 2024','Python, pandas','Hyderabad','Cleaned survey data from 1,200 participants and prepared charts for a faculty paper'))+
+ sec('Projects',
+  entry('Exam Result Predictor','Sep 2025 – Nov 2025','Python, scikit-learn','github.com/ananya/results','Trained a model on 5,000 anonymous student records to flag students who may need support','Correctly identified 84% of at-risk students in the test data'),
+  entry('City Air Quality Tracker','Feb 2025 – Apr 2025','Python, Streamlit','github.com/ananya/air','Combined 3 years of public pollution data into an interactive page for 10 cities'))+
+ sec('Skills',line('Languages','Python, SQL, R'),line('Analysis','pandas, scikit-learn, Excel, statistics'),line('Visualisation','Power BI, Tableau, Matplotlib'))+
+ sec('Education',entry('B.Tech Computer Science (Data Science)','2023 – 2027','Example Institute of Technology, Hyderabad','CGPA: 8.7/10'),entry('Class XII, CBSE','2023','Example Junior College, Hyderabad','93%'))+
+ sec('Achievements',ul(['Third place among 110 teams in a national data challenge, 2026','Microsoft Certified: Power BI Data Analyst Associate','Analytics lead, Entrepreneurship Cell: supported 5 student startups']))}
+];
+
+T[0].html=T[0].html.replace(/<div class="row sub">.*?<\/div>/g,m=>m.replace(/[\d][\d.\/%]*/g,'<i>$&</i>'));
+const nav=document.querySelector('nav'),main=document.querySelector('main');
+main.innerHTML=T.map(t=>`<figure data-id="${t.id}"><figcaption><b>${t.name}</b><span>${t.who}</span></figcaption><div class="frame"><article class="page ${t.id}">${t.html}</article></div></figure>`).join('');
+nav.innerHTML=[{id:'all',name:'Show all'},...T].map(t=>`<button data-id="${t.id}">${t.name}</button>`).join('');
+function fit(){document.querySelectorAll('figure:not([hidden]) .frame').forEach(f=>{const s=f.clientWidth/794;f.firstChild.style.transform=`scale(${s})`;f.style.height=1123*s+'px'})}
+function show(id){main.classList.toggle('one',id!=='all');main.querySelectorAll('figure').forEach(f=>f.hidden=id!=='all'&&f.dataset.id!==id);nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===id));fit();fill();scrollTo(0,0)}
+nav.onclick=e=>e.target.dataset.id&&show(e.target.dataset.id);
+// Fit each page: spread leftover space between sections, or tighten the text slightly if it runs over
+const bottom=p=>p.lastElementChild.offsetTop+p.lastElementChild.offsetHeight;
+function fill(){document.querySelectorAll('figure:not([hidden]) .page').forEach(p=>{
+  const limit=1123-parseFloat(getComputedStyle(p).paddingBottom);
+  const secs=[...p.querySelectorAll('section')],ents=[...p.querySelectorAll('.entry')].filter(e=>e.nextElementSibling);
+  secs.forEach(x=>x.style.paddingTop='');ents.forEach(x=>x.style.paddingBottom='');p.style.fontSize='';
+  let size=parseFloat(getComputedStyle(p).fontSize);
+  while(bottom(p)>limit&&size>12.5)p.style.fontSize=(size-=.1)+'px';
+  let u=7;const set=()=>{secs.forEach(x=>x.style.paddingTop=2*u+'px');ents.forEach(x=>x.style.paddingBottom=u+'px')};
+  set();while(bottom(p)>limit&&u>0){u=Math.max(0,u-.1);set()}
+  if(u===0){secs.forEach(x=>x.style.paddingTop='');ents.forEach(x=>x.style.paddingBottom='')}})}
+addEventListener('resize',fit);
+addEventListener('load',()=>document.fonts.ready.then(fill));
+show('all');
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { fitAdvice, missingBasics } from '../data/advice';
+import { clean, type Resume } from '../data/model';
+import { keepStorage, store } from '../data/store';
+import { Icon } from './icons';
+import { Pages, useLayout } from './PagePreview';
+import { ScorePanel } from './ScorePanel';
+import { STEPS, type Update } from './steps';
+
+const fileName = (r: Resume) => `${clean(r.basics.name).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'My'}_Resume.pdf`;
+
+export function Editor({ initial, step, ask }: { initial: Resume; step: number; ask: string }) {
+  const [r, setR] = useState(initial), [saved, setSaved] = useState(true), [busy, setBusy] = useState(false), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null);
+  const { layout, fonts, failed, retry, updating } = useLayout(r), dialog = useRef<HTMLDialogElement>(null), heading = useRef<HTMLHeadingElement>(null), first = useRef(true), latest = useRef(r);
+  latest.current = r;
+  const last = step === STEPS.length - 1, S = STEPS[step];
+  // Decided when the step opens, not on every answer, or the screen would change while typing
+  const begin = useMemo(() => S.start?.(latest.current), [step, ask]);
+  const asks = S.asks(r), q = Math.max(0, asks.findIndex(x => x.id === (ask || begin))), A = asks[q];
+
+  const [undo, setUndo] = useState<{ name: string; before: Resume } | null>(null);
+  const set: Update = (p, deleted) => { setMessage(null); setUndo(deleted ? { name: deleted, before: r } : null); const now = { ...p, updatedAt: Date.now() }; latest.current = { ...latest.current, ...now }; setR(x => ({ ...x, ...now })); };
+  // Save shortly after typing stops, and at once when the page is closed or hidden
+  useEffect(() => {
+    if (r === initial) return;
+    const t = setTimeout(() => setSaved(store.save(r)), 250);
+    return () => clearTimeout(t);
+  }, [r, initial]);
+  useEffect(() => {
+    const flush = () => { if (latest.current !== initial) store.save(latest.current); };
+    const other = (e: StorageEvent) => { if (e.key === store.key(initial.id)) { const n = store.parse(e.newValue); if (n) setR(n); } };
+    addEventListener('pagehide', flush); document.addEventListener('visibilitychange', flush); addEventListener('storage', other);
+    return () => { flush(); removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', flush); removeEventListener('storage', other); };
+  }, [initial]);
+  useEffect(() => {
+    document.title = `${S.name} | Resume Builder`;
+    if (first.current) { first.current = false; return; }
+    setUndo(null); document.querySelector('.work')?.scrollTo(0, 0); scrollTo(0, 0); heading.current?.focus({ preventScroll: true });
+  }, [S, A.id]);
+
+  const go = (n: number, to = '') => { location.hash = `#/edit/${r.id}/${n + 1}${to ? `/${to}` : ''}`; };
+  // Going back into a step opens its last question, not its first
+  const onward = () => (A.next ? go(step, A.next) : asks[q + 1] ? go(step, asks[q + 1].id) : go(step + 1));
+  const backward = () => (A.back ? go(step, A.back) : A.id !== begin && asks[q - 1] ? go(step, asks[q - 1].id) : go(step - 1, STEPS[step - 1].asks(r).at(-1)!.id));
+  const more = !!(A.next || asks[q + 1]), canBack = step > 0 || q > 0;
+  const make = async (share: boolean) => {
+    if (!layout || !fonts || updating || busy) return;
+    setBusy(true); setMessage(null);
+    try {
+      const { makePdf } = await import('../engine/pdf');
+      const bytes = await makePdf(r, layout, fonts), file = new File([bytes as BlobPart], fileName(r), { type: 'application/pdf' });
+      keepStorage();
+      if (share) { await navigator.share({ files: [file] }); return; }
+      const url = URL.createObjectURL(file), a = document.createElement('a');
+      a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setMessage({ text: `Downloaded ${file.name}` });
+    } catch (e) {
+      if ((e as Error).name !== 'AbortError') setMessage({ bad: true, text: 'The PDF could not be made. Reload this page and try again. Your answers are saved.' });
+    } finally { setBusy(false); }
+  };
+  const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] });
+  const advice = layout && fitAdvice(r, layout), todo = missingBasics(r), started = !!clean(r.basics.name) || step > 1;
+
+  const fit = advice && layout && (
+    <div className={`fit ${layout.state}`} role="status">
+      <p><Icon name={layout.state === 'full' ? 'check' : layout.state === 'over' ? 'alert' : 'page'} />{advice.title}</p>
+      {advice.tips.length > 0 && <ul>{advice.tips.map(t => <li key={t}>{t}</li>)}</ul>}
+      {layout.missing.length > 0 && <p className="hint">These characters cannot be printed and were left out: {layout.missing.slice(0, 12).join(' ')}</p>}
+    </div>
+  );
+  const pages = failed ? <div className="page page-wait"><p>The template’s font did not load.</p><button type="button" className="btn" onClick={retry}>Try again</button></div> : <Pages result={layout} resume={r} mark />;
+
+  return (
+    <div className="editor">
+      <header className="bar">
+        <a className="tool" href="#/" aria-label="All resumes"><Icon name="back" /></a>
+        <p className="bar-name">{clean(r.basics.name) || 'New resume'}</p>
+        <p className="bar-saved" role="status">{saved ? 'Saved on this device' : ''}</p>
+        <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" />See page</button>
+      </header>
+      {!saved && <p className="banner" role="alert">This browser is not letting us save. Download your PDF before you close this page. A normal window, not a private one, usually fixes it.</p>}
+
+      <nav className="steps" aria-label="Steps">
+        <ol>{STEPS.map((s, i) => (
+          <li key={s.name}><a href={`#/edit/${r.id}/${i + 1}`} aria-current={i === step ? 'step' : undefined} className={s.done(r) ? 'done' : ''}>
+            <span className="dot">{s.done(r) ? <Icon name="check" /> : i + 1}</span><span className="step-name">{s.name}</span>{s.done(r) && <span className="sr">, filled in</span>}
+          </a></li>
+        ))}</ol>
+      </nav>
+
+      <main className="work">
+        <div className="turn" key={S.name + A.id} onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.form && !last) { e.preventDefault(); onward(); } }}>
+          {asks.length > 1 && <p className="where">{S.name}, {q + 1} of {asks.length}</p>}
+          <h1 ref={heading} tabIndex={-1}>{A.title}</h1>
+          {A.help && <p className="lead">{A.help}</p>}
+          <div className="step-body">{A.body({ r, set, go: id => go(step, id) })}</div>
+        </div>
+        {last && (
+          <section className="finish">
+            {todo.length > 0 && <div className="todo"><p>Before you send it</p><ul>{todo.map(t => <li key={t.text}><button type="button" className="link" onClick={() => go(t.step)}>{t.text}</button></li>)}</ul></div>}
+            <div className="fit-inline">{fit}</div>
+            <ScorePanel resume={r} layout={layout} />
+            <div className="actions">
+              <button type="button" className="btn primary big" disabled={!layout || updating || busy} onClick={() => make(false)}><Icon name="download" />{busy ? 'Making your PDF…' : layout?.state === 'over' ? `Download PDF (${layout.pages.length} pages)` : 'Download PDF'}</button>
+              {canShare && <button type="button" className="btn big" disabled={!layout || updating || busy} onClick={() => make(true)}><Icon name="share" />Share</button>}
+            </div>
+            {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}</p>}
+            <p className="hint">Your resume is saved only in this browser. Clearing your browsing data deletes it, so keep the PDF.</p>
+          </section>
+        )}
+        <div className="foot">
+          {canBack && <button type="button" className="btn" onClick={backward}><Icon name="back" />Back</button>}
+          {!last && <button type="button" className="btn primary" onClick={onward}>{A.nextLabel ?? (more ? 'Next' : `Next: ${STEPS[step + 1].name}`)}<Icon name="next" /></button>}
+        </div>
+      </main>
+
+      <div className="undo-area" role="status">{undo && <p className="undo"><span>Deleted {undo.name}</span><button type="button" onClick={() => { setR({ ...undo.before, updatedAt: Date.now() }); setUndo(null); }}>Undo</button></p>}</div>
+
+      <aside className="desk" aria-label="Your page">
+        {started && fit}
+        <div className="sheet">{pages}</div>
+      </aside>
+
+      <dialog ref={dialog} className="overlay" aria-label="Your page" onClick={e => e.target === dialog.current && dialog.current.close()}>
+        <div className="overlay-head"><button type="button" className="btn" onClick={() => dialog.current?.close()}><Icon name="close" />Close</button></div>
+        {started && fit}
+        <div className="sheet">{pages}</div>
+      </dialog>
+    </div>
+  );
+}

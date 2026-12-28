@@ -1,0 +1,98 @@
+// Loaded with the first font, so the home page opens before it arrives
+const reader = () => import('@pdf-lib/fontkit').then(m => m.default);
+
+export type Family = 'cmu' | 'sans3' | 'serif4' | 'carlito' | 'tinos' | 'franklin' | 'arimo' | 'charter' | 'garamond' | 'lato' | 'raleway' | 'source' | 'deedy' | 'alta' | 'awesome' | 'heros' | 'libertinus' | 'chi' | 'roboto' | 'plush' | 'josefin' | 'cmusans' | 'typstcv' | 'lapis';
+/** The last five are only for families whose original design mixes fonts */
+export type Face = 'regular' | 'bold' | 'italic' | Extra;
+type Extra = 'name' | 'nameLight' | 'head' | 'sub' | 'mono';
+const PLAIN: Record<Extra, 'regular' | 'bold' | 'italic'> = { name: 'bold', nameLight: 'regular', head: 'bold', sub: 'italic', mono: 'regular' };
+type Files = { regular: string; bold: string; italic: string; fallback: Family | null } & Partial<Record<Extra, string>>;
+const fileOf = (f: Files, face: Face) => f[face] ?? f[PLAIN[face as Extra]];
+
+/** Each family's files, and the family used for characters it does not have */
+export const FAMILIES: Record<Family, Files> = {
+  cmu: { regular: 'cmu-400', bold: 'cmu-700', italic: 'cmu-400i', fallback: 'tinos' },
+  tinos: { regular: 'tinos-400', bold: 'tinos-700', italic: 'tinos-400i', fallback: null },
+  serif4: { regular: 'serif4-400', bold: 'serif4-600', italic: 'serif4-400', fallback: null },
+  sans3: { regular: 'sans3-400', bold: 'sans3-600', italic: 'sans3-400', fallback: null },
+  carlito: { regular: 'carlito-400', bold: 'carlito-700', italic: 'carlito-400', fallback: null },
+  arimo: { regular: 'arimo-400', bold: 'arimo-700', italic: 'arimo-400i', fallback: null },
+  charter: { regular: 'charter-400', bold: 'charter-700', italic: 'charter-400i', fallback: 'tinos' },
+  garamond: { regular: 'garamond-400', bold: 'garamond-700', italic: 'garamond-400i', fallback: null },
+  lato: { regular: 'lato-400', bold: 'lato-700', italic: 'lato-400i', fallback: null },
+  raleway: { regular: 'raleway-400', bold: 'raleway-700', italic: 'raleway-400', fallback: null },
+  source: { regular: 'sans3-400', bold: 'sans3-700', italic: 'sans3-400i', fallback: null },
+  deedy: { regular: 'lato-300', bold: 'lato-700', italic: 'lato-300', sub: 'raleway-500', name: 'lato-300', nameLight: 'lato-100', head: 'lato-300', fallback: null },
+  alta: { regular: 'lato-400', bold: 'lato-700', italic: 'lato-400i', name: 'robotoslab-700', head: 'robotoslab-700', fallback: 'lato' },
+  awesome: { regular: 'sans3-300', bold: 'sans3-700', italic: 'sans3-300i', sub: 'sans3-400', name: 'roboto-700', nameLight: 'roboto-300', fallback: 'source' },
+  libertinus: { regular: 'libertinus-400', bold: 'libertinus-700', italic: 'libertinus-400i', fallback: 'tinos' },
+  chi: { regular: 'libertinus-400', bold: 'libertinus-700', italic: 'libertinus-400i', name: 'libertinussans-700', head: 'libertinussans-700', fallback: 'tinos' },
+  roboto: { regular: 'roboto-400', bold: 'roboto-700', italic: 'roboto-400i', fallback: null },
+  plush: { regular: 'inter-300', bold: 'sans3-600', italic: 'inter-300', name: 'sans3-600', nameLight: 'sans3-300', sub: 'sans3-300', mono: 'sourcecode-300', fallback: 'source' },
+  josefin: { regular: 'lato-400', bold: 'lato-700', italic: 'lato-400i', name: 'josefin-700', head: 'josefin-300', sub: 'josefin-300', fallback: 'lato' },
+  heros: { regular: 'arimo-400', bold: 'arimo-700', italic: 'arimo-400i', mono: 'firamono-400', fallback: null },
+  franklin: { regular: 'franklin-400', bold: 'franklin-700', italic: 'franklin-400', fallback: 'sans3' },
+  cmusans: { regular: 'cmusans-400', bold: 'cmusans-700', italic: 'cmusans-400i', fallback: 'tinos' },
+  typstcv: { regular: 'sans3-400', bold: 'sans3-700', italic: 'sans3-400i', name: 'roboto-700', nameLight: 'roboto-300', head: 'roboto-700', fallback: 'source' },
+  lapis: { regular: 'sans3-400', bold: 'sans3-700', italic: 'sans3-400i', name: 'libertinus-700', head: 'libertinus-700', mono: 'jetbrainsmono-400', fallback: 'source' },
+};
+
+interface Kit { unitsPerEm: number; hasGlyphForCodePoint(c: number): boolean; glyphForCodePoint(c: number): { advanceWidth: number } }
+export interface LoadedFont { file: string; bytes: Uint8Array; kit: Kit; widths: Map<string, number> }
+
+export type ReadFont = (file: string) => Promise<Uint8Array>;
+export const readFontFromWeb: ReadFont = async file => {
+  const r = await fetch(`${import.meta.env.BASE_URL}fonts/${file}.woff2`);
+  if (!r.ok) throw new Error(`Font ${file} could not be loaded`);
+  return new Uint8Array(await r.arrayBuffer());
+};
+
+const cache = new Map<string, Promise<LoadedFont>>();
+function load(file: string, read: ReadFont) {
+  let p = cache.get(file);
+  if (!p) {
+    p = Promise.all([read(file), reader()]).then(([bytes, fontkit]) => ({ file, bytes, kit: fontkit.create(bytes) as unknown as Kit, widths: new Map() }));
+    p.catch(() => cache.delete(file));
+    cache.set(file, p);
+  }
+  return p;
+}
+
+/** Measures text with the same font files that go into the PDF */
+export class FontSet {
+  missing = new Set<string>();
+  constructor(private fonts: Map<string, LoadedFont>, private family: Family) {}
+
+  static async load(family: Family, read: ReadFont = readFontFromWeb): Promise<FontSet> {
+    const f = FAMILIES[family], b = f.fallback ? FAMILIES[f.fallback] : null;
+    const files = [...new Set([f, b].flatMap(x => (x ? Object.entries(x).flatMap(([k, v]) => (k !== 'fallback' && v ? [v] : [])) : [])))];
+    const loaded = await Promise.all(files.map(x => load(x, read)));
+    return new FontSet(new Map(loaded.map(l => [l.file, l])), family);
+  }
+
+  get(file: string) { return this.fonts.get(file)!; }
+
+  /** Split text into pieces by the font that can draw each character. Characters no font has are left out and reported. */
+  split(text: string, face: Face): { file: string; text: string }[] {
+    const f = FAMILIES[this.family], files = [fileOf(f, face), ...(f.fallback ? [fileOf(FAMILIES[f.fallback], face)] : [])];
+    const out: { file: string; text: string }[] = [];
+    for (const ch of text) {
+      const file = files.find(x => this.get(x).kit.hasGlyphForCodePoint(ch.codePointAt(0)!));
+      if (!file) { this.missing.add(ch); continue; }
+      const last = out.at(-1);
+      if (last?.file === file) last.text += ch; else out.push({ file, text: ch });
+    }
+    return out;
+  }
+
+  widthIn(file: string, text: string, size: number): number {
+    const f = this.get(file);
+    let w = 0;
+    for (const ch of text) {
+      let a = f.widths.get(ch);
+      if (a === undefined) { a = f.kit.glyphForCodePoint(ch.codePointAt(0)!).advanceWidth / f.kit.unitsPerEm; f.widths.set(ch, a); }
+      w += a;
+    }
+    return w * size;
+  }
+}

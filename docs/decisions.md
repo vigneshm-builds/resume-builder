@@ -1,0 +1,52 @@
+# Decisions
+
+A free resume builder for students and freshers. It asks simple questions and produces a one-page, ATS-friendly resume.
+
+- **Private and local:** no account, no server, no AI. Resumes are saved in the browser.
+- **Audience:** students of all branches. Only skill lists, examples and some section names change by branch.
+- **Platform:** one website that installs and works offline (PWA). A Play Store version may come later.
+- **Bullets:** students answer small questions, pick one of 2-3 drafts and edit it, or paste their own. The app never invents a number.
+- **One page:** adjust spacing first, then font size down to a readable minimum, then suggest what to cut. Never hide content silently.
+- **Templates:** at least 50, about 42 one-column and 8 two-column. Two-column ones are labelled as riskier for ATS. Each must differ in layout, font or heading style, not only color. Open-source designs are recreated in our own code and credited. Nothing without a license, and no GPL/AGPL or paid designs.
+- **Upload:** standard one-page, single-column PDFs with selectable text. The uploaded design is kept. Our own PDFs carry their data, so they restore exactly.
+- **Score:** "Resume Strength" out of 100 with a reason and fix for every lost point, plus a separate job match and a view of the text software reads. No claim of a universal ATS score.
+
+## Look
+
+The owner rejected the first green and gold design and asked for a professional, moving 3D one. Out of nine looks they picked **Steel rings**; `DESIGN.md` describes it.
+
+## Uploaded PDFs
+
+Our own PDFs reopen as a new resume from the data inside them. For any other PDF the page's own drawing commands are changed (`src/pdf`): only the edited words are redrawn, with the letters already in the file, and everything below moves. A word with a letter the file does not have is drawn in the closest spare font. The original file and the edits are saved separately on the device, and every download is made from the original.
+
+Refused with a reason: more than one page, two columns, scans, locked files, and files with bitmap (Type 3) fonts.
+
+## Build order
+
+1. Core app: guided questions, the first 6 templates, one-page fitting, PDF download, saving on the device
+2. Upload and edit: our own PDFs, then standard Overleaf and Word PDFs
+3. Score and job match
+4. Templates up to 50, in batches of about 10
+5. Public launch, after testing with real students
+
+## How it works
+
+`layout(resume, style)` turns a resume into drawing instructions. The preview (SVG) and the download (PDF) both draw those same instructions, so they always match. A template is only a set of style values in `src/engine/templates.ts`.
+
+## Template batches
+
+- Batch 1 (approved): Overleaf Classic, Clean Modern, Compact, Spacious, Campus Placement, Experience First.
+- Batch 2 (approved 27 Dec 2026): Jake's Resume, Sourabh's Resume, McDowell, Awesome Red, Margin Dates, Straight Engineer, Side Titles, Navy Banner, Timeline, Ivy. All one column. The first six were then corrected against measurements of the originals. They are recreated in our own code from MIT or LPPL designs, credited in `credit` in `src/engine/templates.ts` and on the home page.
+
+- Batch 3 (approved 27 Dec 2026), famous open-source designs only, at the user's request: Deedy and Alta Columns (two columns), Harshibar's Resume, Rover, Simple CV, Blue Classic, RenderCV Classic, Harvard Style, Ink, Opal. Fonts, sizes, margins, colours and lines were measured from the original PDFs.
+- Batch 4 (approved): Medium Length CV, Basic Resume, Class Blue, Imprecv, Matty's Resume, Orange Bars, Chi CV. The two-column designs are Plush, Dark Header and Macchiato. Sample resumes use the names the owner asked for: Aswin, Vignesh, and plain English names such as Jake Miller and Jane Doe.
+- Batch 5 (approved except the replacement) brings the gallery to 50. The approved one-column designs are Expressive Resume, Resume NG, Brilliant CV, ModernPro CV (single), Stack Overflow, Markdown CV, Lapis CV Serif, Modern CV Typst, Engineering Classic and LaTeX CV Rows. The three approved two-column designs are LaTeX CV Two Column, LaTeX CV Sidebar Left and Lime CV.
+  - We used the published PDFs, preview images and source styles to measure each design and recreated them with the shared layout engine. All use A4 and selectable text. Rows uses horizontal section titles. The original vertical titles would change the reading order.
+  - Modern CV Typst is Paul Tsouchlos’s modern-cv. It is separate from Dark Header in batch 4.
+  - Pandoc Resume was excluded from approval and removed because its stylesheet required share-alike licensing. Even is the one-column replacement, waiting for approval. Rafael Bardini’s MIT licence covers the print stylesheet used to measure its colours, fonts, and section layout. The masthead is shorter to fit a one-page resume. Old saves open in Even.
+- Left out on purpose: photos, skill ratings and charts. Contact icons are drawn as shapes, so no stray letters reach hiring software. Fontin and Ubuntu were not used because of their licences.
+- Two-column designs carry a label in the app because some hiring software mixes up the order.
+
+## Whole entries in uploaded PDFs
+
+`src/pdf/entries.ts` finds sections and the projects, jobs and degrees inside them. A new or replacing entry copies the rows, letters, bullets and gaps of the fullest entry already in that section. A new section also copies a heading and its line.

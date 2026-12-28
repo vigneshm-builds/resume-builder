@@ -1,0 +1,82 @@
+import { CASE_SENSITIVE_TERMS, KEYWORDS } from './keywords';
+
+const WORD_EDGE = String.raw`[\p{L}\p{N}\p{M}_+#]`;
+const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+function variantPattern(variant: string) {
+  const phrase = variant.split(/[\s\p{Pd}]+/u).map(escaped).join(String.raw`[ \p{Pd}]+`);
+  const short = variant.length <= 2 ? String.raw`(?<![\p{L}\p{N}]\.)` : '';
+  const suffix = variant === 'Go' ? String.raw`(?![ \p{Pd}](?:[Kk]arts?|[Tt]o|[Aa]head|[Ll]ive|[Tt]hrough|[Oo]ver)\b)` : variant === 'R' ? String.raw`(?! *& *D\b)` : '';
+  const prefix = variant === 'ML' ? String.raw`(?<!\d )` : '';
+  return new RegExp(`${short}${prefix}(?<!${WORD_EDGE})${phrase}(?!${WORD_EDGE})${suffix}`, CASE_SENSITIVE_TERMS.has(variant) ? 'gu' : 'giu');
+}
+
+const patterns = KEYWORDS.map(([word, ...variants]) => ({
+  word, variants: [word, ...variants].map(name => ({ name, pattern: variantPattern(name) })),
+}));
+
+const technicalCue = /\b(?:skills?|languages?|tools?|software|programming|proficiency|experience|competency|knowledge|grasp|develop\w*|code\w*|familiar\w*|train\w*|reports?|spreadsheets?|documents?|analysis|data)\b|\b(?:using|worked with|know|must know)$/i;
+const shortContext = /\b(?:vitamin|grade|section|plan|option|form|category|type|class|schedule|phase|level|figure|part|group|project|Annexure)\s*$/i;
+const canPeers = /\b(?:SPI|I2C|UART|LIN|Modbus|OBD|automotive|microcontrollers?|embedded|vehicle|protocols?|bus|transceivers?|frames?|J1939|CANopen)\b/i;
+
+function meansSkill(variant: string, text: string, start: number, end: number) {
+  if (variant === 'C' || variant === 'R') {
+    return !shortContext.test(text.slice(Math.max(0, start - 20), start)) && !/[°]\s*$/.test(text.slice(Math.max(0, start - 3), start));
+  }
+  if (!['Go', 'CAN', 'Excel', 'Word', 'Node'].includes(variant)) return true;
+
+  const left = text.slice(Math.max(0, start - 55), start);
+  const right = text.slice(end, end + 55);
+  const separateLeft = !left.trim() || /[,;\/|:•(]\s*$/.test(left);
+  const separateRight = !right.trim() || /^\s*[,;\/|•)]/.test(right) || /^\.\s*$/.test(right);
+  if (variant === 'Node') {
+    if (/^\s+(?:(?:software|back[ -]?end|full[ -]?stack)\s+)?(?:developers?|engineers?|programmers?)\b/i.test(right)) return true;
+    if (/\b(?:a|an|the|each|every|child|leaf|parent|root|sensor|graph|network|cluster|compute|tree|worker)\s+$/i.test(left)
+      || /^\s+(?:ID|object|address|voltage|label|in the tree)\b/i.test(right)) return false;
+    return (separateLeft && separateRight)
+      || /\b(?:JavaScript|TypeScript|JS|React|Express|npm|backend|API|MERN|NestJS)\b/i.test(left + ' ' + right)
+      || /\b(?:skills?|stack|tools?|languages?|using|in|with|know|knowledge of|experience in|experience with)\s*:?\s*$/i.test(left);
+  }
+  if (separateLeft && separateRight) return true;
+  // A subject and verb after CAN or Go are common in job ad instructions.
+  if (variant === 'CAN') return canPeers.test(left + ' ' + right)
+    && !/^\s+(?:you|we|they|I|be|work|meet|help|handle|use|manage|support|do)\b/i.test(right);
+  if (variant === 'Go') return (technicalCue.test(left) || /^\s+(?:language|programming|developer|engineer|code)\b/i.test(right))
+    && !/^\s+(?:the|a|an|home|back|out|into|for|and\s+(?:get|find|look|see)|to)\b/i.test(right);
+  if (variant === 'Excel' && /^\s+(?:at|in|by|as)\b/i.test(right)) return false;
+  if (variant === 'Word' && (/\b(?:a|the|your|my|our|every|final|single|one)\s+$/i.test(left) || /^\s+(?:has it|of mouth|for word)\b/i.test(right))) return false;
+  return technicalCue.test(left) || technicalCue.test(right)
+    || /\b(?:with|in|use|used|learn|know|advanced|basic|intermediate)\s*$/i.test(left)
+    || /^\s+(?:files?|skills?|formulas?|macros?|templates?|pivot tables|processing)\b/i.test(right)
+    || /\b(?:Excel|Word|PowerPoint|Outlook|Microsoft Office)\b/i.test(left + ' ' + right);
+}
+
+function hits(text: string, variant: { name: string; pattern: RegExp }) {
+  // matchAll uses its own search position, so repeating the same comparison gives the same result.
+  return [...text.matchAll(variant.pattern)].filter(match => meansSkill(variant.name, text, match.index, match.index + match[0].length));
+}
+
+function normalise(text: string) {
+  return text.normalize('NFKC').replace(/\S*(?:https?:\/\/|www\.|@)\S*/gi, ' ').replace(/\s+/g, ' ');
+}
+
+/** Compare the job description against the resume text using a fixed keyword list. */
+export function matchJob(resumeText: string, description: string): { matched: string[]; missing: string[] } {
+  const job = normalise(description), resume = normalise(resumeText);
+  const mentions = patterns.flatMap(entry => entry.variants.flatMap(variant =>
+    hits(job, variant).map(m => ({ entry, start: m.index, end: m.index + m[0].length })),
+  ));
+  mentions.sort((a, b) => a.start - b.start || b.end - a.end);
+  const matched: string[] = [], missing: string[] = [], seen = new Set<string>();
+  let end = -1;
+  for (const mention of mentions) {
+    if (mention.start < end) continue;
+    end = mention.end;
+    const { word, variants } = mention.entry;
+    if (seen.has(word)) continue;
+    seen.add(word);
+    const found = variants.some(variant => hits(resume, variant).length > 0);
+    (found ? matched : missing).push(word);
+  }
+  return { matched, missing };
+}

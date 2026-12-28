@@ -1,0 +1,81 @@
+import { store } from '../src/data/store';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { describe, expect, it } from 'vitest';
+import { draftBullets, emptyAnswers, splitPasted, withArticle } from '../src/data/bullets';
+import { clean, formatRange, printable } from '../src/data/model';
+import { layout, PAGE } from '../src/engine/layout';
+import { makePdf, readPdfData } from '../src/engine/pdf';
+import { TEMPLATES } from '../src/engine/templates';
+import { messy, overloaded, sparse, typical } from './fixtures';
+import { extract, fontsFor } from './helpers';
+
+describe.each(TEMPLATES)('$name', style => {
+  it.each([['sparse', sparse], ['typical', typical], ['overloaded', overloaded], ['messy', messy]] as const)('%s', async (kind, resume) => {
+    const fonts = await fontsFor(style), l = layout(resume, style, fonts);
+    if (kind === 'overloaded') { expect(l.state).toBe('over'); expect(l.overBy).toBeGreaterThan(0); expect(l.pages.length).toBeGreaterThan(1); }
+    else expect(l.pages.length).toBe(1);
+    if (kind === 'sparse') expect(l.state).toBe('sparse');
+    if (kind === 'typical') expect(l.state).toBe('full');
+    expect(l.fontSize).toBeGreaterThanOrEqual(style.minBase);
+    const m = style.marginX * 0.74;
+    for (const op of l.pages.flatMap(p => p.ops)) {
+      if (op.t === 'rect' && op.x === 0 && op.w === PAGE.w) continue; // a coloured band across the page
+      expect(op.x).toBeGreaterThanOrEqual(m); expect(op.x + op.w).toBeLessThanOrEqual(PAGE.w - m);
+      expect(op.y).toBeLessThanOrEqual(PAGE.h - style.marginY * 0.74);
+    }
+    const pdf = await makePdf(resume, l, fonts);
+    await mkdir('node_modules/.pdfs', { recursive: true });
+    await writeFile(`node_modules/.pdfs/${style.id}-${kind}.pdf`, pdf);
+    const got = await extract(pdf), flat = got.text.replace(/\s+/g, ' ').toLowerCase();
+    expect(got.pages).toBe(l.pages.length);
+    expect(flat).toContain('education'.slice(style.academicsTable ? 9 : 0));
+    // Every line of content can be read back
+    const r = printable(resume);
+    const lines = [r.basics.name, ...[...r.projects, ...r.experience].flatMap(w => w.bullets), ...r.achievements, ...r.positions];
+    for (const s of lines) if (!/verylong|தமிழ்/.test(s)) expect(flat).toContain(clean(s).toLowerCase());
+    if (kind === 'typical') {
+      expect(got.links).toEqual(expect.arrayContaining(['mailto:arjun@example.com', 'https://www.linkedin.com/in/arjun/', 'https://github.com/arjun/attendance']));
+      expect(flat.indexOf('campus attendance')).toBeLessThan(flat.indexOf('library search'));
+    }
+    if (kind === 'messy') { expect(l.missing.length).toBeGreaterThan(0); expect(flat).toContain('₹2.5 lakh'); expect(flat).toContain('finance office workflow'); }
+    expect(await readPdfData(pdf)).toEqual(JSON.parse(JSON.stringify(r)));
+  });
+});
+
+describe('bullet writer', () => {
+  it('uses the right article', () => {
+    const cases: Record<string, string> = {
+      'attendance app': 'an attendance app', 'go-kart chassis': 'a go-kart chassis', 'A Mobile App': 'A Mobile App', 'I built a robot': 'a robot',
+      'LED display': 'an LED display', 'UART driver': 'a UART driver', 'user guide': 'a user guide', '6 React components': '6 React components',
+      'test reports for 11 kV transformers': 'test reports for 11 kV transformers', 'inventory software': 'inventory software', 'my website': 'a website', 'IoT device': 'an IoT device',
+    };
+    for (const [i, o] of Object.entries(cases)) expect(withArticle(i).toLowerCase()).toBe(o.toLowerCase());
+  });
+  it('writes the agreed example', () => {
+    const d = draftBullets({ ...emptyAnswers(), action: 'Designed', what: 'go-kart chassis', tools: 'SolidWorks, ANSYS', result: 'reduced', detail: 'the weight by 12%' });
+    expect(d[0]).toEqual(['Designed a go-kart chassis using SolidWorks and ANSYS, reducing the weight by 12%']);
+    expect(d.length).toBeGreaterThanOrEqual(2);
+  });
+  it('never adds a result the student did not give', () => {
+    const d = draftBullets({ ...emptyAnswers(), what: 'attendance app', tools: 'Flutter', result: 'reduced' });
+    expect(d).toEqual([['Built an attendance app using Flutter']]);
+    expect(draftBullets(emptyAnswers())).toEqual([]);
+  });
+  it('splits pasted bullets', () => expect(splitPasted('- **Built** an app\n\n2. Tested it • ')).toEqual(['Built an app', 'Tested it']));
+});
+
+it('formats dates', () => {
+  expect(formatRange('2026-01', '2026-04')).toBe('Jan 2026 – Apr 2026');
+  expect(formatRange('2026-05', 'present')).toBe('May 2026 – Present');
+  expect(formatRange('', '2023')).toBe('2023');
+});
+
+describe('saved resumes', () => {
+  it('opens a damaged save instead of failing', () => {
+    const r = store.parse(JSON.stringify({ id: 'x', basics: { name: 'Asha', phone: 5 }, projects: [{ name: 'old shape' }, null], skills: [{ items: ['C', 4] }], education: 'none', certifications: [null, 'NPTEL'], order: 3 }))!;
+    expect(r.basics).toMatchObject({ name: 'Asha', phone: '' });
+    expect(r.projects.map(p => [p.title, p.bullets])).toEqual([['', []], ['', []]]);
+    expect(r.skills[0]).toMatchObject({ label: '', items: ['C'] });
+    expect([r.education, r.certifications, r.order]).toEqual([[], ['NPTEL'], null]);
+  });
+});

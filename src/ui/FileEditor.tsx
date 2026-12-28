@@ -1,0 +1,302 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { files, type SavedFile } from '../data/files';
+import { uid } from '../data/model';
+import { entryTitle, isDot, model, modelFor, sections, subs, titles, whole, type Entry, type Kind, type NewEntry, type Section } from '../pdf/entries';
+import { matchEdits, remember } from '../pdf/match';
+import type { Block, Page } from '../pdf/read';
+import type { Edits, Result } from '../pdf/write';
+import { FileScorePanel } from './FileScorePanel';
+import { Icon } from './icons';
+import { WHY } from './Upload';
+
+/** New sections that are only a list of lines */
+const LISTS = ['Certifications', 'Achievements'];
+const LOCKS = /[\ue000-\uf8ff]/, bare = (s: string) => s.replace(/^(mailto:|tel:|https?:\/\/)(www\.)?/i, '').replace(/\/$/, '').toLowerCase();
+const load = () => Promise.all([import('../pdf/open'), import('../pdf/read'), import('../pdf/write'), import('../pdf/spare')]);
+type ScoredDraft = { result: Result; page: Page; overflow: number; failed?: boolean };
+
+/** The finished PDF itself, drawn on screen, so it always matches the download */
+function Sheet({ page, out, active, onPick }: { page: Page; out: Result; active: string; onPick: (key: string) => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null), turn = useRef<Promise<unknown>>(Promise.resolve()), [width, setWidth] = useState(0);
+  const [x0, y0, x1, y1] = page.view, W = x1 - x0, H = y1 - y0;
+  useEffect(() => { const o = new ResizeObserver(([e]) => setWidth(Math.round(e.contentRect.width))); o.observe(box.current!); return () => o.disconnect(); }, []);
+  useEffect(() => {
+    if (!width) return;
+    let stop = false;
+    turn.current = turn.current.then(async () => {
+      if (stop) return;
+      const { loadPdfJs } = await import('../pdf/open'), js = await loadPdfJs(), task = js.getDocument({ data: out.bytes.slice(), verbosity: 0 });
+      try {
+        const p = await (await task.promise).getPage(1), scale = width * Math.min(devicePixelRatio || 1, 2.5) / W, view = p.getViewport({ scale }), next = document.createElement('canvas');
+        next.width = Math.round(view.width); next.height = Math.round(view.height);
+        await p.render({ canvas: next, viewport: view }).promise;
+        const c = canvas.current; if (stop || !c) return;
+        c.width = next.width; c.height = next.height; c.getContext('2d')!.drawImage(next, 0, 0);
+      } finally { void task.destroy(); }
+    }).catch(() => undefined);
+    return () => { stop = true; };
+  }, [out, width, W]);
+  return (
+    <div className="page pdf-page" ref={box} style={{ aspectRatio: `${W} / ${H}` }}>
+      <canvas ref={canvas} role="img" aria-label="Your page as it will download" />
+      {out.boxes.map(b => (
+        <button key={b.key} type="button" tabIndex={-1} aria-hidden="true" className={b.key === active ? 'spot on' : 'spot'} onClick={() => onPick(b.key)}
+          style={{ left: `${(b.x0 - x0 - 2) / W * 100}%`, top: `${(y1 - b.y1) / H * 100}%`, width: `${(b.x1 - b.x0 + 4) / W * 100}%`, height: `${(b.y1 - b.y0) / H * 100}%` }} />
+      ))}
+    </div>
+  );
+}
+
+function Grow({ id, value, label, hint, bad, onChange, onFocus }: { id: string; value: string; label: string; hint?: string; bad?: boolean; onChange: (v: string) => void; onFocus: () => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const fit = () => { const t = ref.current; if (t) { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 2}px`; } };
+  useLayoutEffect(fit, [value]);
+  useEffect(() => { let w = 0; const o = new ResizeObserver(([e]) => { if (e.contentRect.width !== w) { w = e.contentRect.width; fit(); } }); o.observe(ref.current!); return () => o.disconnect(); }, []);
+  return <textarea ref={ref} id={id} rows={1} value={value} placeholder={hint} aria-label={label} aria-invalid={bad || undefined} spellCheck onFocus={onFocus} onChange={e => onChange(e.target.value.replace(/\s*\n\s*/g, ' '))} />;
+}
+
+export function FileEditor({ id }: { id: string }) {
+  const [file, setFile] = useState<SavedFile | null>(null), [page, setPage] = useState<Page | null>(null), [out, setOut] = useState<Result | null>(null), [problem, setProblem] = useState(''), [saved, setSaved] = useState(true);
+  const [active, setActive] = useState(''), [undo, setUndo] = useState<{ name: string; before: Edits } | null>(null), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null), [tick, setTick] = useState(0), [lost, setLost] = useState(0);
+  const [scored, setScored] = useState<ScoredDraft | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null), latest = useRef<SavedFile | null>(null), dirty = useRef(false), made = useRef<Edits | null>(null);
+  latest.current = file;
+
+  useEffect(() => {
+    let stop = false;
+    void (async () => {
+      const f = await files.get(id); if (stop) return;
+      if (!f) { setProblem('This PDF is not on this device. It may have been deleted, or uploaded in another browser.'); return; }
+      document.title = `${f.name} | Resume Builder`;
+      try {
+        const open = await import('../pdf/open');
+        const p = open.takeOpenedPage(id) ?? await (await import('../pdf/read')).readPage(f.bytes, await open.loadPdfJs());
+        if (!stop) { const { edits, lost } = matchEdits(p, f.edits, f.was ?? {}); setPage(p); setFile({ ...f, edits }); setLost(lost); setSaved(!files.unsaved(id)); }
+      }
+      catch (e) { if (!stop) setProblem(WHY[(e as { why: keyof typeof WHY }).why] ?? 'The editor did not load. Check your internet and open this page again.'); }
+    })();
+    return () => { stop = true; };
+  }, [id]);
+
+  const edits = file?.edits;
+  const change = (e: Edits, deleted?: string) => {
+    if (!latest.current) return;
+    dirty.current = true; setMessage(null); setUndo(deleted ? { name: deleted, before: latest.current.edits } : null);
+    const n = { ...latest.current, edits: e, was: remember(page!, e), updatedAt: Date.now() }; latest.current = n; setFile(n);
+  };
+  // Make the real PDF again shortly after typing stops
+  useEffect(() => {
+    if (!page || !edits) return;
+    let stop = false;
+    const t = setTimeout(async () => {
+      try {
+        const [, , { writePage }, { spare }] = await load(), r = await writePage(page, edits, spare);
+        if (!stop) { made.current = edits; setOut(r); setMessage(null); }
+      } catch (e) { console.error(e); if (!stop) setMessage({ bad: true, text: 'The page could not be updated. Check your internet, then try again.' }); }
+      if (!stop && dirty.current) setSaved(await files.save(latest.current!));
+    }, made.current ? 180 : 0);
+    return () => { stop = true; clearTimeout(t); };
+  }, [page, edits, tick]);
+  useEffect(() => {
+    if (!page || !out || made.current !== edits) return;
+    if (out.bytes === page.bytes) {
+      setScored({ result: out, page, overflow: out.over });
+      return;
+    }
+    let stop = false;
+    const stillCurrent = () => !stop && latest.current?.edits === edits;
+    // The PDF writer already waits 180 ms. Read once after typing has stopped.
+    const timer = setTimeout(async () => {
+      try {
+        const [{ loadPdfJs }, { readPage }] = await load();
+        const draft = await readPage(out.bytes, await loadPdfJs());
+        if (stillCurrent()) setScored({ result: out, page: draft, overflow: out.over });
+      } catch {
+        if (stillCurrent()) setScored(old => ({ result: out, page: old?.page ?? page, overflow: old?.overflow ?? 0, failed: true }));
+      }
+    }, 820);
+    return () => { stop = true; clearTimeout(timer); };
+  }, [page, edits, out]);
+  useEffect(() => {
+    const flush = () => { if (dirty.current && latest.current) void files.save(latest.current); };
+    addEventListener('pagehide', flush); document.addEventListener('visibilitychange', flush);
+    return () => { flush(); removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', flush); };
+  }, []);
+
+  const rows = useMemo(() => (page ? sections(page) : []), [page]);
+
+  if (problem) return <div className="lost"><h1>This PDF cannot be opened</h1><p>{problem}</p><a className="btn primary" href="#/">Back to start</a></div>;
+  if (!file || !page || !edits) return <div className="lost" role="status"><p>Opening your PDF…</p></div>;
+
+  const pick = (key: string) => {
+    dialog.current?.close(); setActive(key);
+    requestAnimationFrame(() => { const el = document.querySelector<HTMLTextAreaElement>(`[id^="f-${key}-"]`); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
+  };
+  const setText = (b: Block, v: string) => { const text = { ...edits.text }; if (v === b.text) delete text[b.id]; else text[b.id] = v; change({ ...edits, text }); };
+  const drop = (b: Block) => change({ ...edits, gone: [...edits.gone, b.id] }, b.text.replace(new RegExp(LOCKS, 'g'), '').trim().slice(0, 40));
+  const after = (b: Block) => edits.added.filter(a => a.after === b.id);
+  const add = (b: Block) => { const a = { id: uid(), after: b.id, text: '' }; change({ ...edits, added: [...edits.added, a] }); setTimeout(() => document.getElementById(`f-${a.id}-0`)?.focus(), 30); };
+  const plain = (b: Block) => b.text.replace(new RegExp(LOCKS, 'g'), '').trim();
+
+  const one = (b: Block) => {
+    const value = edits.text[b.id] ?? b.text, parts = value.split(LOCKS), fixed = b.text.split(LOCKS), locks = value.match(new RegExp(LOCKS, 'g')) ?? [], key = String(b.id), dot = !!(b.bullet.length || b.dot), wide = out?.wide.includes(key);
+    const put = (i: number, v: string) => setText(b, parts.map((p, k) => (k === i ? v.replace(new RegExp(LOCKS, 'g'), '') : p) + (locks[k] ?? '')).join(''));
+    // An address the words do not show, such as a link on the word "LinkedIn"
+    const links = b.links.filter(l => { const u = bare(page.links[l].url), w = page.links[l].words.toLowerCase().replace(/^www\./, ''); return !w || !(u.includes(bare(w)) || /^tel:/i.test(page.links[l].url)); });
+    return (
+      <div className={`line${b.align === 'right' ? ' side' : ''}${active === key ? ' on' : ''}`} key={b.id}>
+        <div className="line-in">
+          {dot && <span className="line-dot" aria-hidden="true" />}
+          <div className="line-parts">{parts.map((p, i) => ((fixed[i]?.trim() || parts.length === 1) ? <Grow key={i} id={`f-${key}-${i}`} value={p} bad={wide} label={`${b.heading ? 'Heading' : dot ? 'Bullet' : 'Text'}: ${plain(b).slice(0, 60)}`} onChange={v => put(i, v)} onFocus={() => setActive(key)} /> : null))}</div>
+          <button type="button" className="tool" onClick={() => drop(b)} aria-label={`Delete ${plain(b).slice(0, 60)}`} title="Delete"><Icon name="trash" /></button>
+        </div>
+        {wide && <p className="error">This is too long for its place. Shorten it.</p>}
+        {links.map(l => <label className="line-link" key={l}><span>Link on “{page.links[l].words || 'icon'}”</span><input type="text" inputMode="url" autoCapitalize="none" spellCheck={false} value={edits.links[l] ?? page.links[l].url} onChange={e => change({ ...edits, links: { ...edits.links, [l]: e.target.value } })} /></label>)}
+      </div>
+    );
+  };
+  const block = (b: Block) => (
+    <div key={b.id} className="line-set">
+      {!edits.gone.includes(b.id) && one(b)}
+      {after(b).map(a => (
+        <div className={`line${active === a.id ? ' on' : ''}`} key={a.id}><div className="line-in">
+          {(b.bullet.length > 0 || b.dot) && <span className="line-dot" aria-hidden="true" />}
+          <div className="line-parts"><Grow id={`f-${a.id}-0`} label="New line" value={a.text} onChange={v => change({ ...edits, added: edits.added.map(x => (x.id === a.id ? { ...x, text: v } : x)) })} onFocus={() => setActive(a.id)} /></div>
+          <button type="button" className="tool" onClick={() => change({ ...edits, added: edits.added.filter(x => x.id !== a.id) }, a.text.slice(0, 40) || 'the new line')} aria-label="Delete the new line" title="Delete"><Icon name="trash" /></button>
+        </div></div>
+      ))}
+    </div>
+  );
+  const setEntry = (n: NewEntry) => change({ ...edits, entries: edits.entries.map(x => (x.id === n.id ? n : x)) });
+  const start = (n: Omit<NewEntry, 'id' | 'texts' | 'bullets'>, clean = edits) => {
+    const id = uid(); change({ ...clean, entries: [...clean.entries, { ...n, id, texts: {}, bullets: [''] }] });
+    setTimeout(() => document.getElementById(`f-${id}`)?.querySelector('textarea')?.focus(), 40);
+  };
+  const like = (s: Section) => model(s.entries) ?? modelFor(rows, s.kind);
+  const nameOf = (k: Kind) => ({ work: 'internship or job', project: 'project', education: 'course or school', other: 'entry' })[k];
+  const swap = (s: Section, e: Entry) => {
+    const ids = new Set(e.rows.flat().map(b => b.id)), text = Object.fromEntries(Object.entries(edits.text).filter(([k]) => !ids.has(+k)));
+    start({ after: e.last.id, like: (whole(e) ? e : like(s)!).id, instead: e.id }, { ...edits, text, gone: edits.gone.filter(k => !ids.has(k)), added: edits.added.filter(a => !ids.has(a.after)) });
+  };
+  const dropEntry = (e: Entry) => { const ids = e.rows.flat().map(b => b.id); change({ ...edits, gone: [...new Set([...edits.gone, ...ids])], added: edits.added.filter(a => !ids.includes(a.after)) }, plain(e.rows[0][0]).slice(0, 40)); };
+  const removeNew = (n: NewEntry) => change({ ...edits, entries: edits.entries.filter(x => x.id !== n.id && x.within !== n.id) }, n.head?.text ?? (Object.values(n.texts)[0]?.slice(0, 40) || 'the new entry'));
+  /** The boxes for a new entry follow the lines of the entry it copies */
+  const fresh = (n: NewEntry) => {
+    const all = rows.flatMap(s => s.entries), e = all.find(x => x.id === n.like); if (!e) return null;
+    const home = rows.find(s => s.entries.includes(e))!, kind = n.within ? 'work' : home.kind, list = !!n.head && LISTS.includes(n.head.text), dots = all.some(x => subs(x).length) || page.blocks.some(isDot);
+    const lines = n.bullets.length ? n.bullets : [''], put = (i: number, v: string) => setEntry({ ...n, bullets: lines.map((t, k) => (k === i ? v : t)) });
+    let firstLeft = true;
+    const label = (b: Block) => { const t = plain(b); if (b.align === 'right') return /\d{4}|present/i.test(t) ? 'Dates' : 'Place'; if (firstLeft) { firstLeft = false; return n.head ? (n.head.text === 'Projects' ? 'Name' : 'Company or title') : n.within && rows.length && edits.entries.find(x => x.id === n.within)?.head?.text === 'Projects' ? 'Name' : kind === 'work' ? 'Company or title' : home.kind === 'education' ? 'Course or college' : 'Name'; } return 'Second line'; };
+    return (
+      <div className="new-entry" id={`f-${n.id}`} key={n.id}>
+        <div className="new-head">
+          <h3>{n.head ? `New section: ${n.head.text}` : n.instead !== undefined ? `Replaces ${plain(all.find(x => x.id === n.instead)!.rows[0][0]).slice(0, 40)}` : n.within ? 'Another one' : `New ${nameOf(home.kind)}`}</h3>
+          <button type="button" className="tool" onClick={() => removeNew(n)} aria-label={n.instead !== undefined ? 'Bring the old one back' : 'Delete the new entry'} title={n.instead !== undefined ? 'Bring the old one back' : 'Delete'}><Icon name={n.instead !== undefined ? 'back' : 'trash'} /></button>
+        </div>
+        {!list && titles(e).map(r => <div className={r.length > 1 ? 'line-row n2' : undefined} key={r[0].id}>{r.map(b => {
+          const key = `${n.id}_${b.id}`, name = label(b);
+          return <div className={`new-field${active === key ? ' on' : ''}`} key={b.id}><span aria-hidden="true">{name}</span><Grow id={`f-${key}-0`} label={name} hint={`Like “${plain(b).slice(0, 34)}”`} bad={out?.wide.includes(key)} value={n.texts[b.id] ?? ''} onChange={v => setEntry({ ...n, texts: { ...n.texts, [b.id]: v } })} onFocus={() => setActive(key)} /></div>;
+        })}</div>)}
+        {dots && (kind !== 'education' || !!n.head || subs(e).length > 0) && <div className="new-field"><span aria-hidden="true">{list ? 'Lines' : 'What you did'}</span>
+          {lines.map((t, i) => (
+            <div className="line-in" key={i}><span className="line-dot" aria-hidden="true" />
+              <div className="line-parts"><Grow id={`f-${n.id}_b${i}-0`} label={`Bullet ${i + 1}`} hint={i ? '' : list ? 'One line for each' : 'What you did, what you used and the result'} value={t} onChange={v => put(i, v)} onFocus={() => setActive(`${n.id}_b${i}`)} /></div>
+              {lines.length > 1 && <button type="button" className="tool" onClick={() => setEntry({ ...n, bullets: lines.filter((_, k) => k !== i) })} aria-label={`Delete bullet ${i + 1}`} title="Delete"><Icon name="trash" /></button>}
+            </div>
+          ))}
+          <button type="button" className="link add-line" onClick={() => { setEntry({ ...n, bullets: [...lines, ''] }); setTimeout(() => document.getElementById(`f-${n.id}_b${lines.length}-0`)?.focus(), 40); }}><Icon name="plus" />Add a line here</button>
+        </div>}
+      </div>
+    );
+  };
+  // Sections most freshers need that this file does not have
+  const have = (r: RegExp) => rows.some(s => s.head && r.test(s.head.text)) || edits.entries.some(n => n.head && r.test(n.head.text));
+  const flow = rows.filter(s => s.head && s.entries.length), lastOf = (k: Kind) => flow.filter(s => s.kind === k).at(-1);
+  const place = (k: Kind) => ((k === 'other' ? flow.at(-1) : lastOf(k)) ?? lastOf('project') ?? lastOf('work') ?? flow.at(-1))!.entries.at(-1)!.last.id;
+  const sample = modelFor(rows, 'work'), newSections = flow.length && sample ? [
+    { name: 'Internships', kind: 'work' as Kind, r: /intern|experience|employment|training/i }, { name: 'Projects', kind: 'project' as Kind, r: /project/i },
+    ...(page.blocks.some(isDot) ? [{ name: 'Certifications', kind: 'other' as Kind, r: /certif/i }, { name: 'Achievements', kind: 'other' as Kind, r: /achieve|award|honou?r/i }] : []),
+  ].filter(s => !have(s.r)) : [];
+  const bullet = isDot, current = made.current === edits;
+  const scoreStatus = !current || scored?.result !== out
+    ? 'Updating resume checks…'
+    : scored?.failed ? 'We could not read these edits. Showing the last checks.' : '';
+
+  const make = async (share: boolean) => {
+    if (!out || !current) return;
+    const f = new File([out.bytes as BlobPart], `${file.name.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'My'}_edited.pdf`, { type: 'application/pdf' });
+    try {
+      if (share) { await navigator.share({ files: [f] }); return; }
+      const url = URL.createObjectURL(f), a = document.createElement('a'); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      setMessage({ text: `Downloaded ${f.name}` });
+    } catch (e) { if ((e as Error).name !== 'AbortError') setMessage({ bad: true, text: 'The file could not be shared. Download it instead.' }); }
+  };
+  const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] });
+  const over = out?.over ?? 0, tight = out?.wide.length ?? 0;
+  const status = out && (
+    <div className={`fit ${over || tight ? 'over' : 'full'}`} role="status">
+      <p><Icon name={over || tight ? 'alert' : 'check'} />{over ? `About ${over} ${over > 1 ? 'lines run' : 'line runs'} off the page. Shorten or delete some text.` : tight ? 'Some text is too long for its place. Shorten it.' : 'Fits on one page'}</p>
+      {out.borrowed.length > 0 && <p className="hint">Your PDF does not contain every letter you typed, so a matching font was used for: {out.borrowed.slice(0, 6).join(', ')}{out.borrowed.length > 6 ? ` and ${out.borrowed.length - 6} more` : ''}.</p>}
+      {out.missing.length > 0 && <p className="hint">These characters cannot be printed and were left out: {out.missing.slice(0, 12).join(' ')}</p>}
+    </div>
+  );
+  const sheet = out ? <Sheet page={page} out={out} active={active} onPick={pick} /> : <div className="page page-wait" />;
+
+  return (
+    <div className="editor file">
+      <header className="bar">
+        <a className="tool" href="#/" aria-label="All resumes"><Icon name="back" /></a>
+        <p className="bar-name">{file.name}</p>
+        <p className="bar-saved" role="status">{saved ? 'Saved on this device' : ''}</p>
+        <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" />See page</button>
+      </header>
+      {!saved && <p className="banner" role="alert">This browser is not letting us save. Download your PDF before you close this page. A normal window, not a private one, usually fixes it.</p>}
+      {lost > 0 && <p className="banner" role="alert">{lost} earlier {lost > 1 ? 'changes' : 'change'} could not be matched to this page. Check your text before you download.</p>}
+      <main className="work">
+        <div className="turn">
+          <h1>Edit your PDF</h1>
+          <p className="lead">Change any words. The design stays the same and the lines below move to make room.</p>
+          {rows.map((g, i) => (
+            <section className="pdf-lines" key={g.head?.id ?? `t${i}`}>
+              {g.head && <div className="pdf-head">{edits.gone.includes(g.head.id) ? null : one(g.head)}</div>}
+              {(g.entries.some(whole) ? g.entries : [{ id: -1, rows: g.rows, last: g.rows.at(-1)?.[0] as Block }]).map(entry => {
+                const real = entry.id >= 0, own = real ? edits.entries.find(n => n.instead === entry.id) : undefined, title = real ? plain(entryTitle(entry.rows[0])).slice(0, 50) : '';
+                if (own) return <div key={entry.id}>{fresh(own)}</div>;
+                const gone = entry.rows.every(r => r.every(b => edits.gone.includes(b.id)));
+                return <div className={real && whole(entry) ? 'entry' : 'line-set'} key={entry.id}>{entry.rows.map((r, k) => (
+                <div key={r[0].id} hidden={r.every(b => edits.gone.includes(b.id) && !after(b).length)}>
+                  <div className={r.length > 1 ? `line-row n${Math.min(r.length, 3)}` : undefined}>{r.map(block)}</div>
+                  {r.length === 1 && bullet(r[0]) && !bullet(entry.rows[k + 1]?.[0]) && <button type="button" className="link add-line" onClick={() => add(r[0])}><Icon name="plus" />Add a line here</button>}
+                </div>
+                ))}
+                  {real && whole(entry) && !gone && <div className="entry-tools"><button type="button" className="link" onClick={() => swap(g, entry)} aria-label={`Replace ${title}`}>Replace this {nameOf(g.kind)}</button><button type="button" className="link" onClick={() => dropEntry(entry)} aria-label={`Delete all of ${title}`}>Delete it</button></div>}
+                </div>;
+              })}
+              {edits.entries.filter(n => n.instead === undefined && !n.head && !n.within && g.rows.some(r => r.some(b => b.id === n.after))).map(fresh)}
+              {g.entries.some(whole) && <button type="button" className="btn add-entry" onClick={() => start({ after: g.entries.at(-1)!.last.id, like: like(g)!.id })}><Icon name="plus" />Add {/^[aeiou]/.test(nameOf(g.kind)) ? 'an' : 'a'} {nameOf(g.kind)}</button>}
+            </section>
+          ))}
+          {edits.entries.filter(n => n.head).map(n => <section className="pdf-lines" key={n.id}>{fresh(n)}{edits.entries.filter(x => x.within === n.id).map(fresh)}{!LISTS.includes(n.head!.text) && <button type="button" className="btn add-entry" onClick={() => start({ after: n.after, like: n.like, within: n.id })}><Icon name="plus" />Add another</button>}</section>)}
+          {newSections.length > 0 && <section className="pdf-lines"><h2 className="more-head">Add a new section</h2><div className="chips">{newSections.map(s => <button type="button" className="chip" key={s.name} onClick={() => start({ after: place(s.kind), like: (modelFor(rows, s.kind) ?? sample)!.id, head: { like: flow[0].head!.id, text: s.name } })}><Icon name="plus" />{s.name}</button>)}</div></section>}
+        </div>
+        <section className="finish">
+          <div className="fit-inline">{status}</div>
+          <p className="hint" role="status" hidden={!scoreStatus}>{scoreStatus}</p>
+          <FileScorePanel page={scored?.page ?? page} overflowLines={scored?.overflow} />
+          <div className="actions">
+            <button type="button" className="btn primary big" disabled={!out || !current} onClick={() => make(false)}><Icon name="download" />Download PDF</button>
+            {canShare && <button type="button" className="btn big" disabled={!out || !current} onClick={() => make(true)}><Icon name="share" />Share</button>}
+          </div>
+          {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}{message.bad && <> <button type="button" className="link" onClick={() => setTick(tick + 1)}>Try again</button></>}</p>}
+          <p className="hint">Your PDF stays on this device. The file you uploaded is not changed.</p>
+        </section>
+      </main>
+      <div className="undo-area" role="status">{undo && <p className="undo"><span>Deleted {undo.name}</span><button type="button" onClick={() => change(undo.before)}>Undo</button></p>}</div>
+      <aside className="desk" aria-label="Your page">{status}<div className="sheet">{sheet}</div></aside>
+      <dialog ref={dialog} className="overlay" aria-label="Your page" onClick={e => e.target === dialog.current && dialog.current.close()}>
+        <div className="overlay-head"><button type="button" className="btn" onClick={() => dialog.current?.close()}><Icon name="close" />Close</button></div>
+        {status}<div className="sheet">{sheet}</div>
+      </dialog>
+    </div>
+  );
+}
