@@ -118,7 +118,7 @@ ${root ? `<link rel="stylesheet" href="${esc(root)}base.css">\n<link rel="styles
 </main>
 <button type="button" id="still" hidden>Pause motion</button>
 <script type="application/json" id="portfolio-data">${json(data)}</script>
-${root ? `<script src="${esc(root)}three.js"></script>\n<script src="${esc(root)}kit.js"></script>\n<script src="${esc(root)}scenes/${design.id}.js"></script>` : '<script src="three.js"></script>\n<script src="scene.js"></script>'}
+${root ? `<script src="${esc(root)}three.js"></script>\n<script src="${esc(root)}kit.js"></script>\n<script src="${esc(root)}scenes/${design.id}.js"></script>` : '<script src="three.js"></script>\n<script src="pictures.js"></script>\n<script src="scene.js"></script>'}
 </body>
 </html>
 `;

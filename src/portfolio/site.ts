@@ -24,8 +24,7 @@ CHANGE IT
 - index.html has all the words.
 - style.css has the colours and layout. The colours are also on the second line of index.html.
 - scene.js draws the 3D world. It is plain JavaScript with no build step.
-- images has your pictures. Keep the same file names to swap one.
-Pictures appear inside the 3D world once the site is online. Browsers block that for files opened from a folder.
+- images has your pictures. To swap one, keep its file name and delete its line in pictures.js.
 
 CREDITS
 three.js draws the 3D. It is made by the three.js authors under the MIT License.
@@ -34,7 +33,7 @@ The fonts are under the SIL Open Font License. See fonts/LICENSES.txt.
 
 /** Every file of the finished website. `load` reads a design file, so this also works in tests. */
 export async function buildSite(p: Portfolio, load: (path: string) => Promise<Uint8Array>): Promise<Record<string, Uint8Array>> {
-  const design = designById(p.design), text = async (path: string) => new TextDecoder().decode(await load(path)), files: Record<string, Uint8Array> = {}, names = new Map<string, string>();
+  const design = designById(p.design), text = async (path: string) => new TextDecoder().decode(await load(path)), files: Record<string, Uint8Array> = {}, names = new Map<string, string>(), inScene: Record<string, string> = {};
   const picture = (id: string, data: string) => {
     const known = names.get(id);
     if (known) return known;
@@ -42,6 +41,7 @@ export async function buildSite(p: Portfolio, load: (path: string) => Promise<Ui
     let name = `images/${title}.${kind(data)}`;
     for (let n = 2; name in files; n++) name = `images/${title}-${n}.${kind(data)}`;
     files[name] = bytes(data); names.set(id, name);
+    if (id !== 'photo') inScene[name] = data;
     return name;
   };
   const fontNames = ['figtree', ...design.fonts];
@@ -51,6 +51,7 @@ export async function buildSite(p: Portfolio, load: (path: string) => Promise<Ui
   ]);
   files['style.css'] = strToU8(`${base}\n${css}`.replaceAll('../fonts/', 'fonts/'));
   files['scene.js'] = strToU8(`${kit}\n${scene}`);
+  files['pictures.js'] = strToU8(`// The pictures inside the 3D world. Browsers block picture files there when a page is opened from a folder.\nwindow.PICTURES = ${JSON.stringify(inScene, null, 1)};\n`);
   files['three.js'] = three; files['fonts/LICENSES.txt'] = licences;
   fontNames.forEach((f, i) => { files[`fonts/${f}.woff2`] = fonts[i]; });
   files['README.txt'] = strToU8(README(p.name ? `Portfolio of ${p.name}` : 'My portfolio').replace(/\n/g, '\r\n'));

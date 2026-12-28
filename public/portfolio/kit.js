@@ -68,7 +68,8 @@
             done(img); dirty = true;
           } catch { /* The page itself still shows the picture. */ }
         };
-        img.src = src;
+        // A downloaded site carries its pictures in pictures.js too, so they also work from a folder
+        img.src = (window.PICTURES || {})[src] || src;
       },
       cover(g, img, x, y, w, h) {
         const s = Math.max(w / img.width, h / img.height), a = w / s, b = h / s;
