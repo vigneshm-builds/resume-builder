@@ -1,11 +1,13 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { portfolioLibrary } from './tools/portfolio-library.ts';
 import { threeGlobal } from './tools/three-global.ts';
 
 export default defineConfig({
   base: './',
   plugins: [
+    portfolioLibrary(),
     threeGlobal(),
     react(),
     VitePWA({
@@ -14,15 +16,12 @@ export default defineConfig({
       // Fonts must be cached too, or PDFs could not be made offline
       workbox: {
         clientsClaim: true,
-        globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest}', 'portfolio/{fonts,imported}/LICENSES.txt'],
-        globIgnores: [
-          'portfolio/imported/**/*.{css,html}',
-          'portfolio/previews/{vcard,simplefolio,devportfolio}.webp', 'assets/imported-*.js',
-        ],
-        navigateFallbackDenylist: [/\/portfolio\/(fonts|imported)\/LICENSES\.txt$/],
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest}', 'portfolio/fonts/LICENSES.txt'],
+        globIgnores: ['portfolio/imported/**', 'assets/imported-*.js'],
+        navigateFallbackDenylist: [/\/portfolio\/(?:licences\.html|fonts\/LICENSES\.txt)$/],
         maximumFileSizeToCacheInBytes: 4_000_000,
         runtimeCaching: [{
-          urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/portfolio\/(imported\/|previews\/(?:vcard|simplefolio|devportfolio)\.webp$)|\/assets\/imported-[\w-]+\.js$/.test(url.pathname),
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/portfolio\/imported\/|\/assets\/imported-[\w-]+\.js$/.test(url.pathname),
           handler: 'NetworkFirst',
           options: { cacheName: 'portfolio-imports' },
         }],

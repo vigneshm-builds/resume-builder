@@ -1,0 +1,35 @@
+{
+  "name": "vCard",
+  "description": "A dark profile card with a sidebar, timeline and project grid.",
+  "author": "codewithsadee",
+  "repo": "https://github.com/codewithsadee/vcard-personal-portfolio",
+  "revision": "927f09a6ef894a24cc8aef7a2e51f8e93ac306f7",
+  "colours": [
+    {
+      "id": "gold",
+      "name": "Gold",
+      "set": {
+        "ink": "#fafafa",
+        "card": "#202022",
+        "key": "#ffdb70",
+        "onkey": "#202022",
+        "sky": "#121212"
+      }
+    },
+    {
+      "id": "mint",
+      "name": "Mint",
+      "set": {
+        "ink": "#f2fbf6",
+        "card": "#182824",
+        "key": "#91e6bd",
+        "onkey": "#182824",
+        "sky": "#0c1915"
+      }
+    }
+  ],
+  "fonts": [
+    "figtree"
+  ],
+  "kind": "dark"
+}

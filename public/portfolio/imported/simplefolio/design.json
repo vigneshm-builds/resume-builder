@@ -1,0 +1,35 @@
+{
+  "name": "Simplefolio",
+  "description": "Large headlines and alternating project rows on a light page.",
+  "author": "Jacobo Martínez",
+  "repo": "https://github.com/cobiwave/simplefolio",
+  "revision": "b46fb2c53dc2e23f0236a8c1a378d2f3e7dc2591",
+  "colours": [
+    {
+      "id": "paper",
+      "name": "Paper",
+      "set": {
+        "ink": "#111111",
+        "card": "#f4f4f1",
+        "key": "#111111",
+        "onkey": "#f4f4f1",
+        "sky": "#e3e3de"
+      }
+    },
+    {
+      "id": "blue",
+      "name": "Blue paper",
+      "set": {
+        "ink": "#172338",
+        "card": "#edf4ff",
+        "key": "#244471",
+        "onkey": "#ffffff",
+        "sky": "#d7e5f8"
+      }
+    }
+  ],
+  "fonts": [
+    "figtree"
+  ],
+  "kind": "simple"
+}

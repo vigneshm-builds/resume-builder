@@ -8,7 +8,7 @@ Resume Strength explains what you could improve, and a separate job match checks
 
 Open Portfolio on the home page, or press Make a portfolio when your resume is done. Choose a 3D or classic design and fill it from your resume or a one-page resume PDF. Click any words in the page to change them, add pictures, pick colours, then download the finished website as a zip. Open its index.html in a browser, or publish it anywhere that hosts static files.
 
-The six 3D designs are built into the app and work offline after your first visit. Open a classic design online once to use it offline. The classic designs are adapted from [vCard, Simplefolio and DevPortfolio](public/portfolio/imported/LICENSES.txt). Resume Builder drew the vCard contact icons.
+The six 3D designs are built into the app and work offline after your first visit. Open a classic design online once to use it offline. The app links to the full notices for its copied designs. See [how to add a design](docs/adding-a-design.md). Resume Builder drew the vCard contact icons.
 
 ## Edit a portfolio you already have
 

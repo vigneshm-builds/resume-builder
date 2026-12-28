@@ -4,8 +4,8 @@ import { SAMPLES } from '../data/samples';
 import { keepStorage, store } from '../data/store';
 import { pdfProblem } from '../ui/Upload';
 import { Icon } from '../ui/icons';
-import { DesignPreview } from './DesignPreview';
-import { DESIGNS, designById } from './designs';
+import { DesignChooser } from './DesignChooser';
+import { DESIGNS, designById, licencePage } from './designs';
 import { fromResume, newPortfolio, type Portfolio } from './model';
 import { greeting, portfolios } from './store';
 import './portfolio.css';
@@ -41,11 +41,8 @@ export function PortfolioHome() {
         <h1>Turn your resume into a portfolio website</h1>
         <p className="sub">Pick a 3D or classic design, change any words, then download the finished website. It is free, and nothing leaves this device.</p>
         <section aria-labelledby="look-h"><h2 id="look-h">Choose a design</h2>
-          <div className="worlds" role="radiogroup" aria-labelledby="look-h">{DESIGNS.map(d => (
-            <label key={d.id}><input type="radio" name="design" className="sr" checked={design === d.id} onChange={() => setDesign(d.id)} />
-              <DesignPreview design={d} /><b>{d.name}</b><span>{d.about}</span></label>
-          ))}</div>
-          <p className="hint"><a href="portfolio/imported/LICENSES.txt" target="_blank" rel="noreferrer">Licences for the open-source designs</a></p>
+          <DesignChooser selected={design} onSelect={next => setDesign(next.id)} />
+          <p className="hint"><a href={licencePage} target="_blank" rel="noreferrer">Portfolio design licences</a></p>
         </section>
         <section aria-labelledby="fill-h"><h2 id="fill-h">Fill {designById(design).name} from</h2>
           <ul className="sources">

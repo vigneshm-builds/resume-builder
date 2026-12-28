@@ -1,0 +1,33 @@
+{
+  "name": "DevPortfolio",
+  "description": "Monospaced type, a soft gradient and a timeline for experience.",
+  "author": "Ryan Fitzgerald",
+  "repo": "https://github.com/RyanFitzgerald/devportfolio",
+  "revision": "852d650fb0a8cf0c98f874af5a56a0a9b7d7d4b7",
+  "colours": [
+    {
+      "id": "blue",
+      "name": "Blue",
+      "set": {
+        "ink": "#1f2937",
+        "card": "#ffffff",
+        "key": "#1d4ed8",
+        "onkey": "#ffffff",
+        "sky": "#eff6ff"
+      }
+    },
+    {
+      "id": "teal",
+      "name": "Teal",
+      "set": {
+        "ink": "#183135",
+        "card": "#ffffff",
+        "key": "#0d686a",
+        "onkey": "#ffffff",
+        "sky": "#ecf9f7"
+      }
+    }
+  ],
+  "fonts": [],
+  "kind": "light"
+}

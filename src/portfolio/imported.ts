@@ -14,16 +14,20 @@ const icon = (href: string) => {
 
 /** Fill the small HTML fragments copied from a licensed design. Only our data enters the slots. */
 export function renderImported(p: Portfolio, source: string, { root, edit = false, picture = (_, data) => data }: Options): string {
-  const design = designById(p.design), hasContactIcons = design.id === 'vcard';
+  const design = designById(p.design);
   let fragments = parts.get(source);
   if (!fragments) {
     fragments = new Map([...source.matchAll(/<template id="([\w-]+)">([\s\S]*?)<\/template>/g)].map(([, id, markup]) => [id, markup]));
     parts.set(source, fragments);
   }
+  const hasContactIcons = fragments.get('contact-link')?.includes('{{ICON}}');
   const fill = (id: string, slots: Record<string, string> = {}) => {
     const markup = fragments.get(id);
     if (!markup) throw new Error(`Missing portfolio fragment ${id}`);
-    return markup.replace(/\{\{([A-Z_]+)\}\}/g, (_, key) => slots[key] ?? '');
+    return markup.replace(/\{\{([A-Z_]+)\}\}/g, (_, key) => {
+      if (!Object.hasOwn(slots, key)) throw new Error(`Unknown slot "${key}" in portfolio fragment "${id}".`);
+      return slots[key];
+    });
   };
   const field = (path: string, value: string, hint: string) => edit
     ? ` data-edit="${esc(path)}" data-hint="${esc(hint)}"`
@@ -97,6 +101,6 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
     PHOTO: image('photo', p.photo, p.name ? `Photo of ${p.name}` : 'Portfolio photo', 'photo'),
     SECTIONS: body, LINKS: links,
     NAV: [showAbout ? nav('#about', 'About') : '', ...sections.map(({ s }) => nav(`#${s}`, p.titles[s])), nav('#contact', 'Contact')].join(''),
-    CREDIT: esc(`Design by ${design.upstream!.author} · MIT${hasContactIcons ? ' · Contact icons by Resume Builder' : ''}`),
+    CREDIT: esc(`Design by ${design.upstream!.author}${hasContactIcons ? ' · Contact icons by Resume Builder' : ''}`),
   });
 }

@@ -3,8 +3,8 @@ import { showUrl } from '../data/model';
 import { store } from '../data/store';
 import { Field, useLeave, useUpdateHold } from '../ui/fields';
 import { Icon } from '../ui/icons';
-import { DesignPreview } from './DesignPreview';
-import { DESIGNS, designById, swatch } from './designs';
+import { CurrentDesignChooser } from './DesignChooser';
+import { designById, licencePage, swatch } from './designs';
 import { keepInside, makeEditable, type Action } from './edit';
 import { addItem, addPoint, moveItem, refill, removeItem, setImage, setText, shift, type Portfolio } from './model';
 import { smallPicture } from './picture';
@@ -22,7 +22,7 @@ const imported = new Map<string, Promise<{ template: string; render: typeof impo
 function loadImported(id: string) {
   let ready = imported.get(id);
   if (!ready) {
-    ready = Promise.all([load(`imported/${id}/template.html`), import('./imported')])
+    ready = Promise.all([load(`imported/${id}/template.html`), import('./imported'), load(`imported/${id}/LICENSE.txt`)])
       .then(([html, { renderImported }]) => ({ template: new TextDecoder().decode(html), render: renderImported }));
     imported.set(id, ready);
     void ready.catch(() => imported.delete(id));
@@ -146,12 +146,9 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
       <aside className="panel" aria-label="Change your portfolio">
         <p className="hint">Click any words in the page to change them. Everything else is here.</p>
         <section><h2>Design</h2>
-          <div className="worlds small" role="radiogroup" aria-label="Design">{DESIGNS.map(d => (
-            <label key={d.id}><input type="radio" name="world" className="sr" checked={p.design === d.id} onChange={() => change({ ...latest.current, design: d.id, colours: d.colours[0].id })} />
-              <DesignPreview design={d} />{d.name}</label>
-          ))}</div>
+          <CurrentDesignChooser design={design} onSelect={next => change({ ...latest.current, design: next.id, colours: next.colours[0].id })} />
+          {design.upstream && <p className="hint">{design.upstream.author} · <a href={`${licencePage}#${design.id}`} target="_blank" rel="noreferrer">Read the licence</a></p>}
         </section>
-        {design.upstream && <p className="hint">{design.upstream.author} · MIT. <a href="portfolio/imported/LICENSES.txt" target="_blank" rel="noreferrer">Read the licences</a></p>}
         <section><h2>Colours</h2>
           <div className="swatches" role="radiogroup" aria-label="Colours">{design.colours.map(c => (
             <label key={c.id}><input type="radio" name="colours" className="sr" checked={p.colours === c.id} onChange={() => change({ ...latest.current, colours: c.id })} />

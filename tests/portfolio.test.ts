@@ -4,7 +4,8 @@ import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { newResume, newWork, type Resume } from '../src/data/model';
 import { SAMPLES } from '../src/data/samples';
-import { DESIGNS } from '../src/portfolio/designs';
+import { DESIGNS, previewPath } from '../src/portfolio/designs';
+import { readDesignLibrary } from '../tools/portfolio-library';
 import { renderImported } from '../src/portfolio/imported';
 import { addItem, addPoint, fromResume, getText, moveItem, newItem, newPortfolio, readPortfolio, refill, removeItem, setImage, setText, type Portfolio } from '../src/portfolio/model';
 import { renderSite } from '../src/portfolio/render';
@@ -118,7 +119,7 @@ describe.each(DESIGNS.filter(d => !d.upstream))('the downloaded $name website', 
     p = setImage(setImage(p, 'photo', dot), p.projects[0].id, dot);
     p = { ...p, projects: [...p.projects, { ...p.projects[0], id: 'same' }] };
     const files = await buildSite(p, load), html = say(files['index.html']), css = say(files['style.css']);
-    expect(say(files['LICENSES.txt'])).toBe(say(await load('imported/LICENSES.txt')));
+    expect(say(files['LICENSES.txt'])).toBe(say(await readFile('node_modules/three/LICENSE')));
     const asked = [...html.matchAll(/(?:src|href)="(?!https?:|mailto:|tel:|data:|#)([^"]+)"/g), ...css.matchAll(/url\((?!data:)([^)]+)\)/g)].map(m => m[1]);
     expect(asked.length).toBeGreaterThan(6);
     expect((await load(`previews/${design.id}.webp`)).length).toBeLessThan(60_000);
@@ -138,16 +139,25 @@ describe.each(DESIGNS.filter(d => !d.upstream))('the downloaded $name website', 
   });
 });
 
-describe.each(DESIGNS.filter(d => d.upstream))('the copied $name website', design => {
-  it('has a small local thumbnail', async () => {
-    const preview = await load(`previews/${design.id}.webp`);
+const copied = DESIGNS.filter(d => d.upstream);
+it('loads every folder in the copied design catalogue', async () => {
+  const folders = (await readdir('public/portfolio/imported', { withFileTypes: true }))
+    .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
+  expect(copied.map(design => design.id).sort()).toEqual(folders);
+  expect(copied).toEqual(readDesignLibrary('public').map(entry => entry.design));
+});
+
+describe.each(copied)('the copied $name website', design => {
+  it('has a licence and small local thumbnail', async () => {
+    const preview = await load(previewPath(design));
+    expect(say(await load(`imported/${design.id}/LICENSE.txt`)).trim()).not.toBe('');
     expect(say(preview.subarray(8, 12))).toBe('WEBP');
     expect(preview.length).toBeLessThan(60_000);
   });
 
   it.each([0, 2, 8])('uses the model and exports a self-contained site with %i projects', async count => {
-    const name = 'Alex '.repeat(20) + '<Example>',
-      p = { ...fromResume(sample), design: design.id, colours: design.colours[1].id, name, photo: '',
+    const name = 'Alex'.repeat(25) + ' <Example>', palette = design.colours.at(-1)!;
+    const p = { ...fromResume(sample), design: design.id, colours: palette.id, name, photo: '',
         projects: Array.from({ length: count }, (_, i) => newItem({ title: `Project ${i + 1}`, points: [`Student-made detail ${i + 1}`] })) };
     const template = say(await load(`imported/${design.id}/template.html`)), before = renderImported(p, template, { root: '/portfolio/', edit: true });
     expect(before).toContain('data-edit="name"');
@@ -155,23 +165,30 @@ describe.each(DESIGNS.filter(d => d.upstream))('the copied $name website', desig
     expect([...before.matchAll(/data-item="projects\./g)]).toHaveLength(count);
     for (const project of p.projects) expect(before).toContain(`data-edit="projects.${project.id}.title"`);
     expect(before).toContain(`href="/portfolio/imported/${design.id}/style.css"`);
-    expect(before).toContain(`--key:${design.colours[1].set.key}`);
+    expect(before).toContain(`--key:${palette.set.key}`);
+    expect(readPortfolio(JSON.parse(JSON.stringify(p)))).toMatchObject({ design: design.id, colours: palette.id });
+    expect(before).not.toMatch(/\{\{/);
     expect(before).toContain('&#60;Example&#62;');
 
     const requests: string[] = [], files = await buildSite(p, async path => { requests.push(path); return load(path); });
     const html = say(files['index.html']), css = say(files['style.css']), zip = zipSite(p, files), inside = unzipSync(zip.bytes);
     const folder = zip.name.replace('.zip', '');
     expect(say(inside[`${folder}/LICENSES.txt`])).toContain(design.upstream!.revision);
-    expect(say(files['LICENSES.txt'])).toContain('THE SOFTWARE IS PROVIDED "AS IS"');
+    const licence = say(files['LICENSES.txt']);
+    expect(licence).toContain(say(await load(`imported/${design.id}/LICENSE.txt`)).trim());
+    expect(licence).toContain(design.upstream!.repo);
+    expect(licence).toContain(design.upstream!.author);
     expect(html.includes('id="projects"')).toBe(count > 0);
     expect(html).toContain('&#60;Example&#62;');
-    expect(html).not.toMatch(/<script|<img|data-edit|\{\{|src="https?:|href="https?:[^"]+\.css/i);
+    expect(html).not.toMatch(/<(?:script|img|iframe|object|embed|base)\b|\son\w+=|data-edit|\{\{|http-equiv\s*=|(?:src|srcset|poster)\s*=|<(?:link|use)\b[^>]*(?:https?:|\/\/)/i);
+    const links = [...html.matchAll(/<link\b[^>]*\bhref=["']([^"']+)["']/gi)].map(match => match[1]);
+    for (const path of links) expect(files, path).toHaveProperty([path]);
     expect(css).not.toMatch(/@import|url\(\s*['"]?(?:https?:|\/\/)/i);
     expect(Object.keys(inside).some(f => /\/(?:scene|three|pictures)\.js$/.test(f))).toBe(false);
-    expect(requests.filter(f => f.includes('/template.html') || f.includes('/style.css'))).toEqual([
-      `imported/${design.id}/template.html`, `imported/${design.id}/style.css`,
+    expect(requests.filter(f => f.startsWith('imported/'))).toEqual([
+      `imported/${design.id}/template.html`, `imported/${design.id}/style.css`, `imported/${design.id}/LICENSE.txt`,
     ]);
-    for (const [, file] of css.matchAll(/url\(([^)]+)\)/g)) expect(files, file).toHaveProperty([file]);
+    for (const [, file] of css.matchAll(/url\(\s*["']?([^)"']+)["']?\s*\)/g)) expect(files, file).toHaveProperty([file.trim()]);
     for (const project of p.projects) expect(html).toContain(project.points[0]);
   });
 });
