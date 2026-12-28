@@ -7,7 +7,7 @@ const slug = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]
 const bytes = (data: string) => Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), c => c.charCodeAt(0));
 const kind = (data: string) => ({ jpeg: 'jpg', png: 'png' } as Record<string, string>)[/^data:image\/(\w+)/.exec(data)?.[1] ?? ''] ?? 'webp';
 
-const README = (name: string) => `${name}
+const README = (name: string, original: boolean) => `${name}
 
 This folder is a complete website. It is yours to keep, change and publish.
 
@@ -23,12 +23,12 @@ Unzip the folder first. Then use any one of these.
 CHANGE IT
 - index.html has all the words.
 - style.css has the colours and layout. The colours are also on the second line of index.html.
-- scene.js draws the 3D world. It is plain JavaScript with no build step.
-- images has your pictures. To swap one, keep its file name and delete its line in pictures.js.
+${original ? '- scene.js draws the 3D world. It is plain JavaScript with no build step.\n- images has your pictures. To swap one, keep its file name and delete its line in pictures.js.' : '- images has any pictures you added. To swap one, keep its file name.'}
 
 CREDITS
-three.js draws the 3D. It is made by the three.js authors under the MIT License.
-The fonts are under the SIL Open Font License. See fonts/LICENSES.txt.
+${original ? 'three.js draws the 3D. It is made by the three.js authors under the MIT License.' : 'This design was adapted from an open-source portfolio.'}
+See LICENSES.txt for the upstream designs, source revisions, copyright and licences.
+${original ? 'The fonts are under the SIL Open Font License. See fonts/LICENSES.txt.' : 'If local fonts are included, their licences are in fonts/LICENSES.txt.'}
 `;
 
 /** Every file of the finished website. `load` reads a design file, so this also works in tests. */
@@ -44,17 +44,34 @@ export async function buildSite(p: Portfolio, load: (path: string) => Promise<Ui
     if (id !== 'photo') inScene[name] = data;
     return name;
   };
+  const name = p.name ? `Portfolio of ${p.name}` : 'My portfolio';
+  if (design.upstream) {
+    const from = `imported/${design.id}`, [{ renderImported }, template, css, licences] = await Promise.all([
+      import('./imported'), text(`${from}/template.html`), text(`${from}/style.css`), load('imported/LICENSES.txt'),
+    ]);
+    files['index.html'] = strToU8(renderImported(p, template, { root: '', picture }));
+    files['style.css'] = strToU8(css.replaceAll('../../fonts/', 'fonts/'));
+    files['LICENSES.txt'] = licences;
+    if (design.upstream.figtree) {
+      const font = 'fonts/figtree.woff2', licence = 'fonts/LICENSES.txt';
+      [files[font], files[licence]] = await Promise.all([load(font), load(licence)]);
+    }
+    files['README.txt'] = strToU8(README(name, false).replace(/\n/g, '\r\n'));
+    return files;
+  }
   const fontNames = ['figtree', ...design.fonts];
   files['index.html'] = strToU8(renderSite(p, { root: '', picture }));
-  const [base, css, kit, scene, three, licences, ...fonts] = await Promise.all([
-    text('base.css'), text(`designs/${design.id}.css`), text('kit.js'), text(`scenes/${design.id}.js`), load('three.js'), load('fonts/LICENSES.txt'), ...fontNames.map(f => load(`fonts/${f}.woff2`)),
+  const [base, css, kit, scene, three, licences, upstreamLicences, ...fonts] = await Promise.all([
+    text('base.css'), text(`designs/${design.id}.css`), text('kit.js'), text(`scenes/${design.id}.js`), load('three.js'), load('fonts/LICENSES.txt'),
+    load('imported/LICENSES.txt'), ...fontNames.map(f => load(`fonts/${f}.woff2`)),
   ]);
   files['style.css'] = strToU8(`${base}\n${css}`.replaceAll('../fonts/', 'fonts/'));
   files['scene.js'] = strToU8(`${kit}\n${scene}`);
   files['pictures.js'] = strToU8(`// The pictures inside the 3D world. Browsers block picture files there when a page is opened from a folder.\nwindow.PICTURES = ${JSON.stringify(inScene, null, 1)};\n`);
   files['three.js'] = three; files['fonts/LICENSES.txt'] = licences;
+  files['LICENSES.txt'] = upstreamLicences;
   fontNames.forEach((f, i) => { files[`fonts/${f}.woff2`] = fonts[i]; });
-  files['README.txt'] = strToU8(README(p.name ? `Portfolio of ${p.name}` : 'My portfolio').replace(/\n/g, '\r\n'));
+  files['README.txt'] = strToU8(README(name, true).replace(/\n/g, '\r\n'));
   return files;
 }
 

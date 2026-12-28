@@ -1,0 +1,133 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body class="bg-paper font-sans text-ink antialiased md:text-lg" id="top">
+  <main id="main" tabindex="-1">
+    <section id="hero" class="flex min-h-svh items-center px-6 py-20 md:px-10 lg:px-16">
+      <div class="mx-auto w-full max-w-7xl text-center md:text-left">
+        <h1 class="mb-10 text-display font-bold tracking-[-0.02em]"{{NAME_FIELD}}>{{NAME}}</h1>
+        <p class="mb-10 text-heading"{{ROLE_FIELD}}>{{ROLE}}</p>
+        <a class="btn btn-brand text-lg" href="{{HERO_HREF}}">{{HERO_LABEL}}</a>
+      </div>
+    </section>
+    <section id="about" class="px-6 py-24 md:px-10 lg:px-16 lg:py-40"{{ABOUT_HIDDEN}}>
+      <div class="mx-auto max-w-7xl">
+        <div class="grid gap-6 lg:grid-cols-12 lg:gap-8">
+          <h2 class="text-caption uppercase lg:col-span-3"><span class="text-muted">01</span> About me</h2>
+          <p class="text-heading lg:col-span-9"{{ABOUT_FIELD}}>{{ABOUT}}</p>
+        </div>
+        {{PHOTO}}
+      </div>
+    </section>
+    {{SECTIONS}}
+    <section id="contact" class="on-dark bg-ink px-6 py-24 text-paper md:px-10 lg:px-16 lg:py-40">
+      <div class="mx-auto grid max-w-7xl gap-6 lg:grid-cols-12 lg:gap-8">
+        <h2 class="text-caption uppercase lg:col-span-3">Contact</h2>
+        <p class="text-heading lg:col-span-9"{{CLOSING_FIELD}}>{{CLOSING}}</p>
+        <ul class="mt-6 flex flex-wrap items-center gap-6 lg:col-span-9 lg:col-start-4">{{LINKS}}</ul>
+      </div>
+    </section>
+  </main>
+  <footer class="on-dark bg-ink px-6 pb-10 text-paper md:px-10 lg:px-16">
+    <div class="mx-auto flex max-w-7xl flex-col gap-8 border-t border-paper/15 pt-8 md:flex-row md:items-center md:justify-between">
+      <p class="text-sm text-paper/60">{{CREDIT}}</p>
+      <nav aria-label="Sections"><ul class="flex flex-wrap gap-4">{{NAV}}</ul></nav>
+    </div>
+  </footer>
+</body>
+</html>
+</template>
+
+<template id="nav">
+<li><a class="link-underline text-paper" href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a class="link-underline font-medium" href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="contact-link">
+<li><a class="btn btn-light" href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="project-link">
+<li><a class="btn btn-brand" href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="photo">
+<div class="mt-16 grid gap-10 md:grid-cols-12 md:gap-8 lg:mt-24">
+  <div class="overflow-hidden bg-placeholder md:col-span-5 lg:col-span-4 lg:col-start-4">
+    <img class="aspect-4/5 w-full object-cover" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+  </div>
+</div>
+</template>
+
+<template id="project-photo">
+<div class="project-visual group block overflow-hidden bg-placeholder lg:col-span-7 lg:group-even/project:col-start-6">
+  <img class="shot aspect-16/10 w-full object-cover transition-transform duration-1000 ease-out-expo group-hover:scale-[1.03]" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+</div>
+</template>
+
+<template id="project-panel">
+<div class="project-visual project-name-panel lg:col-span-7 lg:group-even/project:col-start-6" aria-hidden="true">{{TITLE}}</div>
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="px-6 pb-24 md:px-10 lg:px-16 lg:pb-40">
+  <div class="mx-auto max-w-7xl border-t border-line pt-24 lg:pt-40">
+    <div class="grid gap-6 lg:grid-cols-12 lg:gap-8">
+      <h2 class="text-caption uppercase lg:col-span-3"><span class="text-muted">{{N}}</span> <span{{TITLE_FIELD}}>{{TITLE}}</span></h2>
+    </div>
+    <div class="mt-16 space-y-24 lg:mt-24 lg:space-y-40">{{ITEMS}}</div>
+    {{ADD}}
+  </div>
+</section>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="px-6 pb-24 md:px-10 lg:px-16 lg:pb-40">
+  <div class="mx-auto grid max-w-7xl gap-6 border-t border-line pt-24 lg:grid-cols-12 lg:gap-8 lg:pt-40">
+    <h2 class="text-caption uppercase lg:col-span-3"><span class="text-muted">{{N}}</span> <span{{TITLE_FIELD}}>{{TITLE}}</span></h2>
+    <div class="space-y-8 lg:col-span-9">{{ITEMS}}{{ADD}}</div>
+  </div>
+</section>
+</template>
+
+<template id="project">
+<article class="group/project grid gap-8 lg:grid-cols-12 lg:items-end"{{ITEM}}>
+  {{PICTURE}}
+  <div class="copied-project-text flex flex-col items-start gap-4 lg:col-span-4 lg:col-start-9 lg:group-even/project:col-start-1 lg:group-even/project:row-start-1">
+    <p class="text-caption text-muted uppercase">{{N}}</p>
+    <h3 class="text-3xl/tight font-medium tracking-tight"{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="text-muted"{{ORG_FIELD}}>{{ORG}}</p>
+    <p class="text-muted"{{WHEN_FIELD}}>{{WHEN}}</p>
+    <ul class="copied-points text-muted"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <p class="text-caption uppercase"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+    <ul class="mt-4 flex flex-wrap items-center gap-6">{{GO}}</ul>
+    <p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+</article>
+</template>
+
+<template id="item">
+<article class="flex flex-col items-start gap-4"{{ITEM}}>
+  <h3 class="text-3xl/tight font-medium tracking-tight"{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p class="text-muted"{{ORG_FIELD}}>{{ORG}}</p>
+  <p class="text-caption text-muted"{{WHEN_FIELD}}>{{WHEN}}</p>
+  <ul class="copied-points text-muted"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <p class="text-caption uppercase"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+  <ul class="flex flex-wrap items-center gap-6">{{GO}}</ul>
+  <p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p>
+</article>
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>

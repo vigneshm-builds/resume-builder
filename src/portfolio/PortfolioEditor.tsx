@@ -3,6 +3,7 @@ import { showUrl } from '../data/model';
 import { store } from '../data/store';
 import { Field, useLeave, useUpdateHold } from '../ui/fields';
 import { Icon } from '../ui/icons';
+import { DesignPreview } from './DesignPreview';
 import { DESIGNS, designById, swatch } from './designs';
 import { keepInside, makeEditable, type Action } from './edit';
 import { addItem, addPoint, moveItem, refill, removeItem, setImage, setText, shift, type Portfolio } from './model';
@@ -17,6 +18,17 @@ const load = async (path: string) => {
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return new Uint8Array(await r.arrayBuffer());
 };
+const imported = new Map<string, Promise<{ template: string; render: typeof import('./imported').renderImported }>>();
+function loadImported(id: string) {
+  let ready = imported.get(id);
+  if (!ready) {
+    ready = Promise.all([load(`imported/${id}/template.html`), import('./imported')])
+      .then(([html, { renderImported }]) => ({ template: new TextDecoder().decode(html), render: renderImported }));
+    imported.set(id, ready);
+    void ready.catch(() => imported.delete(id));
+  }
+  return ready;
+}
 
 export function PortfolioPage({ id }: { id: string }) {
   const [p, setP] = useState<Portfolio | null | undefined>();
@@ -34,6 +46,18 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const [undo, setUndo] = useState<{ text: string; before: Portfolio } | null>(null), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(() => (greeting.text ? { text: greeting.text } : null)), [busy, setBusy] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null), place = useRef(0), focus = useRef(''), file = useRef<HTMLInputElement>(null), pictureFor = useRef('');
   const design = designById(p.design);
+  const [asset, setAsset] = useState<{ id: string; loaded?: Awaited<ReturnType<typeof loadImported>>; failed?: boolean }>();
+  const [attempt, setAttempt] = useState(0), chosen = designById(shown.design);
+  useEffect(() => {
+    if (!chosen.upstream) return;
+    let current = true;
+    void loadImported(chosen.id).then(loaded => {
+      if (current) setAsset({ id: chosen.id, loaded });
+    }, () => {
+      if (current) setAsset({ id: chosen.id, failed: true });
+    });
+    return () => { current = false; };
+  }, [chosen, attempt]);
 
   const save = useCallback(async () => {
     const now = latest.current, ok = await portfolios.save(now);
@@ -61,7 +85,12 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
     if (what === 'remove') { change(removeItem(now, s, id), { undo: `Removed ${now[s].find(i => i.id === id)?.title || 'the entry'}` }); return; }
     change(moveItem(now, s, id, what === 'up' ? -1 : 1), { focus: `${s}.${id}.title` });
   };
-  const html = useMemo(() => renderSite(shown, { root: root(), edit: editing }), [shown, editing]);
+  const html = useMemo(() => {
+    const options = { root: root(), edit: editing };
+    if (!chosen.upstream) return renderSite(shown, options);
+    if (asset?.id === chosen.id && asset.loaded) return asset.loaded.render(shown, asset.loaded.template, options);
+    return '';
+  }, [shown, editing, chosen, asset]);
   const ready = () => {
     const w = frame.current?.contentWindow, doc = w?.document;
     if (!w || !doc?.getElementById('main')) return;
@@ -105,7 +134,9 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
       {saved === 'kept' && <div className="banner storage-warning"><p role="alert">Your browser could not save this portfolio. It is kept in this tab for now, so download the website before you close it.</p><button type="button" className="btn light" onClick={() => void save()}>Try saving again</button></div>}
       <main className="stage-frame">
         <h1 className="sr">Your portfolio</h1>
-        <iframe ref={frame} title={editing ? 'Your portfolio. Click any text to change it.' : 'Preview of your portfolio'} srcDoc={html} onLoad={ready} />
+        {html ? <iframe ref={frame} title={editing ? 'Your portfolio. Click any text to change it.' : 'Preview of your portfolio'} srcDoc={html} onLoad={ready} />
+          : asset?.id === chosen.id && asset.failed ? <div className="note" role="alert"><p>This design did not load.</p><button type="button" className="btn" onClick={() => { setAsset(undefined); setAttempt(attempt + 1); }}>Try again</button></div>
+          : <p className="wait" role="status">Opening this design…</p>}
         {(message || undo) && <div className="note" role="status">
           <p className={message?.bad ? 'error' : undefined}>{message?.text ?? undo!.text}</p>
           {undo && !message && <button type="button" className="btn" onClick={() => change(undo.before)}>Undo</button>}
@@ -114,12 +145,13 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
       </main>
       <aside className="panel" aria-label="Change your portfolio">
         <p className="hint">Click any words in the page to change them. Everything else is here.</p>
-        <section><h2>World</h2>
-          <div className="worlds small" role="radiogroup" aria-label="World">{DESIGNS.map(d => (
+        <section><h2>Design</h2>
+          <div className="worlds small" role="radiogroup" aria-label="Design">{DESIGNS.map(d => (
             <label key={d.id}><input type="radio" name="world" className="sr" checked={p.design === d.id} onChange={() => change({ ...latest.current, design: d.id, colours: d.colours[0].id })} />
-              <img src={`portfolio/previews/${d.id}.webp`} alt="" width="720" height="450" />{d.name}</label>
+              <DesignPreview design={d} />{d.name}</label>
           ))}</div>
         </section>
+        {design.upstream && <p className="hint">{design.upstream.author} · MIT. <a href="portfolio/imported/LICENSES.txt" target="_blank" rel="noreferrer">Read the licences</a></p>}
         <section><h2>Colours</h2>
           <div className="swatches" role="radiogroup" aria-label="Colours">{design.colours.map(c => (
             <label key={c.id}><input type="radio" name="colours" className="sr" checked={p.colours === c.id} onChange={() => change({ ...latest.current, colours: c.id })} />

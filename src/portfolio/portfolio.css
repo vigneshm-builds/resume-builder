@@ -16,7 +16,7 @@
 .swatches :focus-visible + .swatch { outline: 3px solid var(--ink); outline-offset: 2px; }
 .worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.75rem 1.25rem; margin-top: 1rem; }
 .worlds label { display: block; cursor: pointer; }
-.worlds img { display: block; width: 100%; height: auto; border-radius: var(--r); background: var(--line); }
+.worlds img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: var(--r); background: var(--line); }
 .worlds b { display: block; margin-top: .625rem; font-size: 1.25rem; font-weight: 600; }
 .worlds span { display: block; color: var(--soft); max-width: 34ch; }
 .worlds :checked + img { outline: 4px solid var(--orange-deep); outline-offset: 3px; }

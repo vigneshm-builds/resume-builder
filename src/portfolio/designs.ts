@@ -1,5 +1,6 @@
 export interface Colours { id: string; name: string; /** CSS and 3D colours, read by the design's stylesheet and scene */ set: Record<string, string> }
-export interface Design { id: string; name: string; about: string; /** Besides Figtree, which every design uses */ fonts: string[]; colours: Colours[] }
+export interface Upstream { repo: string; revision: string; author: string; figtree?: boolean }
+export interface Design { id: string; name: string; about: string; /** Additional local fonts */ fonts: string[]; colours: Colours[]; upstream?: Upstream }
 
 /** Four colours that stand for the whole set */
 export const swatch = ({ set: s }: Colours) => [s.sky, s.key, s.build ?? s.other ?? s.live ?? s.art1 ?? s.second ?? s.tent, s.ink];
@@ -60,6 +61,30 @@ export const DESIGNS: Design[] = [
       { id: 'teal', name: 'Teal room', set: { ink: '#152a33', card: '#ffffff', key: '#c43d20', onkey: '#ffffff', sky: '#2f7f86', second: '#f2b63c', wood: '#c08a5a', rug: '#e58a6b' } },
       { id: 'indigo', name: 'Indigo room', set: { ink: '#1b1c46', card: '#ffffff', key: '#c2255c', onkey: '#ffffff', sky: '#4a4fa8', second: '#3fb8a9', wood: '#a8754f', rug: '#8f86e0' } },
       { id: 'clay', name: 'Clay room', set: { ink: '#33201d', card: '#ffffff', key: '#1f6f63', onkey: '#ffffff', sky: '#c8694f', second: '#f0c25a', wood: '#8f5f42', rug: '#f0d8c0' } },
+    ],
+  },
+  {
+    id: 'vcard', name: 'vCard', about: 'A dark profile card with a sidebar, timeline and project grid.',
+    upstream: { repo: 'codewithsadee/vcard-personal-portfolio', revision: '927f09a6ef894a24cc8aef7a2e51f8e93ac306f7', author: 'codewithsadee', figtree: true },
+    fonts: [], colours: [
+      { id: 'gold', name: 'Gold', set: { ink: '#fafafa', card: '#202022', key: '#ffdb70', onkey: '#202022', sky: '#121212' } },
+      { id: 'mint', name: 'Mint', set: { ink: '#f2fbf6', card: '#182824', key: '#91e6bd', onkey: '#182824', sky: '#0c1915' } },
+    ],
+  },
+  {
+    id: 'simplefolio', name: 'Simplefolio', about: 'Large headlines and alternating project rows on a light page.',
+    upstream: { repo: 'cobiwave/simplefolio', revision: 'b46fb2c53dc2e23f0236a8c1a378d2f3e7dc2591', author: 'Jacobo Martínez', figtree: true },
+    fonts: [], colours: [
+      { id: 'paper', name: 'Paper', set: { ink: '#111111', card: '#f4f4f1', key: '#111111', onkey: '#f4f4f1', sky: '#e3e3de' } },
+      { id: 'blue', name: 'Blue paper', set: { ink: '#172338', card: '#edf4ff', key: '#244471', onkey: '#ffffff', sky: '#d7e5f8' } },
+    ],
+  },
+  {
+    id: 'devportfolio', name: 'DevPortfolio', about: 'Monospaced type, a soft gradient and a timeline for experience.',
+    upstream: { repo: 'RyanFitzgerald/devportfolio', revision: '852d650fb0a8cf0c98f874af5a56a0a9b7d7d4b7', author: 'Ryan Fitzgerald' },
+    fonts: [], colours: [
+      { id: 'blue', name: 'Blue', set: { ink: '#1f2937', card: '#ffffff', key: '#1d4ed8', onkey: '#ffffff', sky: '#eff6ff' } },
+      { id: 'teal', name: 'Teal', set: { ink: '#183135', card: '#ffffff', key: '#0d686a', onkey: '#ffffff', sky: '#ecf9f7' } },
     ],
   },
 ];

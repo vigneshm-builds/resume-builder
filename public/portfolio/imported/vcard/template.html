@@ -1,0 +1,123 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body id="top">
+  <main id="main" tabindex="-1">
+    <aside class="sidebar active">
+      <div class="sidebar-info">
+        {{PHOTO}}
+        <div class="info-content">
+          <h1 class="name" title="{{TITLE}}"{{NAME_FIELD}}>{{NAME}}</h1>
+          <p class="title"{{ROLE_FIELD}}>{{ROLE}}</p>
+        </div>
+      </div>
+      <div class="sidebar-info_more">
+        <div class="separator"></div>
+        <ul class="contacts-list">{{LINKS}}</ul>
+      </div>
+    </aside>
+    <div class="main-content">
+      <nav class="navbar" aria-label="Sections">
+        <ul class="navbar-list">{{NAV}}</ul>
+      </nav>
+      <article class="about active" id="about"{{ABOUT_HIDDEN}}>
+        <header><h2 class="h2 article-title">About me</h2></header>
+        <section class="about-text">
+          <p{{ABOUT_FIELD}}>{{ABOUT}}</p>
+        </section>
+      </article>
+      {{SECTIONS}}
+      <article class="contact active" id="contact">
+        <header><h2 class="h2 article-title"{{CLOSING_FIELD}}>{{CLOSING}}</h2></header>
+        <ul class="contacts-list">{{LINKS}}</ul>
+        <p class="copied-credit">{{CREDIT}}</p>
+      </article>
+    </div>
+  </main>
+</body>
+</html>
+</template>
+
+<template id="nav">
+<li class="navbar-item"><a class="navbar-link" href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a class="contact-link" href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="contact-link">
+<li><a class="contact-item" href="{{HREF}}"><span class="icon-box">{{ICON}}</span><span class="contact-info">{{LABEL}}</span></a></li>
+</template>
+
+<template id="photo">
+<figure class="avatar-box"><img src="{{SRC}}" alt="{{ALT}}" width="80"></figure>
+</template>
+
+<template id="project-photo">
+<figure class="project-img"><img class="shot" src="{{SRC}}" alt="{{ALT}}" loading="lazy"></figure>
+</template>
+
+<template id="projects">
+<article class="portfolio active" id="{{ID}}">
+  <header><h2 class="h2 article-title"{{TITLE_FIELD}}>{{TITLE}}</h2></header>
+  <section class="projects"><ul class="project-list">{{ITEMS}}</ul>{{ADD}}</section>
+</article>
+</template>
+
+<template id="section">
+<article class="resume active" id="{{ID}}">
+  <header><h2 class="h2 article-title"{{TITLE_FIELD}}>{{TITLE}}</h2></header>
+  <section class="timeline"><ol class="timeline-list">{{ITEMS}}</ol>{{ADD}}</section>
+</article>
+</template>
+
+<template id="skills">
+<article class="resume active" id="{{ID}}">
+  <header><h2 class="h2 article-title"{{TITLE_FIELD}}>{{TITLE}}</h2></header>
+  <div class="skill-groups">{{ITEMS}}{{ADD}}</div>
+</article>
+</template>
+
+<template id="skill">
+<section class="skill-group"{{ITEM}}>
+  <h3 class="h4"{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <ul class="skill-chips"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+</section>
+</template>
+
+<template id="project">
+<li class="project-item active"{{ITEM}}>
+  {{PICTURE}}
+  <h3 class="project-title"{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p class="project-category"{{ORG_FIELD}}>{{ORG}}</p>
+  <p class="project-category"{{WHEN_FIELD}}>{{WHEN}}</p>
+  <ul class="timeline-text copied-points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <p class="project-category"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+  <ul class="copied-links">{{GO}}</ul>
+  <p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p>
+</li>
+</template>
+
+<template id="item">
+<li class="timeline-item"{{ITEM}}>
+  <h3 class="h4 timeline-item-title"{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <span{{WHEN_FIELD}}>{{WHEN}}</span>
+  <p class="timeline-text"{{ORG_FIELD}}>{{ORG}}</p>
+  <ul class="timeline-text copied-points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <p class="timeline-text"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+  <ul class="copied-links">{{GO}}</ul>
+  <p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p>
+</li>
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>

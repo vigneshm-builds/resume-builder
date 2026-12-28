@@ -12,7 +12,21 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       // Fonts must be cached too, or PDFs could not be made offline
-      workbox: { clientsClaim: true, globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest}'], maximumFileSizeToCacheInBytes: 4_000_000 },
+      workbox: {
+        clientsClaim: true,
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest}', 'portfolio/{fonts,imported}/LICENSES.txt'],
+        globIgnores: [
+          'portfolio/imported/**/*.{css,html}',
+          'portfolio/previews/{vcard,simplefolio,devportfolio}.webp', 'assets/imported-*.js',
+        ],
+        navigateFallbackDenylist: [/\/portfolio\/(fonts|imported)\/LICENSES\.txt$/],
+        maximumFileSizeToCacheInBytes: 4_000_000,
+        runtimeCaching: [{
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/portfolio\/(imported\/|previews\/(?:vcard|simplefolio|devportfolio)\.webp$)|\/assets\/imported-[\w-]+\.js$/.test(url.pathname),
+          handler: 'NetworkFirst',
+          options: { cacheName: 'portfolio-imports' },
+        }],
+      },
       manifest: {
         name: 'Resume Builder',
         short_name: 'Resume',

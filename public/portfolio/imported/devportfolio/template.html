@@ -1,0 +1,150 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body id="top">
+  <header id="header" class="fixed top-0 left-0 right-0 z-50 hidden md:block transition-all duration-300">
+    <nav aria-label="Sections" class="max-w-7xl mx-auto px-8 py-4">
+      <ul class="flex flex-wrap items-center gap-8 justify-center">{{NAV}}</ul>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <div id="hero" class="relative isolate overflow-hidden bg-white py-24 md:h-screen">
+      <div class="absolute inset-0 -z-10 hero-gradient"></div>
+      <svg aria-hidden="true" class="absolute inset-0 -z-10 size-full stroke-gray-200 [mask-image:radial-gradient(100%_100%_at_top_right,white,transparent)]">
+        <defs><pattern id="grid" x="50%" y="-1" width="200" height="200" patternUnits="userSpaceOnUse"><path d="M.5 200V.5H200" fill="none"></path></pattern></defs>
+        <rect width="100%" height="100%" fill="url(#grid)" stroke-width="0"></rect>
+      </svg>
+      <div class="h-full mx-auto p-8 sm:p-12 md:p-24 flex items-center">
+        <div>
+          <h1 class="mt-6 sm:mt-8 md:mt-10 text-pretty text-4xl sm:text-5xl md:text-6xl lg:text-8xl font-bold tracking-tight text-gray-800 animate-fade-in animation-delay-200"><span class="copied-accent"{{NAME_FIELD}}>{{NAME}}</span></h1>
+          <p class="mt-4 sm:mt-6 md:mt-8 text-pretty text-base sm:text-lg md:text-xl/8 font-medium text-gray-600 animate-fade-in animation-delay-400"{{ROLE_FIELD}}>{{ROLE}}</p>
+          <ul class="hero-contacts flex flex-wrap gap-x-6" aria-label="Contact links">{{LINKS}}</ul>
+        </div>
+      </div>
+    </div>
+    <section id="about" class="p-8 sm:p-12 md:p-16 lg:p-24"{{ABOUT_HIDDEN}}>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
+        <div class="lg:col-span-4">
+          <h2 class="text-3xl sm:text-4xl md:text-5xl xl:text-7xl font-bold text-gray-900">About me</h2>
+          <div class="w-[75px] h-[5px] mt-2 rounded-full copied-bar"></div>
+        </div>
+        <div class="lg:col-span-8 space-y-8">
+          {{PHOTO}}
+          <p class="text-lg sm:text-xl md:text-2xl leading-relaxed text-gray-600"{{ABOUT_FIELD}}>{{ABOUT}}</p>
+        </div>
+      </div>
+    </section>
+    {{SECTIONS}}
+  </main>
+  <footer id="contact" class="relative bg-gray-50 border-t border-gray-200">
+    <div class="mx-auto max-w-6xl px-6 py-12 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-8">
+        <div class="flex flex-col gap-4">
+          <h2 class="text-2xl font-bold text-gray-800"{{CLOSING_FIELD}}>{{CLOSING}}</h2>
+          <ul class="flex flex-wrap gap-x-6">{{LINKS}}</ul>
+          <p class="text-base text-gray-600">{{CREDIT}}</p>
+        </div>
+        <nav aria-label="Sections"><ul class="flex flex-wrap gap-4">{{NAV}}</ul></nav>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
+</template>
+
+<template id="nav">
+<li><a class="text-gray-700 hover:text-black transition-colors font-medium" href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a class="text-gray-600 transition-colors duration-300 hover:text-[var(--accent-color)]" href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="photo">
+<img class="rounded-xl max-w-full" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+</template>
+
+<template id="project-photo">
+<img class="shot rounded-xl max-w-full" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="p-8 sm:p-12 md:p-16 lg:p-24">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
+    <div class="lg:col-span-4">
+      <h2 class="text-3xl sm:text-4xl md:text-5xl xl:text-7xl font-bold text-gray-900"{{TITLE_FIELD}}>{{TITLE}}</h2>
+      <div class="w-[75px] h-[5px] mt-2 rounded-full copied-bar"></div>
+    </div>
+    <div class="lg:col-span-8"><div class="space-y-8">{{ITEMS}}</div>{{ADD}}</div>
+  </div>
+</section>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="p-8 sm:p-12 md:p-16 lg:p-24">
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 items-start">
+    <div class="lg:col-span-4">
+      <h2 class="text-3xl sm:text-4xl md:text-5xl xl:text-7xl font-bold text-gray-900"{{TITLE_FIELD}}>{{TITLE}}</h2>
+      <div class="w-[75px] h-[5px] mt-2 rounded-full copied-bar"></div>
+    </div>
+    <div class="lg:col-span-8"><div class="relative">{{ITEMS}}</div>{{ADD}}</div>
+  </div>
+</section>
+</template>
+
+<template id="project">
+<div class="group relative"{{ITEM}}>
+  <div class="block relative p-4 sm:p-6 md:p-8 bg-gray-50 rounded-xl sm:rounded-2xl border border-gray-200 transition-all duration-300">
+    <div class="space-y-4">
+      <div>
+        <span class="text-sm font-mono copied-accent">{{N}}</span>
+        <h3 class="text-xl sm:text-2xl font-bold text-gray-900 mt-1"{{TITLE_FIELD}}>{{TITLE}}</h3>
+      </div>
+      {{PICTURE}}
+      <p class="text-base sm:text-lg text-gray-600 leading-relaxed"{{ORG_FIELD}}>{{ORG}}</p>
+      <span class="text-xs sm:text-sm text-gray-500 mt-2 sm:mt-0"{{WHEN_FIELD}}>{{WHEN}}</span>
+      <ul class="space-y-2"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+      <ul class="tool-chips" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+      <p class="text-sm sm:text-base text-gray-600"{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+      <ul class="flex flex-wrap gap-x-6">{{GO}}</ul>
+      <p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p>
+    </div>
+  </div>
+</div>
+</template>
+
+<template id="item">
+<div class="relative mb-12 last:mb-0"{{ITEM}}>
+  <div class="copied-timeline-dot absolute left-1/2 -top-2 w-4 h-4 border-2 rounded-full -translate-x-1/2 z-20"></div>
+  <div class="copied-timeline-line absolute left-1/2 bottom-0 w-0.5 h-12 bg-gray-300 -translate-x-1/2 translate-y-full z-10"></div>
+  <div class="bg-white rounded-lg shadow-sm border border-gray-100 p-4 sm:p-5 md:p-6 hover:shadow-md transition-shadow duration-300">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4">
+      <div>
+        <h3 class="text-lg sm:text-xl font-semibold text-gray-900"{{TITLE_FIELD}}>{{TITLE}}</h3>
+        <p class="text-base sm:text-lg copied-accent"{{ORG_FIELD}}>{{ORG}}</p>
+      </div>
+      <span class="text-xs sm:text-sm text-gray-500 mt-2 sm:mt-0"{{WHEN_FIELD}}>{{WHEN}}</span>
+    </div>
+    <ul class="space-y-2"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="tool-chips" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+    <p class="text-sm sm:text-base text-gray-600"{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="flex flex-wrap gap-x-6">{{GO}}</ul>
+    <p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+</div>
+</template>
+
+<template id="point">
+<li class="flex items-start"><span aria-hidden="true" class="inline-block w-1.5 h-1.5 rounded-full bg-gray-400 mt-2 mr-3 flex-shrink-0"></span><span class="text-sm sm:text-base text-gray-600"{{FIELD}}>{{VALUE}}</span></li>
+</template>
+
+<template id="tool">
+<li class="tool-chip bg-gray-900 text-white rounded-md sm:rounded-lg text-xs sm:text-sm font-medium">{{VALUE}}</li>
+</template>

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { newResume, newWork, type Resume } from '../src/data/model';
 import { SAMPLES } from '../src/data/samples';
 import { DESIGNS } from '../src/portfolio/designs';
+import { renderImported } from '../src/portfolio/imported';
 import { addItem, addPoint, fromResume, getText, moveItem, newItem, newPortfolio, readPortfolio, refill, removeItem, setImage, setText, type Portfolio } from '../src/portfolio/model';
 import { renderSite } from '../src/portfolio/render';
 import { buildSite, zipSite } from '../src/portfolio/site';
@@ -111,12 +112,13 @@ it('resolves every source stylesheet font path to a file', async () => {
   }
 });
 
-describe.each(DESIGNS)('the downloaded $name website', design => {
+describe.each(DESIGNS.filter(d => !d.upstream))('the downloaded $name website', design => {
   it('has every file it asks for, in every colour', async () => {
     let p: Portfolio = { ...fromResume(sample), design: design.id };
     p = setImage(setImage(p, 'photo', dot), p.projects[0].id, dot);
     p = { ...p, projects: [...p.projects, { ...p.projects[0], id: 'same' }] };
     const files = await buildSite(p, load), html = say(files['index.html']), css = say(files['style.css']);
+    expect(say(files['LICENSES.txt'])).toBe(say(await load('imported/LICENSES.txt')));
     const asked = [...html.matchAll(/(?:src|href)="(?!https?:|mailto:|tel:|data:|#)([^"]+)"/g), ...css.matchAll(/url\((?!data:)([^)]+)\)/g)].map(m => m[1]);
     expect(asked.length).toBeGreaterThan(6);
     expect((await load(`previews/${design.id}.webp`)).length).toBeLessThan(60_000);
@@ -134,6 +136,61 @@ describe.each(DESIGNS)('the downloaded $name website', design => {
       expect(contrast(set.onkey, set.key), `${name} button`).toBeGreaterThan(4.5);
     }
   });
+});
+
+describe.each(DESIGNS.filter(d => d.upstream))('the copied $name website', design => {
+  it('has a small local thumbnail', async () => {
+    const preview = await load(`previews/${design.id}.webp`);
+    expect(say(preview.subarray(8, 12))).toBe('WEBP');
+    expect(preview.length).toBeLessThan(60_000);
+  });
+
+  it.each([0, 2, 8])('uses the model and exports a self-contained site with %i projects', async count => {
+    const name = 'Alex '.repeat(20) + '<Example>',
+      p = { ...fromResume(sample), design: design.id, colours: design.colours[1].id, name, photo: '',
+        projects: Array.from({ length: count }, (_, i) => newItem({ title: `Project ${i + 1}`, points: [`Student-made detail ${i + 1}`] })) };
+    const template = say(await load(`imported/${design.id}/template.html`)), before = renderImported(p, template, { root: '/portfolio/', edit: true });
+    expect(before).toContain('data-edit="name"');
+    expect(before).toContain('data-add="projects"');
+    expect([...before.matchAll(/data-item="projects\./g)]).toHaveLength(count);
+    for (const project of p.projects) expect(before).toContain(`data-edit="projects.${project.id}.title"`);
+    expect(before).toContain(`href="/portfolio/imported/${design.id}/style.css"`);
+    expect(before).toContain(`--key:${design.colours[1].set.key}`);
+    expect(before).toContain('&#60;Example&#62;');
+
+    const requests: string[] = [], files = await buildSite(p, async path => { requests.push(path); return load(path); });
+    const html = say(files['index.html']), css = say(files['style.css']), zip = zipSite(p, files), inside = unzipSync(zip.bytes);
+    const folder = zip.name.replace('.zip', '');
+    expect(say(inside[`${folder}/LICENSES.txt`])).toContain(design.upstream!.revision);
+    expect(say(files['LICENSES.txt'])).toContain('THE SOFTWARE IS PROVIDED "AS IS"');
+    expect(html.includes('id="projects"')).toBe(count > 0);
+    expect(html).toContain('&#60;Example&#62;');
+    expect(html).not.toMatch(/<script|<img|data-edit|\{\{|src="https?:|href="https?:[^"]+\.css/i);
+    expect(css).not.toMatch(/@import|url\(\s*['"]?(?:https?:|\/\/)/i);
+    expect(Object.keys(inside).some(f => /\/(?:scene|three|pictures)\.js$/.test(f))).toBe(false);
+    expect(requests.filter(f => f.includes('/template.html') || f.includes('/style.css'))).toEqual([
+      `imported/${design.id}/template.html`, `imported/${design.id}/style.css`,
+    ]);
+    for (const [, file] of css.matchAll(/url\(([^)]+)\)/g)) expect(files, file).toHaveProperty([file]);
+    for (const project of p.projects) expect(html).toContain(project.points[0]);
+  });
+});
+
+it('shows each DevPortfolio tool on its own chip and keeps the tools field editable', async () => {
+  const project = newItem({ title: 'Water monitor', tools: 'Python, KiCad; C++ | <Rust>' });
+  const experience = newItem({ title: 'Lab assistant', tools: 'Excel; MATLAB' });
+  const p = { ...newPortfolio(), design: 'devportfolio', projects: [project], experience: [experience] };
+  const template = say(await load('imported/devportfolio/template.html'));
+  const preview = renderImported(p, template, { root: '/portfolio/' });
+  const html = say((await buildSite(p, load))['index.html']);
+  const chips = (markup: string) => [...markup.matchAll(/<li class="tool-chip [^"]+">([^<]+)<\/li>/g)].map(([, tool]) => tool);
+  for (const markup of [preview, html]) {
+    expect(chips(markup)).toEqual(['Python', 'KiCad', 'C++', '&#60;Rust&#62;', 'Excel', 'MATLAB']);
+  }
+  const edit = renderImported(p, template, { root: '/portfolio/', edit: true });
+  expect(edit).toContain(`data-edit="projects.${project.id}.tools"`);
+  expect(edit).toContain('Python, KiCad; C++ | &#60;Rust&#62;');
+  expect(chips(edit)).toEqual([]);
 });
 
 it('packs the website into one zip', async () => {

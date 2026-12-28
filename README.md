@@ -4,11 +4,11 @@ Resume Builder is a free app for students and people applying for their first jo
 
 Resume Strength explains what you could improve, and a separate job match checks keywords on your device. Some hiring software has trouble with two columns. The app labels those templates.
 
-## Make a 3D portfolio website
+## Make a portfolio website
 
-Open Portfolio on the home page, or press Make a 3D portfolio when your resume is done. Choose one of six worlds (a city, cubes, a circuit board, a museum, a mountain or a room at night) and the app fills it from your resume or from any one-page resume PDF. Click any words in the page to change them, add pictures, pick colours, then download the finished website as a zip. It is plain HTML, CSS and JavaScript with no build step, and it is yours to publish anywhere.
+Open Portfolio on the home page, or press Make a portfolio when your resume is done. Choose a 3D or classic design and fill it from your resume or a one-page resume PDF. Click any words in the page to change them, add pictures, pick colours, then download the finished website as a zip. Open its index.html in a browser, or publish it anywhere that hosts static files.
 
-The 3D scenes are drawn by our own code. They use no downloaded models or other people's portfolio templates.
+The six 3D designs are built into the app and work offline after your first visit. Open a classic design online once to use it offline. The classic designs are adapted from [vCard, Simplefolio and DevPortfolio](public/portfolio/imported/LICENSES.txt). Resume Builder drew the vCard contact icons.
 
 ## Edit a portfolio you already have
 

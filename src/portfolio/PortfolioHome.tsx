@@ -4,6 +4,7 @@ import { SAMPLES } from '../data/samples';
 import { keepStorage, store } from '../data/store';
 import { pdfProblem } from '../ui/Upload';
 import { Icon } from '../ui/icons';
+import { DesignPreview } from './DesignPreview';
 import { DESIGNS, designById } from './designs';
 import { fromResume, newPortfolio, type Portfolio } from './model';
 import { greeting, portfolios } from './store';
@@ -32,18 +33,19 @@ export function PortfolioHome() {
     finally { setBusy(false); if (pdf.current) pdf.current.value = ''; }
   };
   const refresh = () => { void portfolios.list().then(setList); };
-  useEffect(() => { document.title = 'Make a 3D portfolio | Resume Builder'; refresh(); }, []);
+  useEffect(() => { document.title = 'Make a portfolio | Resume Builder'; refresh(); }, []);
   return (
     <div className="folio-home">
       <header className="top wrap"><a className="brand" href="#/">Resume Builder</a><a href="#/code">Edit a portfolio you already have</a></header>
       <main className="wrap">
-        <h1>Turn your resume into a 3D website</h1>
-        <p className="sub">Your projects, skills and marks become a world people scroll through. Pick a world, change any words, then download the finished website. It is free, and nothing leaves this device.</p>
-        <section aria-labelledby="look-h"><h2 id="look-h">Choose a world</h2>
+        <h1>Turn your resume into a portfolio website</h1>
+        <p className="sub">Pick a 3D or classic design, change any words, then download the finished website. It is free, and nothing leaves this device.</p>
+        <section aria-labelledby="look-h"><h2 id="look-h">Choose a design</h2>
           <div className="worlds" role="radiogroup" aria-labelledby="look-h">{DESIGNS.map(d => (
             <label key={d.id}><input type="radio" name="design" className="sr" checked={design === d.id} onChange={() => setDesign(d.id)} />
-              <img src={`portfolio/previews/${d.id}.webp`} alt="" width="720" height="450" /><b>{d.name}</b><span>{d.about}</span></label>
+              <DesignPreview design={d} /><b>{d.name}</b><span>{d.about}</span></label>
           ))}</div>
+          <p className="hint"><a href="portfolio/imported/LICENSES.txt" target="_blank" rel="noreferrer">Licences for the open-source designs</a></p>
         </section>
         <section aria-labelledby="fill-h"><h2 id="fill-h">Fill {designById(design).name} from</h2>
           <ul className="sources">
