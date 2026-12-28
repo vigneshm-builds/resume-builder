@@ -123,6 +123,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
             <div className="actions">
               <button type="button" className="btn primary big" disabled={!layout || updating || busy} onClick={() => make(false)}><Icon name="download" />{busy ? 'Making your PDF…' : layout?.state === 'over' ? `Download PDF (${layout.pages.length} pages)` : 'Download PDF'}</button>
               {canShare && <button type="button" className="btn big" disabled={!layout || updating || busy} onClick={() => make(true)}><Icon name="share" />Share</button>}
+              <button type="button" className="btn big" onClick={() => { flush(); void import('../portfolio/PortfolioHome').then(m => m.makePortfolio(latest.current)); }}>Make a 3D portfolio</button>
             </div>
             {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}</p>}
             <p className="hint">Your resume is saved only in this browser. Clearing your browsing data deletes it, so keep the PDF.</p>

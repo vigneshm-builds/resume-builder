@@ -1,0 +1,18 @@
+/* Desk: warm and rounded, like notes left on the desk */
+@font-face { font-family: Gabarito; src: url(../fonts/gabarito.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+h1, h2, h3, .home, .site-top nav, .role { font-family: Gabarito, system-ui, sans-serif; }
+h1, h2, h3 { font-weight: 700; line-height: 1.02; letter-spacing: -.025em; }
+.site-top { color: #fff; } .home { font-size: 1.25rem; } .site-top nav { font-weight: 500; }
+h1 { font-size: clamp(3rem, 1.8rem + 4.4vw, 5.75rem); line-height: .92; }
+.intro, .card { background: var(--card); border-radius: 20px; }
+.intro { width: min(100%, 32rem); padding: 2.25rem 2.25rem 2.5rem; }
+.role { margin-top: .875rem; font-size: 1.5rem; font-weight: 500; line-height: 1.2; } .about { margin-top: .75rem; }
+.photo { border-radius: 20px; }
+.stops > h2 { font-size: clamp(3rem, 2.2rem + 3vw, 5rem); color: #fff; }
+.card { overflow: hidden; } .card h2 { font-size: 2.375rem; } .card h3 { font-size: 1.75rem; } .rows h3 { font-size: 1.25rem; }
+.org { font-weight: 650; } .when, .tools { color: color-mix(in srgb, var(--ink) 78%, var(--card)); }
+.projects .points li, .experience .points li { padding-left: 1.5rem; background: linear-gradient(var(--key) 0 0) 0 .72em / .875rem 3px no-repeat; }
+.skills .points li { padding: .25rem .8125rem; border-radius: 8px; background: color-mix(in srgb, var(--second) 24%, var(--card)); font-weight: 550; }
+.awards .rows { gap: .875rem; }
+.links a, #still { border-radius: 12px; } .links a { box-shadow: inset 0 0 0 2px var(--ink); } .links li:first-child a { box-shadow: none; }
+@media (max-width: 859px) { .hero { padding-bottom: 1rem; } .intro, .card { width: 100%; padding: 1.5rem; } .shot { width: calc(100% + 3rem); margin: -1.5rem -1.5rem 1.25rem; } }

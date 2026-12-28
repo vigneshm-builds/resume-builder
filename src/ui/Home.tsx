@@ -81,7 +81,7 @@ export function Home() {
       <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <Hero>
         <header className="top wrap"><p className="brand">Resume Builder</p>
-          <nav aria-label="Page"><button type="button" onClick={() => jumpToSection('templates')}>Templates</button><button type="button" onClick={() => jumpToSection('how')}>How it works</button><button type="button" onClick={() => jumpToSection('questions')}>Questions</button></nav></header>
+          <nav aria-label="Page"><button type="button" onClick={() => jumpToSection('templates')}>Templates</button><a href="#/portfolio">Portfolio</a><button type="button" onClick={() => jumpToSection('how')}>How it works</button><button type="button" onClick={() => jumpToSection('questions')}>Questions</button></nav></header>
         <main id="main" tabIndex={-1} className="hero wrap">
           <h1>Everything lines up around you</h1>
           <p>Answer short questions about your marks, projects and internships. The app writes the lines and balances them on a one-page resume.</p>
@@ -99,6 +99,14 @@ export function Home() {
           <li key={t.id}><button type="button" onClick={() => start(t.id)} aria-label={`Start with ${t.name}`} aria-describedby={t.columns ? `risk-${t.id}` : undefined}><Later><TemplateThumb resume={r} template={t.id} /></Later></button><h3>{t.name}</h3><p>{t.who}</p>{t.columns && <p id={`risk-${t.id}`} className="risk">Two columns: riskier for ATS</p>}</li>
         ))}</ul>
         <p className="credits">Some designs are our own versions of open-source resumes: {TEMPLATES.filter(t => t.credit).map(t => `${t.name} from ${t.credit}`).join('; ')}. Contact icons by Font Awesome (CC BY 4.0).</p>
+      </section>
+
+      <section id="portfolio" className="folio-promo">
+        <div className="wrap">
+          <div><h2 tabIndex={-1}>Your resume can be a 3D website too</h2>
+            <p className="sub">Your projects become a world people scroll through. Click any words to change them, then download the whole website and put it online for free.</p></div>
+          <div className="actions"><a className="btn primary big" href="#/portfolio">Make a portfolio</a><a className="btn big" href="#/code">Edit one I have</a></div>
+        </div>
       </section>
 
       <section id="how" className="write">

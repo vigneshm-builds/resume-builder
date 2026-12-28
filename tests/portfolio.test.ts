@@ -1,0 +1,131 @@
+import { readFile } from 'node:fs/promises';
+import { unzipSync } from 'fflate';
+import { describe, expect, it } from 'vitest';
+import { newResume, newWork, type Resume } from '../src/data/model';
+import { SAMPLES } from '../src/data/samples';
+import { DESIGNS } from '../src/portfolio/designs';
+import { addItem, addPoint, fromResume, getText, moveItem, newItem, newPortfolio, readPortfolio, refill, removeItem, setImage, setText, type Portfolio } from '../src/portfolio/model';
+import { renderSite } from '../src/portfolio/render';
+import { buildSite, zipSite } from '../src/portfolio/site';
+
+const sample = Object.values(SAMPLES)[0], load = async (path: string) => new Uint8Array(await readFile(`public/portfolio/${path}`));
+const dot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+const say = (b: Uint8Array) => new TextDecoder().decode(b);
+
+describe('filling a portfolio from a resume', () => {
+  const p = fromResume(sample);
+  it('uses the resume’s own words', () => {
+    expect(p.name).toBe(sample.basics.name);
+    expect(p.projects.map(i => i.title)).toEqual(sample.projects.map(w => w.title));
+    expect(p.projects[0].points).toEqual(sample.projects[0].bullets);
+    expect(p.skills.flatMap(i => i.points)).toEqual(sample.skills.flatMap(g => g.items));
+    expect(p.awards).toHaveLength(sample.achievements.length + sample.positions.length + sample.certifications.length);
+  });
+  it('never puts the phone number on a public page by itself', () => {
+    expect(sample.basics.phone).not.toBe('');
+    expect(p.phone).toBe('');
+    expect(renderSite(p, { root: '' })).not.toContain(sample.basics.phone);
+  });
+  it('leaves out what the resume does not say', () => {
+    const r: Resume = { ...newResume(), basics: { ...newResume().basics, name: 'Asha' }, projects: [newWork()] }, q = fromResume(r), html = renderSite(q, { root: '' });
+    expect(q.projects).toEqual([]);
+    expect(html).not.toMatch(/id="(projects|experience|skills|education|awards)"/);
+    expect(html).toContain('Asha');
+  });
+  it('can be filled again without losing pictures', () => {
+    const withPicture = setImage(p, p.projects[0].id, dot), changed = { ...sample, projects: [{ ...sample.projects[1] }, { ...sample.projects[0], bullets: ['New line'] }] };
+    const again = refill({ ...withPicture, phone: '123' }, changed);
+    expect(again.projects[1]).toMatchObject({ title: sample.projects[0].title, image: dot, points: ['New line'] });
+    expect(again.projects[0].image).toBe('');
+    expect(again.phone).toBe('123');
+    expect(again.id).toBe(p.id);
+  });
+});
+
+describe('changing a portfolio', () => {
+  const p: Portfolio = { ...newPortfolio(), projects: [newItem({ id: 'a', title: 'A', points: ['one', 'two'] }), newItem({ id: 'b', title: 'B' })] };
+  it('changes any piece of text by its place', () => {
+    for (const path of ['name', 'role', 'about', 'closing', 'titles.projects', 'projects.a.title', 'projects.a.points.1', 'projects.b.link']) expect(getText(setText(p, path, '  New \n words '), path)).toBe('New words');
+    expect(setText(p, 'projects.a.points.1', 'x').projects[0].points).toEqual(['one', 'x']);
+    expect(setText(p, 'titles.projects', '').titles.projects).toBe('Projects');
+  });
+  it('ignores places that do not exist', () => {
+    for (const path of ['id', 'version', 'projects.zzz.title', 'projects.a.id', 'projects.a.image', '__proto__.x']) expect(setText(p, path, 'bad')).toEqual(p);
+  });
+  it('adds, moves and removes entries', () => {
+    expect(addItem(p, 'projects').projects).toHaveLength(3);
+    expect(addPoint(p, 'projects', 'b').projects[1].points).toEqual(['']);
+    expect(moveItem(p, 'projects', 'b', -1).projects.map(i => i.id)).toEqual(['b', 'a']);
+    expect(moveItem(p, 'projects', 'a', -1).projects.map(i => i.id)).toEqual(['a', 'b']);
+    expect(removeItem(p, 'projects', 'a').projects.map(i => i.id)).toEqual(['b']);
+  });
+  it('opens again after being saved, and survives damaged data', () => {
+    const full = setImage(fromResume(sample), 'photo', dot);
+    expect(readPortfolio(JSON.parse(JSON.stringify(full)))).toEqual(full);
+    for (const bad of [null, 1, {}, { version: 2, id: 'x' }]) expect(readPortfolio(bad)).toBeNull();
+    const odd = readPortfolio({ version: 1, id: 'x', design: 'gone', order: ['skills', 'nope', 'skills'], photo: 'javascript:alert(1)', projects: [null, { title: 4, points: 'no' }] })!;
+    expect(odd.design).toBe(DESIGNS[0].id);
+    expect(odd.order).toEqual(['skills', 'projects', 'experience', 'education', 'awards']);
+    expect(odd.photo).toBe('');
+    expect(odd.projects[0]).toMatchObject({ title: '', points: [] });
+  });
+});
+
+describe('the page', () => {
+  it('never lets typed words become code', () => {
+    const bad = '</script><img src=x onerror=alert(1)>"\'&';
+    let p = fromResume(sample);
+    for (const path of ['name', 'role', 'about', 'closing', 'titles.projects', `projects.${p.projects[0].id}.title`, `projects.${p.projects[0].id}.points.0`]) p = setText(p, path, bad);
+    p = { ...p, email: 'a@b.c"><script>', linkedin: 'javascript:alert(1)', github: '"><script>alert(1)</script>' };
+    for (const edit of [true, false]) {
+      const html = renderSite(p, { root: './', edit });
+      expect(html).not.toContain('<img src=x');
+      expect(html).not.toMatch(/href="javascript:/i);
+      expect(html.match(/<script/g)).toHaveLength(4);
+    }
+  });
+  it('marks text for editing only while editing', () => {
+    const p = fromResume(sample);
+    expect(renderSite(p, { root: './', edit: true })).toContain('data-edit="name"');
+    expect(renderSite(p, { root: '' })).not.toMatch(/data-edit|data-hint|data-item|data-add|edit-/);
+  });
+  it('hides a part and follows the chosen order', () => {
+    const p: Portfolio = { ...fromResume(sample), hidden: ['education'], order: ['skills', 'projects', 'experience', 'education', 'awards'] }, html = renderSite(p, { root: '' });
+    expect(html).not.toContain('id="education"');
+    expect(html.indexOf('id="skills"')).toBeLessThan(html.indexOf('id="projects"'));
+  });
+});
+
+describe.each(DESIGNS)('the downloaded $name website', design => {
+  it('has every file it asks for, in every colour', async () => {
+    let p: Portfolio = { ...fromResume(sample), design: design.id };
+    p = setImage(setImage(p, 'photo', dot), p.projects[0].id, dot);
+    p = { ...p, projects: [...p.projects, { ...p.projects[0], id: 'same' }] };
+    const files = await buildSite(p, load), html = say(files['index.html']), css = say(files['style.css']);
+    const asked = [...html.matchAll(/(?:src|href)="(?!https?:|mailto:|tel:|data:|#)([^"]+)"/g), ...css.matchAll(/url\((?!data:)([^)]+)\)/g)].map(m => m[1]);
+    expect(asked.length).toBeGreaterThan(6);
+    expect((await load(`previews/${design.id}.webp`)).length).toBeLessThan(60_000);
+    for (const f of asked) expect(files, f).toHaveProperty([f]);
+    expect(Object.keys(files).filter(f => f.startsWith('images/'))).toHaveLength(3);
+    expect(`${html}${css}`).not.toMatch(/localhost|\.\.\//);
+    expect(new Set(design.colours.map(c => Object.keys(c.set).sort().join())).size).toBe(1);
+    for (const v of new Set([...css.matchAll(/var\(--(\w+)[,)]/g)].map(m => m[1]))) if (v !== 'edge') expect(css.includes(`--${v}:`) || v in design.colours[0].set, `--${v}`).toBe(true);
+  });
+  it('has readable words on its cards and buttons', () => {
+    const light = (hex: string) => { const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    for (const { name, set } of design.colours) {
+      expect(contrast(set.ink, set.card), `${name} words`).toBeGreaterThan(7);
+      expect(contrast(set.onkey, set.key), `${name} button`).toBeGreaterThan(4.5);
+    }
+  });
+});
+
+it('packs the website into one zip', async () => {
+  const p = fromResume(sample), zip = zipSite(p, await buildSite(p, load)), inside = unzipSync(zip.bytes);
+  expect(zip.name).toMatch(/^[a-z-]+-portfolio\.zip$/);
+  const folder = zip.name.replace('.zip', '');
+  expect(Object.keys(inside)).toEqual(expect.arrayContaining([`${folder}/index.html`, `${folder}/README.txt`, `${folder}/scene.js`, `${folder}/three.js`]));
+  expect(say(inside[`${folder}/three.js`])).toContain('MIT License');
+  expect(zipSite(newPortfolio(), {}).name).toBe('my-portfolio.zip');
+});

@@ -4,5 +4,5 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"], "types": ["vite/client", "node"],
     "strict": true, "noEmit": true, "skipLibCheck": true, "allowImportingTsExtensions": true
   },
-  "include": ["src", "tests", "vite.config.ts"]
+  "include": ["src", "tests", "tools", "vite.config.ts"]
 }

@@ -56,8 +56,8 @@ a { color: var(--ink); text-underline-offset: .2em; }
 .top { display: flex; justify-content: space-between; gap: 1rem; align-items: center; min-height: 4.5rem; }
 .brand { font-weight: 650; font-size: 1.1875rem; letter-spacing: -.02em; white-space: nowrap; }
 .top nav { display: flex; gap: .25rem; margin-right: -.5rem; }
-.top nav button { white-space: nowrap; min-height: 2.75rem; padding: 0 .625rem; border: 0; background: none; font-weight: 550; text-decoration: underline transparent 2px; text-underline-offset: .4em; transition: text-decoration-color .16s; }
-.top nav button:hover { text-decoration-color: var(--orange); }
+.top nav :is(button, a) { display: inline-flex; align-items: center; color: inherit; white-space: nowrap; min-height: 2.75rem; padding: 0 .625rem; border: 0; background: none; font-weight: 550; text-decoration: underline transparent 2px; text-underline-offset: .4em; transition: text-decoration-color .16s; }
+.top nav :is(button, a):hover { text-decoration-color: var(--orange); }
 .hero { padding-top: 1.5rem; }
 .hero h1 { max-width: 9.5em; font-size: clamp(2.625rem, 1.55rem + 4.2vw, 5.25rem); line-height: 1; letter-spacing: -.04em; }
 .hero h1 + p { text-wrap: pretty; margin: 1.25rem 0 1.5rem; max-width: 27rem; font-size: 1.125rem; }
@@ -90,6 +90,8 @@ a { color: var(--ink); text-underline-offset: .2em; }
 .templates li button:hover .page { transform: translateY(-10px); }
 .templates h3 { margin-top: .75rem; font-size: 1.125rem; }
 .templates li p { color: var(--soft); }
+.folio-promo { background: var(--glow); }
+.folio-promo .wrap { display: grid; gap: 1.75rem; justify-items: start; padding-block: 4.5rem; }
 .write { background: var(--ground); }
 .write-in { display: grid; gap: 2.25rem; padding-block: 4.5rem; }
 .try { display: grid; gap: 1.75rem; min-width: 0; }

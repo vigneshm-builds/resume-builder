@@ -30,3 +30,5 @@ Thumbs.db
 .playwright-cli/
 playwright-report/
 test-results/
+# Made from the three package when the app starts or builds
+public/portfolio/three.js
