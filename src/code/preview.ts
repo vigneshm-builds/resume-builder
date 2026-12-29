@@ -7,7 +7,39 @@ export const REPORTER = `(() => {
   const show = () => { if (on) document.documentElement.append(style); else style.remove(); };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', show); else show();
   addEventListener('message', e => { if (e.source === parent && e.data && e.data.portfolio === 'mode') { on = !!e.data.edit; show(); } });
-  parent.postMessage({ portfolio: 'ready' }, '*');
+  const me = document.currentScript && document.currentScript.dataset.page;
+  const flat = s => s.replace(/\\s+/g, ' ').trim(), say = data => parent.postMessage(data, '*');
+  const texts = root => { const w = document.createTreeWalker(root, 4), out = []; while (w.nextNode()) { const n = w.currentNode, e = n.parentElement; if (flat(n.data) && e && !e.closest('script,style,noscript,template') && (!e.checkVisibility || e.checkVisibility())) out.push(n); } return out; };
+  const outline = () => {
+    if (!document.body) return;
+    const parts = new Map(), links = new Set(); let head = null;
+    for (const n of texts(document.body)) {
+      const e = n.parentElement, own = e.closest('nav,footer'); let of = own;
+      for (let b = e; !of && b && b !== document.body; b = b.parentElement) if (b.matches('section,article,header,aside,[id]')) { const all = b.querySelectorAll('h1,h2'); if (all.length === 1) of = all[0]; else if (all.length) break; }
+      if (!of) { head = e.closest('h1,h2') || head; of = head || document.body; } else if (!own) head = of;
+      if (!parts.has(of)) parts.set(of, { title: own ? (own.tagName === 'NAV' ? 'Menu' : 'Footer') : of === document.body ? 'Top of the page' : texts(of).map(t => flat(t.data)).join(' ') || 'More words', words: [] });
+      const words = parts.get(of).words, a = e.closest('a[href]');
+      // A hidden skip link or the letters of a logo are not what anybody came to change
+      if (/^skip /i.test(flat(n.data)) || /^\\p{L}$/u.test(flat(n.data))) continue;
+      words.push(flat(n.data));
+      if (a && !links.has(a)) { links.add(a); const to = a.getAttribute('href'); if (/^(?:https?:|mailto:|tel:)/.test(to)) words.push(to, to.replace(/^(?:mailto|tel):/, '')); }
+    }
+    say({ portfolio: 'outline', of: me, parts: [...parts.values()].slice(0, 200) });
+  };
+  const held = new Map(), same = d => { const all = texts(document.body).filter(n => flat(n.data) === flat(d.from)); return d.nth === undefined ? all : all.slice(d.nth, d.nth + 1); };
+  addEventListener('message', e => {
+    const d = e.data; if (e.source !== parent || !d) return;
+    if (d.portfolio === 'to') scrollTo({ top: d.y, behavior: 'instant' });
+    if (d.portfolio === 'swap') { if (!held.has(d.id)) held.set(d.id, same(d)); for (const n of held.get(d.id)) n.data = /^\\s*/.exec(n.data)[0] + d.to + /\\s*$/.exec(n.data)[0]; }
+    if (d.portfolio === 'find') {
+      const n = (held.get(d.id) || same(d))[0], b = n && n.parentElement; if (!b) return;
+      const r = b.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 40) b.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      b.animate([{ outline: '3px solid #ff4a1c', outlineOffset: '5px' }, { outline: '3px solid #ff4a1c', outlineOffset: '5px', offset: .7 }, { outline: '3px solid transparent', outlineOffset: '5px' }], 1800);
+    }
+  });
+  addEventListener('scroll', () => say({ portfolio: 'at', y: scrollY }), { passive: true });
+  addEventListener('load', () => { setTimeout(outline, 60); setTimeout(outline, 1800); });
+  say({ portfolio: 'ready' });
   const own = n => [...n.childNodes].some(c => c.nodeType === 3 && c.data.trim()) || !!n.getAttribute('alt') || /^(?:BUTTON|INPUT)$/.test(n.tagName);
   for (const kind of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) addEventListener(kind, e => { if (on) e.stopImmediatePropagation(); }, true);
   addEventListener('click', e => {
@@ -52,7 +84,7 @@ export async function buildPreview(source: Source, files: CodeFile[], page: stri
   await Promise.all([...doc.querySelectorAll<HTMLElement>('[style*="url("], style')].map(async e => { if (e.tagName === 'STYLE') e.textContent = await css(e.textContent ?? '', page); else e.setAttribute('style', await css(e.getAttribute('style')!, page)); }));
   // Once a script is inside the page it no longer waits by itself
   for (const d of doc.querySelectorAll('script[defer]:not([src]):not([type=module])')) doc.body.append(d);
-  const s = doc.createElement('script'); s.textContent = REPORTER; doc.head.prepend(s);
+  const s = doc.createElement('script'); s.textContent = REPORTER; s.dataset.page = page; doc.head.prepend(s);
   return `<!doctype html>\n${doc.documentElement.outerHTML}`;
 }
 export const pageAt = (from: string, href: string, pages: string[]) => { const p = resolve(from, href); return p === null ? undefined : pages.find(x => x === p || x === `${p}/index.html` || (!p && x === 'index.html')); };

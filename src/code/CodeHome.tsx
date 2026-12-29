@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CodeEditor } from './CodeEditor';
 import { canOpenFolder, openCopy, openStudio, openFolder, openZip, type Source } from './project';
 import { CannotChange, replace, scan } from './scan';
+import { Foot, Top } from '../ui/Top';
 import '../portfolio/portfolio.css';
 import './code.css';
 
@@ -35,7 +36,7 @@ export function CodeHome() {
   if (key && !error) return <p role="status" className="wait">Reading your code…</p>;
   return (
     <div className="folio-home code-home">
-      <header className="top wrap"><a className="brand" href="#/">Resume Builder</a><a href="#/portfolio">Make a new portfolio</a></header>
+      <Top here="code" />
       <main className="wrap">
         <div className="code-open">
           <h1>Change the words in your portfolio’s code</h1>
@@ -49,6 +50,7 @@ export function CodeHome() {
         </div>
         <Demo />
       </main>
+      <Foot />
       <input ref={folder} type="file" hidden {...{ webkitdirectory: '' }} onChange={e => { const l = e.target.files; if (l?.length) void open(() => openCopy(l)).finally(() => { if (folder.current) folder.current.value = ''; }); }} />
       <input ref={zip} type="file" accept=".zip,application/zip" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void open(async () => openZip(f.name, new Uint8Array(await f.arrayBuffer()))).finally(() => { if (zip.current) zip.current.value = ''; }); }} />
     </div>

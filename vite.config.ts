@@ -17,11 +17,11 @@ export default defineConfig({
       workbox: {
         clientsClaim: true,
         globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest}', 'portfolio/fonts/LICENSES.txt'],
-        globIgnores: ['portfolio/imported/**', 'assets/imported-*.js'],
+        globIgnores: ['portfolio/imported/**'],
         navigateFallbackDenylist: [/\/portfolio\/(?:licences\.html|fonts\/LICENSES\.txt)$/],
         maximumFileSizeToCacheInBytes: 4_000_000,
         runtimeCaching: [{
-          urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/portfolio\/imported\/|\/assets\/imported-[\w-]+\.js$/.test(url.pathname),
+          urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/portfolio\/imported\//.test(url.pathname),
           handler: 'NetworkFirst',
           // These files are static. Font loading and ZIP export can send different Origin headers.
           options: { cacheName: 'portfolio-imports', matchOptions: { ignoreVary: true } },

@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ACTIONS, draftBullets, emptyAnswers, RESULTS } from '../data/bullets';
-import { clean, newResume, uid, type Resume } from '../data/model';
-import { SAMPLES } from '../data/samples';
+import { clean, uid, type Resume } from '../data/model';
 import { store } from '../data/store';
 import { TEMPLATES, templateById } from '../engine/templates';
 import { Field } from './fields';
@@ -9,18 +8,15 @@ import { Hero } from './Hero';
 import { SavedFiles, Upload } from './Upload';
 import { Icon } from './icons';
 import { Later, TemplateThumb } from './PagePreview';
+import { DesignPreview } from '../portfolio/DesignPreview';
+import { DESIGNS, designById } from '../portfolio/designs';
+import { sampleOf } from './samplePage';
+import { SavedPortfolios } from './SavedPortfolios';
+import { start } from './start';
+import { Foot, Top } from './Top';
 
-function start(template?: string) {
-  const r = { ...newResume(), ...(template ? { template, templateChosen: true } : {}) };
-  store.save(r);
-  location.hash = `#/edit/${r.id}/1`;
-}
-
-function jumpToSection(id: string) {
-  const section = document.getElementById(id);
-  section?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
-  section?.scrollIntoView();
-}
+/** A few very different ones. The rest are a click away. */
+const SHELF = ['jake', 'modern', 'awesome', 'ivy', 'deedy', 'banner', 'timeline', 'lime'], SCREENS = ['skyline', 'bento', 'orange'];
 
 function Try() {
   const [a, setA] = useState({ ...emptyAnswers(), action: 'Designed', what: 'go-kart chassis', tools: 'SolidWorks, ANSYS', result: 'reduced', detail: 'the weight by 12%' });
@@ -47,7 +43,7 @@ function Saved({ list, refresh }: { list: Resume[]; refresh: () => void }) {
   const [asking, setAsking] = useState('');
   const copy = (r: Resume) => { store.save({ ...r, id: uid(), updatedAt: Date.now() }); refresh(); };
   return (
-    <section className="saved wrap" aria-labelledby="saved-h">
+    <section className="saved" aria-labelledby="saved-h">
       <h2 id="saved-h">Your resumes</h2>
       <ul>
         {list.map(r => (
@@ -67,7 +63,6 @@ function Saved({ list, refresh }: { list: Resume[]; refresh: () => void }) {
 interface InstallEvent extends Event { prompt(): Promise<void> }
 export function Home() {
   const [list, setList] = useState(store.list), [install, setInstall] = useState<InstallEvent | null>(null);
-  const samples = useMemo(() => TEMPLATES.map(t => ({ t, r: { ...SAMPLES[t.id], id: `s-${t.id}` } })), []);
   // The editor saves its last words as it closes, just after this page first draws
   useEffect(() => setList(store.list()), []);
   useEffect(() => {
@@ -80,8 +75,7 @@ export function Home() {
     <div className="home">
       <a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Skip to content</a>
       <Hero>
-        <header className="top wrap"><p className="brand">Resume Builder</p>
-          <nav aria-label="Page"><button type="button" onClick={() => jumpToSection('templates')}>Templates</button><a href="#/portfolio">Portfolio</a><button className="how-link" type="button" onClick={() => jumpToSection('how')}>How it works</button><button type="button" onClick={() => jumpToSection('questions')}>Questions</button></nav></header>
+        <Top />
         <main id="main" tabIndex={-1} className="hero wrap">
           <h1>Everything lines up around you</h1>
           <p>Answer short questions about your marks, projects and internships. The app writes the lines and balances them on a one-page resume.</p>
@@ -89,35 +83,39 @@ export function Home() {
           <p className="fact">Free, with no account. Your details stay on this device.</p>
         </main>
       </Hero>
-      {list.length > 0 && <Saved list={list} refresh={() => setList(store.list())} />}
-      <SavedFiles />
+      <nav className="jobs" aria-label="What you can make"><ul className="wrap">
+        <li><a href="#/templates"><b>Make a resume</b><span>Answer questions, get one full page</span></a></li>
+        <li><a href="#/portfolio"><b>Make a portfolio website</b><span>Your resume, turned into a website</span></a></li>
+        <li><a href="#/code"><b>Edit a website you have</b><span>Change its words without reading code</span></a></li>
+      </ul></nav>
+      <div className="mine wrap">
+        {list.length > 0 && <Saved list={list} refresh={() => setList(store.list())} />}
+        <SavedFiles />
+        <SavedPortfolios />
+      </div>
 
-      <section id="templates" className="templates wrap">
-        <h2 tabIndex={-1}>{TEMPLATES.length} templates made for freshers</h2>
-        <p className="sub">No photo and no skill bars. One column is the safest choice for hiring software, and the two-column designs say so. Pick one now or switch later without typing anything again.</p>
-        <ul>{samples.map(({ t, r }) => (
-          <li key={t.id}><button type="button" onClick={() => start(t.id)} aria-label={`Start with ${t.name}`} aria-describedby={t.columns ? `risk-${t.id}` : undefined}><Later><TemplateThumb resume={r} template={t.id} /></Later></button><h3>{t.name}</h3><p>{t.who}</p>{t.columns && <p id={`risk-${t.id}`} className="risk">Two columns: riskier for ATS</p>}</li>
-        ))}</ul>
-        <p className="credits">Some designs are our own versions of open-source resumes: {TEMPLATES.filter(t => t.credit).map(t => `${t.name} from ${t.credit}`).join('; ')}. Contact icons by Font Awesome (CC BY 4.0).</p>
+      <section className="shelf-section" aria-labelledby="templates-h">
+        <div className="wrap shelf-head"><h2 id="templates-h">{TEMPLATES.length} templates made for freshers</h2>
+          <div><p className="sub">No photo and no skill bars. Pick one now, or switch later without typing anything again.</p><a className="btn primary" href="#/templates">See all {TEMPLATES.length} templates</a></div></div>
+        <ul className="shelf">{SHELF.map(id => { const t = templateById(id); return <li key={id}><a href={`#/templates/${id}`} aria-label={`Look at ${t.name}`}><Later><TemplateThumb resume={sampleOf(id)} template={id} /></Later></a><p>{t.name}</p></li>; })}</ul>
       </section>
 
-      <section id="portfolio" className="folio-promo">
-        <div className="wrap">
-          <div><h2 tabIndex={-1}>Your resume can be a 3D website too</h2>
-            <p className="sub">Your projects become a world people scroll through. Click any words to change them, then download the whole website and put it online for free.</p></div>
-          <div className="actions"><a className="btn primary big" href="#/portfolio">Make a portfolio</a><a className="btn big" href="#/code">Edit one I have</a></div>
-        </div>
+      <section className="sites" aria-labelledby="sites-h">
+        <div className="wrap"><div className="sites-words"><h2 id="sites-h">Your resume can be a website too</h2>
+          <p className="sub">Choose from {DESIGNS.length} designs, 3D or classic. Click any words to change them, then download the whole website and put it online for free.</p>
+          <div className="actions"><a className="btn primary big" href="#/portfolio">See the designs</a><a className="btn big" href="#/code">Edit a website I have</a></div></div>
+          <ul className="screens">{SCREENS.map(id => { const d = designById(id); return <li key={id}><a href={`#/portfolio/look/${id}`} aria-label={`Look at ${d.name}`}><DesignPreview design={d} /></a></li>; })}</ul></div>
       </section>
 
       <section id="how" className="write">
         <div className="wrap write-in">
-          <div><h2 tabIndex={-1}>You answer, it writes the bullet</h2><p className="sub">Change any answer and watch the line. Nothing is made up: leave the result empty and it is left out.</p></div>
+          <div><h2>You answer, it writes the bullet</h2><p className="sub">Change any answer and watch the line. Nothing is made up: leave the result empty and it is left out.</p></div>
           <Try />
         </div>
       </section>
 
       <section id="questions" className="faq wrap">
-        <h2 tabIndex={-1}>Common questions</h2>
+        <h2>Common questions</h2>
         <div>
           <details open><summary>Will it pass the ATS?</summary><p>An ATS is the software companies use to read and sort resumes. These PDFs use real text in a simple reading order, which that software can read. No builder can promise you a shortlist, because every company uses its own rules.</p></details>
           <details><summary>Can I edit a resume I already have?</summary><p>Yes. Upload a one-page, one-column PDF from Overleaf, Word or Google Docs. You change the words and the design stays the same. Scans, photos and two-column pages do not work.</p></details>
@@ -133,9 +131,7 @@ export function Home() {
         <div className="wrap"><h2>Start with your name and course</h2><p>Add your marks, projects and skills after that. Everything you type is saved on this device as you go.</p>
           <button type="button" className="btn light big" onClick={() => start()}>Make my resume</button></div>
       </section>
-      <footer><div className="wrap"><p className="brand">Resume Builder</p>
-        <p>Fonts: Computer Modern, Source Sans, Source Serif, Carlito, Tinos, Arimo, Libre Franklin and Onest, under the <a href="./fonts/LICENSES.txt">Open Font License</a>. Sample students are made up.</p>
-        {install && <button type="button" className="btn" onClick={() => { install.prompt(); setInstall(null); }}>Install the app</button>}</div></footer>
+      <Foot>{install && <button type="button" className="btn" onClick={() => { void install.prompt(); setInstall(null); }}>Install the app</button>}</Foot>
     </div>
   );
 }

@@ -72,3 +72,9 @@ Refused with a reason: more than one page, two columns, scans, locked files, ver
 - **Files changed elsewhere are safe.** Saving compares the file on disk with the one that was opened and stops if they differ.
 - **Not read:** Vue, Svelte, Astro and PHP files. The app lists them by name.
 - **The helper is local and closed.** `tools/studio.ts` listens on 127.0.0.1 only. The project's website and the editor are on different ports, so the project's code cannot reach the editor. Changes need a random key that is only in the address opened for the user. It never installs packages.
+- **The list follows the page.** The script inside the preview sends the visible words in page order, and `src/code/arrange.ts` matches them to exact places in the code. Words it cannot match stay in "Words not on this page", so nothing is lost. Notes (`.md`) never stand in for page words.
+- **New words show at once.** The preview swaps the words in place while typing. A finished build still needs a rebuild before the new words are published.
+
+## New versions of the app
+- **A deploy removes the old files.** A tab opened before it can ask for a screen that is gone, which used to leave an empty page. `src/data/fresh.ts` now checks that a newer version is online, saves the work, and reloads the same screen once. It never reloads while something is held or unsaved, and `src/ui/Screen.tsx` shows a way out if it cannot help.
+- **Quiet updates.** On the home page and in the rooms a waiting update goes in by itself. In editors people still choose when.

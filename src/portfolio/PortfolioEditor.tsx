@@ -1,36 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { showUrl } from '../data/model';
 import { store } from '../data/store';
 import { Field, useLeave, useUpdateHold } from '../ui/fields';
 import { Icon } from '../ui/icons';
 import { CurrentDesignChooser } from './DesignChooser';
-import { designById, licencePage, localFontPaths, swatch, type Design } from './designs';
+import { designById, swatch } from './designs';
 import { keepInside, makeEditable, type Action } from './edit';
 import { addItem, addPoint, moveItem, refill, removeItem, setImage, setText, shift, type Portfolio } from './model';
 import { smallPicture } from './picture';
-import { renderSite } from './render';
+import { load, useSite } from './page';
 import { greeting, portfolios } from './store';
 import './portfolio.css';
-
-const root = () => new URL('portfolio/', document.baseURI).href;
-const load = async (path: string) => {
-  const r = await fetch(root() + path);
-  if (!r.ok) throw new Error(`${path}: ${r.status}`);
-  return new Uint8Array(await r.arrayBuffer());
-};
-const imported = new Map<string, Promise<{ template: string; render: typeof import('./imported').renderImported }>>();
-function loadImported(design: Design) {
-  const { id } = design;
-  let ready = imported.get(id);
-  if (!ready) {
-    const local = (file: string) => load(`imported/${id}/${file}`);
-    ready = Promise.all([local('template.html'), import('./imported'), local('LICENSE.txt'), ...localFontPaths(design).map(local)])
-      .then(([html, { renderImported }]) => ({ template: new TextDecoder().decode(html), render: renderImported }));
-    imported.set(id, ready);
-    void ready.catch(() => imported.delete(id));
-  }
-  return ready;
-}
 
 export function PortfolioPage({ id }: { id: string }) {
   const [p, setP] = useState<Portfolio | null | undefined>();
@@ -48,18 +28,8 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const [undo, setUndo] = useState<{ text: string; before: Portfolio } | null>(null), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(() => (greeting.text ? { text: greeting.text } : null)), [busy, setBusy] = useState(false);
   const frame = useRef<HTMLIFrameElement>(null), place = useRef(0), focus = useRef(''), file = useRef<HTMLInputElement>(null), pictureFor = useRef('');
   const design = designById(p.design);
-  const [asset, setAsset] = useState<{ id: string; loaded?: Awaited<ReturnType<typeof loadImported>>; failed?: boolean }>();
-  const [attempt, setAttempt] = useState(0), chosen = designById(shown.design);
-  useEffect(() => {
-    if (!chosen.upstream) return;
-    let current = true;
-    void loadImported(chosen).then(loaded => {
-      if (current) setAsset({ id: chosen.id, loaded });
-    }, () => {
-      if (current) setAsset({ id: chosen.id, failed: true });
-    });
-    return () => { current = false; };
-  }, [chosen, attempt]);
+  const { html, failed, retry } = useSite(shown, editing);
+  const [tab, setTab] = useState<'design' | 'details' | 'parts'>('design');
 
   const save = useCallback(async () => {
     const now = latest.current, ok = await portfolios.save(now);
@@ -87,12 +57,6 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
     if (what === 'remove') { change(removeItem(now, s, id), { undo: `Removed ${now[s].find(i => i.id === id)?.title || 'the entry'}` }); return; }
     change(moveItem(now, s, id, what === 'up' ? -1 : 1), { focus: `${s}.${id}.title` });
   };
-  const html = useMemo(() => {
-    const options = { root: root(), edit: editing };
-    if (!chosen.upstream) return renderSite(shown, options);
-    if (asset?.id === chosen.id && asset.loaded) return asset.loaded.render(shown, asset.loaded.template, options);
-    return '';
-  }, [shown, editing, chosen, asset]);
   const ready = () => {
     const w = frame.current?.contentWindow, doc = w?.document;
     if (!w || !doc?.getElementById('main')) return;
@@ -137,7 +101,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
       <main className="stage-frame">
         <h1 className="sr">Your portfolio</h1>
         {html ? <iframe ref={frame} title={editing ? 'Your portfolio. Click any text to change it.' : 'Preview of your portfolio'} srcDoc={html} onLoad={ready} />
-          : asset?.id === chosen.id && asset.failed ? <div className="note" role="alert"><p>This design did not load.</p><button type="button" className="btn" onClick={() => { setAsset(undefined); setAttempt(attempt + 1); }}>Try again</button></div>
+          : failed ? <div className="note" role="alert"><p>This design did not load.</p><button type="button" className="btn" onClick={retry}>Try again</button></div>
           : <p className="wait" role="status">Opening this design…</p>}
         {(message || undo) && <div className="note" role="status">
           <p className={message?.bad ? 'error' : undefined}>{message?.text ?? undo!.text}</p>
@@ -146,10 +110,10 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
         </div>}
       </main>
       <aside className="panel" aria-label="Change your portfolio">
-        <p className="hint">Click any words in the page to change them. Everything else is here.</p>
-        <section><h2>Design</h2>
+        <div className="modes" role="group" aria-label="What to change">{([['design', 'Design'], ['details', 'Photo and links'], ['parts', 'Parts']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}</div>
+        <p className="hint">Click any words in the page to change them.</p>
+        {tab === 'design' && <><section><h2>Design</h2>
           <CurrentDesignChooser design={design} onSelect={next => change({ ...latest.current, design: next.id, colours: next.colours[0].id })} />
-          {design.upstream && <p className="hint">{design.upstream.author} · <a href={`${licencePage}#${design.id}`} target="_blank" rel="noreferrer">Read the licence</a></p>}
         </section>
         <section><h2>Colours</h2>
           <div className="swatches" role="radiogroup" aria-label="Colours">{design.colours.map(c => (
@@ -157,7 +121,8 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
               <span className="swatch" aria-hidden="true">{swatch(c).map((v, i) => <i key={i} style={{ background: v }} />)}</span>{c.name}</label>
           ))}</div>
         </section>
-        <section><h2>Your photo</h2>
+        </>}
+        {tab === 'details' && <><section><h2>Your photo</h2>
           <div className="photo-row">{p.photo && <img src={p.photo} alt="Your photo" />}
             <button type="button" className="btn" onClick={() => { pictureFor.current = 'photo'; file.current?.click(); }}>{p.photo ? 'Change photo' : 'Add a photo'}</button>
             {p.photo && <button type="button" className="btn" onClick={() => change(setImage(latest.current, 'photo', ''), { undo: 'Removed your photo' })}>Remove</button>}</div>
@@ -167,15 +132,16 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
           {link('linkedin', 'LinkedIn', 'linkedin.com/in/your-name')}{link('github', 'GitHub', 'github.com/your-name')}{link('site', 'Another website', 'example.com')}
           <Field label="Phone" type="tel" value={p.phone} hint="Anyone on the internet can see this. Leave it empty unless you want calls." onChange={v => change({ ...latest.current, phone: v }, { draw: false })} />
         </section>
-        <section><h2>Parts of the page</h2>
+        </>}
+        {tab === 'parts' && <section><h2>Parts of the page</h2>
           <ul className="parts">{p.order.map((s, i) => (
             <li key={s}><label className="tick"><input type="checkbox" checked={!p.hidden.includes(s)} onChange={e => change({ ...latest.current, hidden: e.target.checked ? p.hidden.filter(h => h !== s) : [...p.hidden, s] })} />{p.titles[s]}{!p[s].length && <small>empty</small>}</label>
               <button type="button" className="tool" disabled={i === 0} aria-label={`Move ${p.titles[s]} up`} onClick={() => change({ ...latest.current, order: shift(p.order, i, -1) })}><Icon name="up" /></button>
               <button type="button" className="tool" disabled={i === p.order.length - 1} aria-label={`Move ${p.titles[s]} down`} onClick={() => change({ ...latest.current, order: shift(p.order, i, 1) })}><Icon name="down" /></button></li>
           ))}</ul>
-          <p className="hint">Empty parts never appear in your finished website.</p>
-        </section>
-        {resume && <section><h2>Resume changed?</h2>
+          <p className="hint">Untick a part to hide it. Empty parts never appear in your finished website.</p>
+        </section>}
+        {tab === 'details' && resume && <section><h2>Resume changed?</h2>
           <p className="hint">This replaces the words here with the ones in your resume. Your design and pictures stay.</p>
           <button type="button" className="btn" onClick={() => change(refill(latest.current, resume), { undo: 'Filled again from your resume' })}>Fill again from my resume</button></section>}
       </aside>

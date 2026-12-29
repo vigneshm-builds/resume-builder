@@ -57,7 +57,7 @@ export function SavedFiles() {
   useEffect(() => { refresh(); const t = setTimeout(refresh, 400); return () => clearTimeout(t); }, []);
   if (!list.length) return null;
   return (
-    <section className="saved wrap" aria-labelledby="files-h">
+    <section className="saved" aria-labelledby="files-h">
       <h2 id="files-h">Your uploaded PDFs</h2>
       <ul>{list.map(f => (
         <li key={f.id}>

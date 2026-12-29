@@ -33,3 +33,10 @@ Onest (Open Font License), one family. Headings 600 with tight tracking (-0.02 t
 
 ## Do not
 Green and gold (rejected by the owner), toy-like props, dark question screens, orange as decoration, rings anywhere but the opening and the close.
+
+## Rooms
+- Templates and portfolio designs are rooms: a rack of small pictures you scroll, and the chosen one standing large beside it. On a small screen the chosen one opens over the rack and Back closes it. Choosing never starts anything by itself; the one dark button does.
+- The home page shows a few of each and links to the rooms. It never lists everything.
+- The rings are the only 3D scene in the app itself. Elsewhere depth is light CSS: pages on the home shelf stand at an angle and turn to face you, and a page is set down when it changes.
+- Side panels hold one kind of choice at a time, in two or three tabs or in parts that open one by one.
+- Licences and credits have one page, linked from the footer and the end of each rack. Downloads still carry their licence files.

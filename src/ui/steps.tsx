@@ -7,6 +7,7 @@ import { BOARDS, type KindId } from '../data/prompts';
 import { buildSections, SECTION_NAMES, sectionOrder } from '../engine/sections';
 import { TEMPLATES, templateById } from '../engine/templates';
 import { BulletWriter, LineList } from './BulletWriter';
+import { GROUPS, groupOf, type Group } from './templateGroups';
 import { Choices, DateField, Field, useLeave, useUpdateHold } from './fields';
 import { Icon } from './icons';
 import { TemplateThumb } from './PagePreview';
@@ -145,6 +146,25 @@ function Extra({ r, set, field }: StepProps & { field: ExtraField }) {
   </>;
 }
 
+/** The chosen one, the suggested one and a few others. The rest are a click away, so the download is never far. */
+function Looks({ r, set, best }: Pick<StepProps, 'r' | 'set'> & { best: string }) {
+  const [all, setAll] = useState(false), [group, setGroup] = useState<Group | 'all'>('all'), [first] = useState(r.template);
+  const few = [...new Set([r.template, first, best, 'jake', 'classic', 'modern', 'ivy', 'timeline', 'awesome'])].slice(0, 6);
+  const list = all ? TEMPLATES.filter(t => group === 'all' || groupOf(t.id) === group) : TEMPLATES.filter(t => few.includes(t.id)).sort((a, b) => Number(b.id === first) - Number(a.id === first));
+  return <>
+    {all && <div className="chips" role="group" aria-label="Show templates for">{([['all', 'All'], ...Object.entries(GROUPS)] as [Group | 'all', string][]).map(([id, name]) => <button key={id} type="button" aria-pressed={group === id} onClick={() => setGroup(id)}>{name}</button>)}</div>}
+    <div className="thumbs">
+      {list.map(t => (
+        <button type="button" key={t.id} className="thumb" aria-pressed={r.template === t.id} onClick={() => set({ template: t.id, templateChosen: true, order: null })}>
+          <TemplateThumb resume={r} template={t.id} />
+          <span>{r.template === t.id && <Icon name="check" />}{t.name}</span>{t.columns && <small className="risk">Two columns: riskier for ATS</small>}
+        </button>
+      ))}
+    </div>
+    <button type="button" className="btn see-all" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer templates' : `See all ${TEMPLATES.length} templates`}</button>
+  </>;
+}
+
 function Finish({ r, set }: StepProps) {
   const best = suggestTemplate(r), style = templateById(r.template), used = new Set(buildSections(r, style).map(s => s.id));
   const order = sectionOrder(r, style), shown = order.filter(s => used.has(s));
@@ -157,14 +177,7 @@ function Finish({ r, set }: StepProps) {
     <fieldset className="field">
       <legend>Template</legend>
       <p className="hint">Suggested: <b>{templateById(best.id).name}</b>. {best.why}</p>
-      <div className="thumbs">
-        {TEMPLATES.map(t => (
-          <button type="button" key={t.id} className="thumb" aria-pressed={r.template === t.id} onClick={() => set({ template: t.id, templateChosen: true, order: null })}>
-            <TemplateThumb resume={r} template={t.id} />
-            <span>{r.template === t.id && <Icon name="check" />}{t.name}</span>{t.columns && <small className="risk">Two columns: riskier for ATS</small>}
-          </button>
-        ))}
-      </div>
+      <Looks r={r} set={set} best={best.id} />
     </fieldset>
     <Field area rows={2} label="Objective (optional)" hint="One sentence. Useful when you are just starting, and safe to skip if the page is full." placeholder={objectiveExample(r.branch)} value={r.objective} onChange={objective => set({ objective })} />
     {shown.length > 1 && (

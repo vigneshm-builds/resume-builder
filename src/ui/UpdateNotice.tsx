@@ -1,23 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { files } from '../data/files';
-import { BEFORE_UPDATE, SAVE_FORM, type UpdateRequest } from '../data/storage';
+import { activate, heldBack, quietScreen, saveEverything, wasCutShort } from '../data/fresh';
+import { SAVE_FORM } from '../data/storage';
 import { store } from '../data/store';
-
-/** Wait for the new worker to control this page before requesting a refresh. */
-function activate(worker: ServiceWorker, container: ServiceWorkerContainer) {
-  return new Promise<boolean>(resolve => {
-    const finish = (ready: boolean) => {
-      clearTimeout(timer);
-      container.removeEventListener('controllerchange', changed);
-      resolve(ready);
-    };
-    const changed = () => { if (container.controller === worker) finish(true); };
-    const timer = setTimeout(() => finish(false), 12_000);
-    container.addEventListener('controllerchange', changed);
-    worker.postMessage({ type: 'SKIP_WAITING' });
-    changed();
-  });
-}
 
 export function UpdateNotice() {
   const registration = useRef<ServiceWorkerRegistration | null>(null), dialog = useRef<HTMLDialogElement>(null);
@@ -63,40 +48,55 @@ export function UpdateNotice() {
     };
   }, []);
 
-  const restart = async () => {
+  const restart = async (asked = true) => {
     const overlay = dialog.current;
     if (!overlay || overlay.open) return;
-    const request: UpdateRequest = new CustomEvent(BEFORE_UPDATE, { cancelable: true, detail: {} });
-    if (!dispatchEvent(request)) {
-      setProblem(request.detail.reason ?? 'Finish or clear your draft, then try the update again.');
-      return;
-    }
+    const stop = (reason: string) => { if (asked) setProblem(reason); overlay.close(); };
+    const held = heldBack();
+    if (held) { stop(held); return; }
     overlay.showModal();
     setProblem('');
     try {
-      // Commit unanswered Add forms too. The modal keeps the draft still while saving.
-      dispatchEvent(new Event(SAVE_FORM));
-      const savedResume = store.flush(), savedPdf = await files.flush();
-      if (!savedResume || !savedPdf || store.unsaved() || files.unsaved()) {
-        setProblem('The update is on hold because some work could not be saved. Free up space or allow browser storage, then try again. You can still download your PDF.');
-        overlay.close();
-        return;
-      }
+      const unsaved = await saveEverything();
+      if (unsaved) { stop(unsaved); return; }
       const waiting = registration.current?.waiting;
-      if (waiting && !await activate(waiting, navigator.serviceWorker)) {
-        setProblem('The update did not start. You can keep working and try again later.');
-        overlay.close();
-        return;
-      }
+      if (waiting && !await activate(waiting, navigator.serviceWorker)) { stop('The update did not start. You can keep working and try again later.'); return; }
       location.reload();
-    } catch {
-      setProblem('The update did not start. You can keep working and try again later.');
-      overlay.close();
-    }
+    } catch { stop('The update did not start. You can keep working and try again later.'); }
   };
 
+  // On the home page and in the rooms nothing is half done, so the update goes in as the screen changes.
+  // The new worker takes over first, while nothing is loading. A busy browser would make people wait for it.
+  useEffect(() => {
+    if (!available) return;
+    let ready = false, ended = false, timer = 0;
+    const free = () => quietScreen(location.hash) && !document.querySelector('dialog[open]');
+    const now = () => { if (ready && free()) void restart(false); };
+    const prepare = async () => {
+      if (ended || ready || !free()) return;
+      const waiting = registration.current?.waiting;
+      ready = !waiting || await activate(waiting, navigator.serviceWorker);
+      if (!ended && performance.now() < 20_000 && !navigator.userActivation?.hasBeenActive && !scrollY) now();
+    };
+    const soon = () => { clearTimeout(timer); timer = window.setTimeout(() => void prepare(), 1200); };
+    const moved = () => { now(); soon(); }, hidden = () => { if (document.hidden) now(); };
+    soon();
+    addEventListener('hashchange', moved); document.addEventListener('visibilitychange', hidden);
+    return () => { ended = true; clearTimeout(timer); removeEventListener('hashchange', moved); document.removeEventListener('visibilitychange', hidden); };
+  }, [available]);
+  // A tab can stay open for days, so look for a new version when it is used again
+  useEffect(() => {
+    let last = Date.now();
+    const look = () => { if (document.hidden || Date.now() - last < 600_000) return; last = Date.now(); void registration.current?.update().catch(() => undefined); };
+    addEventListener('hashchange', look); document.addEventListener('visibilitychange', look);
+    return () => { removeEventListener('hashchange', look); document.removeEventListener('visibilitychange', look); };
+  }, []);
+
+  const [cut, setCut] = useState(false);
+  useEffect(() => { if (wasCutShort()) setCut(true); }, []);
   return (
     <>
+      {!available && cut && <aside className="update-notice" aria-label="App update"><p role="status">The app has just been updated and your work is saved. Please do that last step again.</p><button type="button" className="btn" onClick={() => setCut(false)}>OK</button></aside>}
       {available && <aside className="update-notice" aria-label="App update">
         <p role="status">An update is ready. You can install it when you’re ready.</p>
         <button type="button" className="btn" aria-haspopup="dialog" onClick={() => void restart()}>Save and update</button>
