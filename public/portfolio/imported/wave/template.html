@@ -1,0 +1,182 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="app-bar">
+    <nav class="navigation-bar" aria-label="Sections">
+      <ul>{{NAV}}</ul>
+    </nav>
+    <details class="mobile-navigation">
+      <summary><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span class="sr-only">Menu</span></summary>
+      <nav aria-label="Sections"><ul>{{NAV}}</ul></nav>
+    </details>
+  </header>
+  <main id="main">
+    <header class="about-section">
+      <svg class="wave-lines" viewBox="0 0 1280 700" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="wave-thread" x1="0" y1="620" x2="1280" y2="200" gradientUnits="userSpaceOnUse">
+            <stop stop-color="var(--wave)"/>
+            <stop offset=".6" stop-color="var(--wave)" stop-opacity=".72"/>
+            <stop offset="1" stop-color="var(--key)" stop-opacity=".62"/>
+          </linearGradient>
+        </defs>
+        <g stroke="url(#wave-thread)" stroke-width="1.8">
+          <path d="M-70 705 C80 615 151 377 315 437 S693 665 811 383 C886 195 971 -36 1335 70"/>
+          <path d="M-70 696 C83 608 151 382 315 443 S693 668 811 384 C888 197 969 -33 1335 73"/>
+          <path d="M-70 687 C86 601 151 387 315 449 S693 671 811 385 C890 199 967 -30 1335 76"/>
+          <path d="M-70 678 C89 594 151 392 315 455 S693 674 811 386 C892 201 965 -27 1335 79"/>
+          <path d="M-70 669 C92 587 151 397 315 461 S693 677 811 387 C894 203 963 -24 1335 82"/>
+          <path d="M-70 660 C95 580 151 402 315 467 S693 680 811 388 C896 205 961 -21 1335 85"/>
+          <path d="M-70 651 C98 573 151 407 315 473 S693 683 811 389 C898 207 959 -18 1335 88"/>
+          <path d="M-70 642 C101 566 151 412 315 479 S693 686 811 390 C900 209 957 -15 1335 91"/>
+          <path d="M-70 633 C104 559 151 417 315 485 S693 689 811 391 C902 211 955 -12 1335 94"/>
+          <path d="M-70 624 C107 552 151 422 315 491 S693 692 811 392 C904 213 953 -9 1335 97"/>
+          <path d="M-70 615 C110 545 151 427 315 497 S693 695 811 393 C906 215 951 -6 1335 100"/>
+          <path d="M-70 606 C113 538 151 432 315 503 S693 698 811 394 C908 217 949 -3 1335 103"/>
+          <path d="M-70 597 C116 531 151 437 315 509 S693 701 811 395 C910 219 947 0 1335 106"/>
+          <path d="M-70 588 C119 524 151 442 315 515 S693 704 811 396 C912 221 945 3 1335 109"/>
+          <path d="M-70 579 C122 517 151 447 315 521 S693 707 811 397 C914 223 943 6 1335 112"/>
+          <path d="M-70 570 C125 510 151 452 315 527 S693 710 811 398 C916 225 941 9 1335 115"/>
+          <path d="M-70 561 C128 503 151 457 315 533 S693 713 811 399 C918 227 939 12 1335 118"/>
+          <path d="M-70 552 C131 496 151 462 315 539 S693 716 811 400 C920 229 937 15 1335 121"/>
+          <path d="M-70 543 C134 489 151 467 315 545 S693 719 811 401 C922 231 935 18 1335 124"/>
+          <path d="M-70 534 C137 482 151 472 315 551 S693 722 811 402 C924 233 933 21 1335 127"/>
+          <path d="M-70 525 C140 475 151 477 315 557 S693 725 811 403 C926 235 931 24 1335 130"/>
+          <path d="M-70 516 C143 468 151 482 315 563 S693 728 811 404 C928 237 929 27 1335 133"/>
+          <path d="M-70 507 C146 461 151 487 315 569 S693 731 811 405 C930 239 927 30 1335 136"/>
+          <path d="M-70 498 C149 454 151 492 315 575 S693 734 811 406 C932 241 925 33 1335 139"/>
+        </g>
+      </svg>
+      {{PHOTO}}
+      <div class="intro">
+        <ul class="intro-links" aria-label="Contact links">{{LINKS}}</ul>
+        <h1{{NAME_FIELD}}>{{NAME}}</h1>
+        <p class="role"{{ROLE_FIELD}}>{{ROLE}}</p>
+        <p id="about" class="intro-summary"{{ABOUT_FIELD}}>{{ABOUT}}</p>
+      </div>
+    </header>
+
+    {{SECTIONS}}
+  </main>
+  <section class="items-container contact-wrapper" id="contact"{{CONTACT_HIDDEN}}>
+    <h2{{CLOSING_FIELD}}>{{CLOSING}}</h2>
+    <ul class="contact-links">{{LINKS}}</ul>
+  </section>
+  <footer><p class="credit">{{CREDIT}}</p></footer>
+</body>
+</html>
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="contact-link">
+<li><a href="{{HREF}}">{{ICON}}<span>{{LABEL}}</span></a></li>
+</template>
+
+<template id="photo">
+<div class="image-wrapper"><img class="photo" src="{{SRC}}" alt="{{ALT}}"></div>
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="projects-container">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="projects-grid">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="items-container">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="history">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="skills">
+<section id="{{ID}}" class="skills-container">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="skills-grid">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="project">
+<article class="project"{{ITEM}}>
+  {{PICTURE}}
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p class="project-org"{{ORG_FIELD}}>{{ORG}}</p>
+  <p class="project-date"{{WHEN_FIELD}}>{{WHEN}}</p>
+  <ul class="project-points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <ul class="flex-chips" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+  <p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+  <ul class="project-links">{{GO}}</ul>
+  <p{{LINK_FIELD}}>{{LINK}}</p>
+</article>
+</template>
+
+<template id="project-photo">
+<img class="zoom" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+</template>
+
+<template id="item-experience">
+<article class="history-event"{{ITEM}}>
+  <span class="history-dot" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8.5 8V5.5h7V8M3 12c3.6 2.65 7.2 3.15 9 3.15s5.4-.5 9-3.15M12 13.4v3"/></svg>
+  </span>
+  <div class="history-content">
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="history-place"{{ORG_FIELD}}>{{ORG}}</p>
+    <ul class="history-points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="flex-chips" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+    <p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="project-links">{{GO}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+    <p class="history-date"{{WHEN_FIELD}}>{{WHEN}}</p>
+  </div>
+</article>
+</template>
+
+<template id="item">
+<article class="history-content"{{ITEM}}>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p class="history-place"{{ORG_FIELD}}>{{ORG}}</p>
+  <ul class="history-points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <p class="history-date"{{WHEN_FIELD}}>{{WHEN}}</p>
+</article>
+</template>
+
+<template id="skill">
+<article class="expertise"{{ITEM}}>
+  <svg class="expertise-icon" width="46" height="46" viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 4v38M4 23h38M10 10l26 26M10 36l26-26"/><circle cx="23" cy="23" r="8" fill="var(--sky)"/><circle cx="23" cy="23" r="17"/></svg>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <ul class="flex-chips"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+</article>
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li class="skill-chip"{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="tool">
+<li class="tool-chip">{{VALUE}}</li>
+</template>

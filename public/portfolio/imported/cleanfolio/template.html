@@ -1,0 +1,137 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="header">
+    <p class="monogram"{{INITIALS_HIDDEN}}>{{INITIALS}}.</p>
+    <nav class="nav" aria-label="Sections"><ul class="nav__list">{{NAV}}</ul></nav>
+    <details class="nav__hamburger">
+      <summary><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span class="sr-only">Menu</span></summary>
+      <nav aria-label="Sections"><ul>{{NAV}}</ul></nav>
+    </details>
+  </header>
+  <main id="main">
+    <div class="about">
+      <div class="about__header">
+        {{PHOTO}}
+        <div class="about__intro">
+          <h1><span class="about__greeting"{{GREETING_HIDDEN}}>Hi, I am </span><span class="about__name"{{NAME_FIELD}}>{{NAME}}</span></h1>
+          <p class="about__role"{{ROLE_FIELD}}>{{ROLE}}</p>
+          <p id="about" class="about__desc"{{ABOUT_FIELD}}>{{ABOUT}}</p>
+        </div>
+      </div>
+      <div class="about__contact">
+        <a class="btn--outline" href="{{EMAIL_HREF}}"{{EMAIL_HIDDEN}}>Email me</a>
+        <ul class="social">{{SOCIAL_LINKS}}</ul>
+      </div>
+    </div>
+    {{SECTIONS}}
+    <section class="section contact" id="contact"{{CONTACT_HIDDEN}}>
+      <h2 class="section__title"{{CLOSING_FIELD}}>{{CLOSING}}</h2>
+      <ul class="contact__list">{{LINKS}}</ul>
+    </section>
+  </main>
+  <footer class="footer"><p>{{CREDIT}}</p></footer>
+</body>
+</html>
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="tool">
+<li class="tool-chip">{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li class="skill-chip"{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="contact-link">
+<li><a href="{{HREF}}">{{ICON}}<span>{{LABEL}}</span></a></li>
+</template>
+
+<template id="photo">
+<img class="about__picture" src="{{SRC}}" alt="{{ALT}}">
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="section projects">
+  <h2 class="section__title"{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="projects__grid">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="project">
+<article class="project"{{ITEM}}>
+  {{PICTURE}}
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p class="project__note"{{ORG_FIELD}}>{{ORG}}</p>
+  <p class="project__note"{{WHEN_FIELD}}>{{WHEN}}</p>
+  <ul class="project__description"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+  <ul class="project__links">{{GO}}</ul>
+  <p{{LINK_FIELD}}>{{LINK}}</p>
+</article>
+</template>
+
+<template id="project-photo">
+<img class="project__image" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+</template>
+
+<template id="skills">
+<section id="{{ID}}" class="section skills">
+  <h2 class="section__title"{{TITLE_FIELD}}>{{TITLE}}</h2>
+  {{ITEMS}}
+  {{ADD}}
+</section>
+</template>
+
+<template id="skill">
+<div class="skills__group"{{ITEM}}>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <ul class="skills__list"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+</div>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="section">
+  <h2 class="section__title"{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="record">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="item">
+<article class="record__item"{{ITEM}}>
+  <div class="record__head">
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="record__when"{{WHEN_FIELD}}>{{WHEN}}</p>
+  </div>
+  <p class="record__org"{{ORG_FIELD}}>{{ORG}}</p>
+  <ul class="record__points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+  <ul class="project__links">{{GO}}</ul>
+  <p{{LINK_FIELD}}>{{LINK}}</p>
+</article>
+</template>

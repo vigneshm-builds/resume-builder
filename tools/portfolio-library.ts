@@ -1,16 +1,17 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import type { Colours, Design } from '../src/portfolio/designs';
+import type { Colours, Design, LocalFont } from '../src/portfolio/designs';
 
 const moduleName = 'virtual:portfolio-designs';
 const moduleId = '\0' + moduleName;
 const licencePage = 'portfolio/licences.html';
 const key = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const fontExtension = /\.(?:woff2?|ttf|otf|eot)$/i;
 const kinds = ['dark', 'light', 'simple'] as const;
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-export function readDesignLibrary(publicDir: string): { design: Design; licence: string }[] {
+export function readDesignLibrary(publicDir: string): { design: Design; licence: string; fontNotices: { file: string; licence: string }[] }[] {
   const directory = join(publicDir, 'portfolio/imported');
   return readdirSync(directory, { withFileTypes: true })
     .filter(entry => entry.isDirectory())
@@ -45,6 +46,26 @@ export function readDesignLibrary(publicDir: string): { design: Design; licence:
         if (!statSync(join(publicDir, 'portfolio/fonts', `${font}.woff2`), { throwIfNoEntry: false })?.isFile()) fail(`missing local font "${font}".`);
         return font;
       });
+      const folder = join(directory, id);
+      const localFonts: LocalFont[] = [], fontNotices: { file: string; licence: string }[] = [];
+      for (const entry of readdirSync(folder, { withFileTypes: true })) {
+        if (entry.name === 'fonts' && entry.isDirectory()) continue;
+        if (entry.isDirectory() || entry.isSymbolicLink() || fontExtension.test(entry.name)) fail('put design fonts and their licences in its fonts folder.');
+      }
+      if (statSync(join(folder, 'fonts'), { throwIfNoEntry: false })?.isDirectory()) {
+        for (const entry of readdirSync(join(folder, 'fonts'), { withFileTypes: true })) {
+          if (!entry.isFile() || !/^[a-z0-9-]+\.(?:woff2|LICENSE\.txt)$/.test(entry.name)) fail('use fonts/<name>.woff2 and fonts/<name>.LICENSE.txt.');
+          if (!entry.name.endsWith('.woff2')) continue;
+          const name = entry.name.slice(0, -6);
+          if (fonts.includes(name)) fail(`"${name}" is both a shared and a design font.`);
+          const file = `fonts/${entry.name}`, licence = `fonts/${name}.LICENSE.txt`;
+          read(file);
+          const notice = text(licence);
+          if (!notice) fail(`${licence} is empty.`);
+          localFonts.push({ file, licence });
+          fontNotices.push({ file, licence: notice });
+        }
+      }
       if (!Array.isArray(parsed.colours) || !parsed.colours.length) return fail('provide at least one colour set.');
       const colours: Colours[] = parsed.colours.map((colour: unknown) => {
         if (!isObject(colour) || typeof colour.id !== 'string' || !key.test(colour.id) || typeof colour.name !== 'string' || !colour.name.trim() || !isObject(colour.set)) {
@@ -59,16 +80,17 @@ export function readDesignLibrary(publicDir: string): { design: Design; licence:
         return { id: colour.id, name: colour.name, set };
       });
       if (new Set(colours.map(colour => colour.id)).size !== colours.length) fail('colour ids must be unique.');
-      return { design: { id, name, about, kind, fonts, colours, upstream: { author, repo, revision } }, licence };
+      return { design: { id, name, about, kind, fonts, localFonts, colours, upstream: { author, repo, revision } }, licence, fontNotices };
     })
     .sort((a, b) => a.design.name.localeCompare(b.design.name, 'en'));
 }
 
 const escape = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 function licenceHtml(library: ReturnType<typeof readDesignLibrary>, three: string) {
-  const notices = library.map(({ design, licence }) => {
+  const notices = library.map(({ design, licence, fontNotices }) => {
     const { author, repo, revision } = design.upstream!;
-    return `<section id="${design.id}"><h2>${escape(design.name)}</h2><p>${escape(author)} · <a href="${escape(repo)}">Source repository</a> · Revision <code>${escape(revision)}</code></p><pre>${escape(licence)}</pre></section>`;
+    const fonts = fontNotices.map(font => `<h3>${escape(font.file)}</h3><pre>${escape(font.licence)}</pre>`).join('');
+    return `<section id="${design.id}"><h2>${escape(design.name)}</h2><p>${escape(author)} · <a href="${escape(repo)}">Source repository</a> · Revision <code>${escape(revision)}</code></p><pre>${escape(licence)}</pre>${fonts}</section>`;
   }).join('\n');
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portfolio design licences</title>
 <style>body{max-width:54rem;margin:2rem auto;padding:0 1rem;font:1rem/1.6 system-ui;color:#172137;background:#fff}pre{white-space:pre-wrap}section{border-top:1px solid #bbc3ce;margin-top:2rem}code,pre{overflow-wrap:anywhere}</style>

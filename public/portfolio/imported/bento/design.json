@@ -1,0 +1,33 @@
+{
+  "name": "Bento",
+  "description": "A compact grid of rounded tiles for work, skills and contact details.",
+  "author": "Gianmarco Cavallo",
+  "kind": "dark",
+  "fonts": [],
+  "colours": [
+    {
+      "id": "signal",
+      "name": "Signal",
+      "set": {
+        "ink": "#f5f2f2",
+        "card": "#171717",
+        "key": "#ff7e85",
+        "onkey": "#1c1316",
+        "sky": "#101010"
+      }
+    },
+    {
+      "id": "leaf",
+      "name": "Leaf",
+      "set": {
+        "ink": "#f1f5f2",
+        "card": "#17231e",
+        "key": "#9fe8b5",
+        "onkey": "#142019",
+        "sky": "#0f1714"
+      }
+    }
+  ],
+  "repo": "https://github.com/Ladvace/astro-bento-portfolio",
+  "revision": "ba09ed05676e1987eb78479a92de905274c7cb69"
+}

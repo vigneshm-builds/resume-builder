@@ -32,20 +32,23 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
   const field = (path: string, value: string, hint: string) => edit
     ? ` data-edit="${esc(path)}" data-hint="${esc(hint)}"`
     : value ? '' : ' hidden';
-  const nav = (href: string, value: string) => fill('nav', { HREF: esc(href), LABEL: esc(value) });
-  const link = (href: string, label: string, fragment = 'link') =>
-    fill(fragment, { HREF: esc(href), LABEL: esc(label), ICON: hasContactIcons && fragment === 'contact-link' ? icon(href) : '' });
-  const contacts: [string, string][] = [];
-  if (/^[^\s@<>"']+@[^\s@<>"']+$/.test(p.email)) contacts.push([`mailto:${p.email}`, 'Email me']);
+  const link = (href: string, label: string, fragment = 'link', value = label) =>
+    fill(fragment, { HREF: esc(href), LABEL: esc(label), VALUE: esc(value), ICON: hasContactIcons && fragment === 'contact-link' ? icon(href) : '' });
+  const contacts: [string, string, string?][] = [];
+  const email = /^[^\s@<>"']+@[^\s@<>"']+$/.test(p.email) ? p.email : '';
+  if (email) contacts.push([`mailto:${email}`, 'Email me', email]);
   if (p.phone) contacts.push([`tel:${p.phone.replace(/[^\d+]/g, '')}`, p.phone]);
   for (const [value, label] of [[p.linkedin, 'LinkedIn'], [p.github, 'GitHub'], [p.site, 'Website']]) {
     if (value) contacts.push([toHref(value), label]);
   }
-  const links = contacts.map(([href, label]) => link(href, label, fragments.has('contact-link') ? 'contact-link' : 'link')).join('');
+  const contactFragment = fragments.has('contact-link') ? 'contact-link' : 'link';
+  const contactLink = ([href, label, value]: typeof contacts[number]) => link(href, label, contactFragment, value);
+  const links = contacts.map(contactLink).join('');
+  const socialLinks = contacts.filter(([href]) => !/^(mailto|tel):/.test(href)).map(contactLink).join('');
   const image = (id: string, data: string, alt: string, fragment: string) => data
     ? fill(fragment, { SRC: esc(picture(id, data)), ALT: esc(alt) })
     : '';
-  const item = (section: SectionKey, i: Item, index: number) => {
+  const item = (section: SectionKey, i: Item, index: number, fragment: string) => {
     const path = `${section}.${i.id}`, values = { title: i.title, org: i.org, when: i.when, tools: i.tools, link: i.link };
     const hints = { title: 'Title', org: 'Company or place', when: 'When', tools: 'Tools you used', link: 'Paste a web link for this' };
     const text: Record<string, string> = {};
@@ -66,7 +69,7 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
     const projectImage = project ? image(i.id, i.image, i.title || 'Project picture', 'project-photo') : '';
     const projectPanel = project && !projectImage && i.title && fragments.has('project-panel')
       ? fill('project-panel', { TITLE: esc(i.title) }) : '';
-    return fill(project ? 'project' : section === 'skills' && fragments.has('skill') ? 'skill' : 'item', {
+    return fill(fragment, {
       ...text, ITEM: edit ? ` data-item="${esc(path)}"` : '', N: String(index + 1).padStart(2, '0'),
       POINTS: points, POINTS_HIDDEN: points ? '' : ' hidden', SKILL_POINTS: point === 'skill-point' ? ' skill-chips' : '',
       TOOLS_CHIPS: tools, TOOLS_CHIPS_HIDDEN: tools ? '' : ' hidden',
@@ -79,28 +82,63 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
     const items = edit ? p[s] : p[s].filter(itemFilled);
     return items.length || edit ? [{ s, items }] : [];
   });
-  const body = sections.map(({ s, items }, n) => fill(s === 'projects' ? 'projects' : s === 'skills' && fragments.has('skills') ? 'skills' : 'section', {
-    ID: s, N: String(n + 2).padStart(2, '0'), TITLE: esc(p.titles[s]), TITLE_FIELD: field(`titles.${s}`, p.titles[s], 'Heading'),
-    ITEMS: items.map((i, index) => item(s, i, index)).join(''),
-    ADD: edit ? `<div data-add="${s}"></div>` : '',
-  })).join('');
+  const numbered = (n: number) => String(n).padStart(2, '0');
+  const bySection = (key: string, section: SectionKey, fallback: string) => {
+    const fragment = `${key}-${section}`;
+    return fragments.has(fragment) ? fragment : fallback;
+  };
+  const body = sections.map(({ s, items }, n) => {
+    const project = s === 'projects';
+    const featuredCount = project && fragments.has('featured-project') ? 3 : 0;
+    const itemFragment = project ? 'project' : s === 'skills' && fragments.has('skill') ? 'skill' : bySection('item', s, 'item');
+    const markup = fill(project ? 'projects' : s === 'skills' && fragments.has('skills') ? 'skills' : bySection('section', s, 'section'), {
+      ID: s, N: numbered(n + 2), TITLE: esc(p.titles[s]), TITLE_FIELD: field(`titles.${s}`, p.titles[s], 'Heading'),
+      FEATURED: items.slice(0, featuredCount).map((i, index) => item(s, i, index, 'featured-project')).join(''),
+      ITEMS: items.slice(featuredCount).map((i, index) => item(s, i, index + featuredCount, itemFragment)).join(''),
+      OTHER_PROJECTS_HIDDEN: items.length > featuredCount ? '' : ' hidden',
+      ADD: edit ? `<div data-add="${s}"></div>` : '',
+    });
+    return { s, markup };
+  });
   const title = p.name || 'My portfolio', colours = coloursOf(design, p.colours).set;
   const showAbout = p.about || edit || (p.photo && !hasContactIcons);
   const showProjects = sections.some(({ s }) => s === 'projects');
+  const showContact = links || edit || !fragments.get('page')?.includes('{{CONTACT_HIDDEN}}');
+  const navSections = [
+    ...(showAbout ? [{ id: 'about', label: 'About' }] : []),
+    ...sections.map(({ s }) => ({ id: s, label: p.titles[s] })),
+    ...(showContact ? [{ id: 'contact', label: 'Contact' }] : []),
+  ];
+  const navigation = (fragment: string) => navSections.map(({ id, label }, n) =>
+    fill(fragment, { ID: id, HREF: `#${id}`, LABEL: esc(label), N: numbered(n + 1) })).join('');
+  /** Section names a design puts in its side column, listed in its own `side` fragment */
+  const side = (fragments.get('side') ?? '').split(/\s+/);
+  const column = (inSide: boolean) => body.filter(({ s }) => s !== 'projects' && side.includes(s) === inSide).map(({ markup }) => markup).join('');
+  const words = p.name.trim().split(/\s+/).filter(Boolean);
+  const initials = [words[0], ...words.slice(1).slice(-1)].map(word => [...(word ?? '')][0] ?? '').join('').toUpperCase();
   return fill('page', {
     TITLE: esc(title), SUMMARY: esc(p.about || title),
     COLOURS: esc(Object.entries(colours).map(([k, v]) => `--${k}:${v}`).join(';')),
     CSS: esc(root ? `${root}imported/${design.id}/style.css` : 'style.css'),
     NAME: esc(edit ? p.name : title), NAME_FIELD: field('name', title, 'Your name'),
+    INITIALS: esc(initials), INITIALS_HIDDEN: initials ? '' : ' hidden', GREETING_HIDDEN: p.name || edit ? '' : ' hidden',
     ROLE: esc(p.role), ROLE_FIELD: field('role', p.role, 'What you do'),
     ABOUT: esc(p.about), ABOUT_FIELD: field('about', p.about, 'Two or three lines about you'),
     ABOUT_HIDDEN: showAbout ? '' : ' hidden',
     HERO_HREF: showAbout ? '#about' : showProjects ? '#projects' : '#contact',
     HERO_LABEL: showAbout ? 'About me' : showProjects ? 'See projects' : 'Get in touch',
+    HERO_LINK_HIDDEN: showAbout || showProjects || showContact ? '' : ' hidden',
     CLOSING: esc(p.closing), CLOSING_FIELD: field('closing', p.closing, 'Contact heading'),
     PHOTO: image('photo', p.photo, p.name ? `Photo of ${p.name}` : 'Portfolio photo', 'photo'),
-    SECTIONS: body, LINKS: links,
-    NAV: [showAbout ? nav('#about', 'About') : '', ...sections.map(({ s }) => nav(`#${s}`, p.titles[s])), nav('#contact', 'Contact')].join(''),
+    SECTIONS: body.map(({ markup }) => markup).join(''),
+    PROJECTS: body.find(({ s }) => s === 'projects')?.markup ?? '',
+    OTHER_SECTIONS: body.filter(({ s }) => s !== 'projects').map(({ markup }) => markup).join(''),
+    SIDE_SECTIONS: column(true), MAIN_SECTIONS: column(false),
+    LINKS: links, CONTACT_HIDDEN: showContact ? '' : ' hidden',
+    EMAIL: esc(email), EMAIL_HREF: email ? esc(`mailto:${email}`) : '',
+    EMAIL_HIDDEN: email ? '' : ' hidden',
+    SOCIAL_LINKS: socialLinks, SOCIAL_LINKS_HIDDEN: socialLinks ? '' : ' hidden',
+    NAV: navigation('nav'), ALT_NAV: fragments.has('alt-nav') ? navigation('alt-nav') : '',
     CREDIT: esc(`Design by ${design.upstream!.author}${hasContactIcons ? ' · Contact icons by Resume Builder' : ''}`),
   });
 }

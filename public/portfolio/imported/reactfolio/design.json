@@ -1,0 +1,35 @@
+{
+  "name": "Reactfolio",
+  "description": "A white editorial page with a pill menu and a row of project cards.",
+  "author": "Tharindu N. Madhusanka",
+  "kind": "light",
+  "fonts": [
+    "figtree"
+  ],
+  "colours": [
+    {
+      "id": "mint",
+      "name": "Mint",
+      "set": {
+        "ink": "#17171e",
+        "card": "#ffffff",
+        "key": "#087d62",
+        "onkey": "#ffffff",
+        "sky": "#f7f7f8"
+      }
+    },
+    {
+      "id": "cobalt",
+      "name": "Cobalt",
+      "set": {
+        "ink": "#182134",
+        "card": "#ffffff",
+        "key": "#2e53a4",
+        "onkey": "#ffffff",
+        "sky": "#f0f4fc"
+      }
+    }
+  ],
+  "repo": "https://github.com/truethari/reactfolio",
+  "revision": "7429ed872c8b843b01ab84326272ddca758c487a"
+}

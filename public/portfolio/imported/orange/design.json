@@ -1,0 +1,36 @@
+{
+  "name": "Orange",
+  "description": "Bold split colour blocks, a roomy introduction and rounded project cards.",
+  "author": "Hemanth R and contributors",
+  "kind": "dark",
+  "fonts": [
+    "figtree",
+    "big-shoulders"
+  ],
+  "colours": [
+    {
+      "id": "orange",
+      "name": "Orange",
+      "set": {
+        "ink": "#eaeaea",
+        "card": "#1b1b1b",
+        "key": "#ff6c3a",
+        "onkey": "#221510",
+        "sky": "#212121"
+      }
+    },
+    {
+      "id": "raspberry",
+      "name": "Raspberry",
+      "set": {
+        "ink": "#fff4f9",
+        "card": "#1c161d",
+        "key": "#ff91b6",
+        "onkey": "#281923",
+        "sky": "#231b24"
+      }
+    }
+  ],
+  "repo": "https://github.com/hhhrrrttt222111/developer-portfolio",
+  "revision": "fbb3b053a617abb946a36abb4af574182e57f4a2"
+}

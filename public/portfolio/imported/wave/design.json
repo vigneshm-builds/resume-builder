@@ -1,0 +1,37 @@
+{
+  "name": "Wave",
+  "description": "A purple wave behind the introduction, with projects and a timeline below.",
+  "author": "Yuji Sato",
+  "kind": "dark",
+  "fonts": [
+    "figtree"
+  ],
+  "colours": [
+    {
+      "id": "plum",
+      "name": "Plum",
+      "set": {
+        "ink": "#ffffff",
+        "card": "#17151f",
+        "key": "#e3b7ff",
+        "onkey": "#211026",
+        "sky": "#101117",
+        "wave": "#b656ea"
+      }
+    },
+    {
+      "id": "berry",
+      "name": "Berry",
+      "set": {
+        "ink": "#fff0f6",
+        "card": "#281b2b",
+        "key": "#ffc1eb",
+        "onkey": "#331130",
+        "sky": "#171021",
+        "wave": "#db519d"
+      }
+    }
+  ],
+  "repo": "https://github.com/yujisatojr/react-portfolio-template",
+  "revision": "77536ad1d28c2a5bae79e68910eeb35866131451"
+}

@@ -1,0 +1,33 @@
+{
+  "name": "Code Editor",
+  "description": "Dark workspace with a section rail and a quiet, monospace reading pane.",
+  "author": "Nitin Ranganath",
+  "kind": "dark",
+  "fonts": [],
+  "colours": [
+    {
+      "id": "ember",
+      "name": "Ember",
+      "set": {
+        "ink": "#e9edf2",
+        "card": "#262d37",
+        "key": "#ffaf94",
+        "onkey": "#20212a",
+        "sky": "#191d25"
+      }
+    },
+    {
+      "id": "indigo",
+      "name": "Indigo",
+      "set": {
+        "ink": "#edf1fc",
+        "card": "#272843",
+        "key": "#bbc3ff",
+        "onkey": "#242641",
+        "sky": "#1a1b32"
+      }
+    }
+  ],
+  "repo": "https://github.com/itsnitinr/vscode-portfolio",
+  "revision": "8862ca269bdf06caebef6dc960b168cfe4bc17d1"
+}

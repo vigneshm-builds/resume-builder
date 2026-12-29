@@ -1,6 +1,6 @@
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { threeLicence } from 'virtual:portfolio-designs';
-import { designById } from './designs';
+import { designById, localFontPaths } from './designs';
 import type { Portfolio } from './model';
 import { renderSite } from './render';
 
@@ -29,7 +29,7 @@ ${original ? '- scene.js draws the 3D world. It is plain JavaScript with no buil
 CREDITS
 ${original ? 'three.js draws the 3D. It is made by the three.js authors under the MIT License.' : 'This design was adapted from an open-source portfolio.'}
 See LICENSES.txt for the licence and credits included with this website.
-${original ? 'The fonts are under the SIL Open Font License. See fonts/LICENSES.txt.' : 'If local fonts are included, their licences are in fonts/LICENSES.txt.'}
+${original ? 'The fonts are under the SIL Open Font License. See fonts/LICENSES.txt.' : 'If fonts are included, their licences are in the fonts folder.'}
 `;
 
 /** Every file of the finished website. `load` reads a design file, so this also works in tests. */
@@ -58,6 +58,7 @@ export async function buildSite(p: Portfolio, load: (path: string) => Promise<Ui
       const paths = ['fonts/LICENSES.txt', ...design.fonts.map(font => `fonts/${font}.woff2`)];
       await Promise.all(paths.map(async path => { files[path] = await load(path); }));
     }
+    await Promise.all(localFontPaths(design).map(async path => { files[path] = await load(`${from}/${path}`); }));
     files['README.txt'] = strToU8(README(name, false).replace(/\n/g, '\r\n'));
     return files;
   }

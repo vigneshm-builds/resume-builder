@@ -1,0 +1,39 @@
+{
+  "name": "DevFolio",
+  "description": "A big introduction, blue gradients and slanted full-width sections.",
+  "author": "Anil Seervi",
+  "kind": "light",
+  "fonts": [
+    "figtree"
+  ],
+  "colours": [
+    {
+      "id": "cyan",
+      "name": "Cyan",
+      "set": {
+        "ink": "#272341",
+        "card": "#ffffff",
+        "key": "#1f60a9",
+        "onkey": "#ffffff",
+        "sky": "#ffffff",
+        "end": "#3a5cbd",
+        "start": "#0c7785"
+      }
+    },
+    {
+      "id": "indigo",
+      "name": "Indigo",
+      "set": {
+        "ink": "#251f42",
+        "card": "#ffffff",
+        "key": "#503b96",
+        "onkey": "#ffffff",
+        "sky": "#ffffff",
+        "end": "#6243b5",
+        "start": "#2f7198"
+      }
+    }
+  ],
+  "repo": "https://github.com/AnilSeervi/DevFolio",
+  "revision": "650cbbef5c5e132321ef51e7b8626d98f11276ad"
+}

@@ -2,7 +2,8 @@ import { importedDesigns } from 'virtual:portfolio-designs';
 
 export interface Colours { id: string; name: string; /** CSS and 3D colours, read by the design's stylesheet and scene */ set: Record<string, string> }
 export interface Upstream { repo: string; revision: string; author: string }
-export interface Design { id: string; name: string; about: string; /** Additional local fonts */ fonts: string[]; colours: Colours[]; upstream?: Upstream; kind?: 'dark' | 'light' | 'simple' }
+export interface LocalFont { file: string; licence: string }
+export interface Design { id: string; name: string; about: string; /** Additional local fonts */ fonts: string[]; localFonts?: LocalFont[]; colours: Colours[]; upstream?: Upstream; kind?: 'dark' | 'light' | 'simple' }
 
 /** Four colours that stand for the whole set */
 export const swatch = ({ set: s }: Colours) => [s.sky, s.key, s.build ?? s.other ?? s.live ?? s.art1 ?? s.second ?? s.tent, s.ink];
@@ -68,6 +69,7 @@ export const DESIGNS: Design[] = [
   ...importedDesigns,
 ];
 export const previewPath = (design: Design) => design.upstream ? `imported/${design.id}/preview.webp` : `previews/${design.id}.webp`;
+export const localFontPaths = (design: Design) => (design.localFonts ?? []).flatMap(font => [font.file, font.licence]);
 export const licencePage = 'portfolio/licences.html';
 export const designById = (id: string): Design => DESIGNS.find(d => d.id === id) ?? DESIGNS[0];
 export const coloursOf = (d: Design, id: string): Colours => d.colours.find(c => c.id === id) ?? d.colours[0];

@@ -1,0 +1,35 @@
+{
+  "name": "GitProfile",
+  "description": "A stacked profile sidebar and a wide grid of project cards.",
+  "author": "Ariful Alam",
+  "kind": "light",
+  "fonts": [
+    "figtree"
+  ],
+  "colours": [
+    {
+      "id": "stone",
+      "name": "Stone",
+      "set": {
+        "ink": "#202126",
+        "card": "#ffffff",
+        "key": "#455fa2",
+        "onkey": "#ffffff",
+        "sky": "#f2f2f3"
+      }
+    },
+    {
+      "id": "night",
+      "name": "Night",
+      "set": {
+        "ink": "#f3f4f9",
+        "card": "#252733",
+        "key": "#bec5ff",
+        "onkey": "#202337",
+        "sky": "#1a1c26"
+      }
+    }
+  ],
+  "repo": "https://github.com/arifszn/gitprofile",
+  "revision": "8deb83a022ac2b6cde6757dc7a1b2c3988b05c3c"
+}

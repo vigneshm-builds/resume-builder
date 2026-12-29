@@ -1,0 +1,200 @@
+/* Static adaptation of GitProfile's Tailwind and DaisyUI card layouts. */
+@font-face {
+  font-family: Figtree;
+  src: url(../../fonts/figtree.woff2) format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+:root {
+  --muted: color-mix(in srgb, var(--ink) 76%, var(--card));
+  --line: color-mix(in srgb, var(--ink) 18%, var(--card));
+  --panel: color-mix(in srgb, var(--sky) 78%, var(--card));
+  --accent-wash: color-mix(in srgb, var(--key) 14%, var(--card));
+  --card-shadow: 0 10px 15px -3px #0002, 0 4px 6px -4px #0002;
+  --project-shadow: 0 4px 6px -1px #0002, 0 2px 4px -2px #0002;
+}
+
+body {
+  margin: 0;
+  background: var(--sky);
+  color: var(--ink);
+  font-family: Figtree, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: var(--key); text-decoration: underline; text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--key); outline-offset: 4px; }
+h1, h2, h3, p, li, a { overflow-wrap: break-word; }
+section { scroll-margin-top: 1rem; }
+
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1rem;
+}
+
+.profile-column { display: grid; gap: 1.5rem; min-width: 0; }
+.project-column { min-width: 0; }
+.project-column:empty { display: none; }
+
+.card {
+  min-width: 0;
+  padding: 1.125rem 1.75rem 1.5rem;
+  border-radius: .5rem;
+  background: var(--card);
+  box-shadow: var(--card-shadow);
+}
+
+.card-title { color: var(--muted); font-size: 1rem; font-weight: 600; }
+
+.avatar-card {
+  padding: 2rem;
+  text-align: center;
+}
+
+.avatar {
+  display: block;
+  width: min(8rem, 100%);
+  aspect-ratio: 1;
+  margin: 0 auto 2rem;
+  border: 2px solid var(--card);
+  border-radius: 50%;
+  outline: 3px solid var(--ink);
+  object-fit: cover;
+}
+
+.avatar-card h1 { color: var(--muted); font-size: 1.5rem; font-weight: 700; line-height: 2rem; }
+.role { margin-top: .75rem; font-family: ui-monospace, Consolas, "Liberation Mono", monospace; font-size: .9375rem; }
+.bio { padding-top: 1rem; margin-top: 1rem; border-top: 1px solid var(--line); font-size: .875rem; }
+.bio h2 { margin-bottom: .375rem; font-size: .875rem; font-weight: 600; }
+
+.details-card { padding-inline: 1.25rem 2rem; }
+.details-card .card-title { padding-left: .5rem; }
+.detail-rows { margin-top: .625rem; }
+.detail-rows a {
+  display: grid;
+  grid-template-columns: 1.125rem minmax(0, 1fr) .75rem;
+  align-items: center;
+  gap: .5rem;
+  min-height: 3.25rem;
+  text-decoration: none;
+  font-size: .875rem;
+}
+.detail-rows svg { width: .9375rem; height: .9375rem; }
+.detail-rows a span:first-of-type { text-decoration: underline; }
+.detail-rows a:hover span:first-of-type { text-decoration-thickness: 2px; }
+.detail-arrow { font-size: .75rem; }
+
+.skill-groups { padding-top: .875rem; }
+.skill-group + .skill-group { margin-top: .75rem; }
+.skill-group h3 { margin-bottom: .375rem; text-align: center; font-size: .8125rem; font-weight: 600; }
+.skill-chips, .tool-chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+.skill-chips { justify-content: center; }
+.skill-chip, .tool-chip {
+  max-width: 100%;
+  padding: .125rem .625rem;
+  border-radius: 999px;
+  background: var(--key);
+  color: var(--onkey);
+  font-size: .75rem;
+  line-height: 1rem;
+}
+
+.record-timeline { margin: .875rem 0 .75rem .25rem; border-left: 1px solid var(--line); }
+.record { position: relative; padding-left: 1rem; font-size: .8125rem; }
+.record + .record { margin-top: 1.25rem; }
+.record::before {
+  position: absolute;
+  top: .375rem;
+  left: -.28125rem;
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+  background: var(--line);
+  content: "";
+}
+.record h3 { font-size: .875rem; font-weight: 600; }
+.date { color: var(--muted); font-size: .75rem; }
+.institution { margin-top: .125rem; }
+.record > :is(.description, .tool-chips, .field, .actions):not(:empty) { margin-top: .5rem; }
+
+.projects-panel {
+  padding: 2rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 6%, var(--panel));
+  border-radius: .5rem;
+  background: var(--panel);
+  box-shadow: 0 20px 25px -5px #0002, 0 8px 10px -6px #0002;
+}
+
+.projects-header { display: flex; align-items: center; gap: .75rem; margin-bottom: 2rem; }
+.projects-header h2 { min-width: 0; font-size: 1.125rem; font-weight: 700; }
+.projects-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: .75rem;
+  color: var(--key);
+  background: var(--accent-wash);
+}
+.projects-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.project-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 2rem;
+  border-radius: .5rem;
+  background: var(--card);
+  box-shadow: var(--project-shadow);
+  font-size: .875rem;
+}
+.project-card h3 { color: var(--muted); font-size: 1.125rem; font-weight: 600; letter-spacing: .025em; }
+.project-meta { color: var(--muted); font-size: .8125rem; }
+.project-avatar {
+  display: block;
+  width: min(100%, 6rem);
+  aspect-ratio: 1;
+  margin: .75rem auto;
+  border-radius: 30%;
+  object-fit: cover;
+}
+.project-card .description { margin-top: .25rem; }
+.description li + li { margin-top: .25rem; }
+.description li:not(:only-child) { margin-left: 1em; list-style: disc; }
+.project-links > :is(.tool-chips, .field, .actions):not(:empty) { margin-top: .75rem; }
+.actions:empty { display: none; }
+.actions a { font-size: .8125rem; font-weight: 600; }
+
+.site-footer { display: grid; justify-items: center; padding: 1rem; text-align: center; font-size: .75rem; }
+.site-footer p { padding: 1rem; border-radius: .5rem; background: var(--card); box-shadow: var(--project-shadow); }
+
+@media (min-width: 48rem) {
+  .projects-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 64rem) {
+  .profile-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    padding: 2.5rem;
+  }
+  .profile-layout:not(:has(#projects)) {
+    max-width: 42rem;
+    margin-inline: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 22rem) {
+  .projects-panel, .project-card { padding: 1.25rem; }
+  .projects-header { margin-bottom: 1.5rem; }
+}

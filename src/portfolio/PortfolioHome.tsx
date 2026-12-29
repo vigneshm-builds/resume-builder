@@ -21,7 +21,9 @@ const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'num
 
 export function PortfolioHome() {
   const [list, setList] = useState<Portfolio[]>([]), [asking, setAsking] = useState(''), [resumes] = useState(() => store.list().filter(r => clean(r.basics.name)));
-  const [design, setDesign] = useState(DESIGNS[0].id), [busy, setBusy] = useState(false), [error, setError] = useState(''), pdf = useRef<HTMLInputElement>(null);
+  const [selected, setSelected] = useState<string>(), [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const pdf = useRef<HTMLInputElement>(null), fill = useRef<HTMLHeadingElement>(null);
+  const design = selected ?? DESIGNS[0].id;
   const readPdf = async (file: File) => {
     setBusy(true); setError('');
     try {
@@ -35,16 +37,17 @@ export function PortfolioHome() {
   const refresh = () => { void portfolios.list().then(setList); };
   useEffect(() => { document.title = 'Make a portfolio | Resume Builder'; refresh(); }, []);
   return (
-    <div className="folio-home">
+    <div className="folio-home portfolio-home-layout">
+      <div className="portfolio-home-scroll">
       <header className="top wrap"><a className="brand" href="#/">Resume Builder</a><a href="#/code">Edit a portfolio you already have</a></header>
       <main className="wrap">
         <h1>Turn your resume into a portfolio website</h1>
         <p className="sub">Pick a 3D or classic design, change any words, then download the finished website. It is free, and nothing leaves this device.</p>
         <section aria-labelledby="look-h"><h2 id="look-h">Choose a design</h2>
-          <DesignChooser selected={design} onSelect={next => setDesign(next.id)} />
+          <DesignChooser selected={selected} onSelect={next => setSelected(next.id)} pageSize={12} />
           <p className="hint"><a href={licencePage} target="_blank" rel="noreferrer">Portfolio design licences</a></p>
         </section>
-        <section aria-labelledby="fill-h"><h2 id="fill-h">Fill {designById(design).name} from</h2>
+        <section aria-labelledby="fill-h"><h2 ref={fill} tabIndex={-1} id="fill-h">Fill {designById(design).name} from</h2>
           <ul className="sources">
             {resumes.map(r => <li key={r.id}><button type="button" onClick={() => void makePortfolio(r, design)}><b>{clean(r.basics.name)}</b><span>Your resume, edited {day(r.updatedAt)}</span></button></li>)}
             <li><button type="button" disabled={busy} onClick={() => pdf.current?.click()}><b>{busy ? 'Reading your PDF…' : 'A resume PDF'}</b><span>One page, from Word, Overleaf or Google Docs</span></button></li>
@@ -63,6 +66,16 @@ export function PortfolioHome() {
                 : <div className="actions"><button type="button" className="tool" onClick={() => setAsking(p.id)} aria-label={`Delete the portfolio of ${p.name || 'no name'}`} title="Delete"><Icon name="trash" /></button></div>}</li>
           ))}</ul></section>}
       </main>
+      </div>
+      {selected && <footer className="use-design">
+        <div className="wrap">
+          <p>{designById(selected).name}</p>
+          <button type="button" className="btn primary" onClick={() => {
+            fill.current?.focus({ preventScroll: true });
+            fill.current?.scrollIntoView({ block: 'start' });
+          }}>Use this design</button>
+        </div>
+      </footer>}
     </div>
   );
 }

@@ -1,0 +1,127 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <nav class="menu" aria-label="Sections"><ul>{{NAV}}</ul></nav>
+  <main id="main" class="bento-grid">
+    <header class="card intro">
+      <div class="intro__text">
+        <h1{{NAME_FIELD}}>{{NAME}}</h1>
+        <p class="intro__role"{{ROLE_FIELD}}>{{ROLE}}</p>
+        <p id="about" class="intro__about"{{ABOUT_FIELD}}>{{ABOUT}}</p>
+        <p class="intro__go"{{HERO_LINK_HIDDEN}}><a class="button" href="{{HERO_HREF}}">{{HERO_LABEL}}</a></p>
+      </div>
+      {{PHOTO}}
+    </header>
+    <section class="card contact" id="contact"{{CONTACT_HIDDEN}}>
+      <h2{{CLOSING_FIELD}}>{{CLOSING}}</h2>
+      <ul>{{LINKS}}</ul>
+    </section>
+    {{SECTIONS}}
+  </main>
+  <footer><p>{{CREDIT}}</p></footer>
+</body>
+</html>
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="tool">
+<li class="tool-chip">{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li class="skill-chip"{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="contact-link">
+<li><a href="{{HREF}}">{{ICON}}<span>{{LABEL}}</span></a></li>
+</template>
+
+<template id="photo">
+<div class="intro__photo"><img src="{{SRC}}" alt="{{ALT}}"></div>
+</template>
+
+<template id="skills">
+<section id="{{ID}}" class="card stack">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  {{ITEMS}}
+  {{ADD}}
+</section>
+</template>
+
+<template id="skill">
+<div class="stack__group"{{ITEM}}>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <ul class="chips"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+</div>
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="works">
+  <div class="card works__title"><h2{{TITLE_FIELD}}>{{TITLE}}</h2></div>
+  {{ITEMS}}
+  {{ADD}}
+</section>
+</template>
+
+<template id="project">
+<article class="card work"{{ITEM}}>
+  {{PICTURE}}
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p class="note"{{ORG_FIELD}}>{{ORG}}</p>
+  <p class="note"{{WHEN_FIELD}}>{{WHEN}}</p>
+  <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <ul class="chips" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+  <ul class="go">{{GO}}</ul>
+  <p{{LINK_FIELD}}>{{LINK}}</p>
+</article>
+</template>
+
+<template id="project-photo">
+<img class="work__picture" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+</template>
+
+<template id="project-link">
+<li><a href="{{HREF}}">{{LABEL}} <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M4 0h10v10h-2V4h-2V2H4zM8 4h2v2H8zM6 6h2v2H6zM4 8h2v2H4zM2 10h2v2H2zM0 12h2v2H0z"/></svg></a></li>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="card record {{ID}}">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  {{ITEMS}}
+  {{ADD}}
+</section>
+</template>
+
+<template id="item">
+<article class="entry"{{ITEM}}>
+  <p class="entry__when"{{WHEN_FIELD}}>{{WHEN}}</p>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p class="note"{{ORG_FIELD}}>{{ORG}}</p>
+  <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <ul class="chips" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+  <ul class="go">{{GO}}</ul>
+  <p{{LINK_FIELD}}>{{LINK}}</p>
+</article>
+</template>

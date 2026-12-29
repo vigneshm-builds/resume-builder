@@ -4,7 +4,7 @@ import { store } from '../data/store';
 import { Field, useLeave, useUpdateHold } from '../ui/fields';
 import { Icon } from '../ui/icons';
 import { CurrentDesignChooser } from './DesignChooser';
-import { designById, licencePage, swatch } from './designs';
+import { designById, licencePage, localFontPaths, swatch, type Design } from './designs';
 import { keepInside, makeEditable, type Action } from './edit';
 import { addItem, addPoint, moveItem, refill, removeItem, setImage, setText, shift, type Portfolio } from './model';
 import { smallPicture } from './picture';
@@ -19,10 +19,12 @@ const load = async (path: string) => {
   return new Uint8Array(await r.arrayBuffer());
 };
 const imported = new Map<string, Promise<{ template: string; render: typeof import('./imported').renderImported }>>();
-function loadImported(id: string) {
+function loadImported(design: Design) {
+  const { id } = design;
   let ready = imported.get(id);
   if (!ready) {
-    ready = Promise.all([load(`imported/${id}/template.html`), import('./imported'), load(`imported/${id}/LICENSE.txt`)])
+    const local = (file: string) => load(`imported/${id}/${file}`);
+    ready = Promise.all([local('template.html'), import('./imported'), local('LICENSE.txt'), ...localFontPaths(design).map(local)])
       .then(([html, { renderImported }]) => ({ template: new TextDecoder().decode(html), render: renderImported }));
     imported.set(id, ready);
     void ready.catch(() => imported.delete(id));
@@ -51,7 +53,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
   useEffect(() => {
     if (!chosen.upstream) return;
     let current = true;
-    void loadImported(chosen.id).then(loaded => {
+    void loadImported(chosen).then(loaded => {
       if (current) setAsset({ id: chosen.id, loaded });
     }, () => {
       if (current) setAsset({ id: chosen.id, failed: true });

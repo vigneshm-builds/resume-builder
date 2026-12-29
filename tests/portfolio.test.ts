@@ -1,10 +1,11 @@
-import { readdir, readFile, stat } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { newResume, newWork, type Resume } from '../src/data/model';
 import { SAMPLES } from '../src/data/samples';
-import { DESIGNS, previewPath } from '../src/portfolio/designs';
+import { DESIGNS, localFontPaths, previewPath } from '../src/portfolio/designs';
 import { readDesignLibrary } from '../tools/portfolio-library';
 import { renderImported } from '../src/portfolio/imported';
 import { addItem, addPoint, fromResume, getText, moveItem, newItem, newPortfolio, readPortfolio, refill, removeItem, setImage, setText, type Portfolio } from '../src/portfolio/model';
@@ -147,6 +148,25 @@ it('loads every folder in the copied design catalogue', async () => {
   expect(copied).toEqual(readDesignLibrary('public').map(entry => entry.design));
 });
 
+it('rejects an unlicensed design font and lists its files once licensed', async () => {
+  const temp = await mkdtemp(join(tmpdir(), 'resume-local-font-test-'));
+  try {
+    const demo = join(temp, 'portfolio', 'imported', 'font-demo');
+    await mkdir(dirname(demo), { recursive: true });
+    await cp(join('public', 'portfolio', 'imported', copied[0].id), demo, { recursive: true });
+    const fontDir = join(demo, 'fonts');
+    await mkdir(fontDir, { recursive: true });
+    const metadata = JSON.parse(await readFile(join(demo, 'design.json'), 'utf8'));
+    await writeFile(join(demo, 'design.json'), JSON.stringify({ ...metadata, fonts: [] }));
+    await writeFile(join(fontDir, 'sample.woff2'), 'test bytes');
+    expect(() => readDesignLibrary(temp)).toThrow(/missing fonts\/sample\.LICENSE\.txt/);
+    await writeFile(join(fontDir, 'sample.LICENSE.txt'), 'Test notice for fixture bytes.');
+    expect(localFontPaths(readDesignLibrary(temp)[0].design)).toContain('fonts/sample.LICENSE.txt');
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
 describe.each(copied)('the copied $name website', design => {
   it('has a licence and small local thumbnail', async () => {
     const preview = await load(previewPath(design));
@@ -161,6 +181,8 @@ describe.each(copied)('the copied $name website', design => {
         projects: Array.from({ length: count }, (_, i) => newItem({ title: `Project ${i + 1}`, points: [`Student-made detail ${i + 1}`] })) };
     const template = say(await load(`imported/${design.id}/template.html`)), before = renderImported(p, template, { root: '/portfolio/', edit: true });
     expect(before).toContain('data-edit="name"');
+    // The editor waits for this element before it makes the words editable
+    expect(before.match(/\sid="main"/g)).toHaveLength(1);
     expect(before).toContain('data-add="projects"');
     expect([...before.matchAll(/data-item="projects\./g)]).toHaveLength(count);
     for (const project of p.projects) expect(before).toContain(`data-edit="projects.${project.id}.title"`);
@@ -187,7 +209,11 @@ describe.each(copied)('the copied $name website', design => {
     expect(Object.keys(inside).some(f => /\/(?:scene|three|pictures)\.js$/.test(f))).toBe(false);
     expect(requests.filter(f => f.startsWith('imported/'))).toEqual([
       `imported/${design.id}/template.html`, `imported/${design.id}/style.css`, `imported/${design.id}/LICENSE.txt`,
+      ...localFontPaths(design).map(path => `imported/${design.id}/${path}`),
     ]);
+    for (const path of localFontPaths(design)) {
+      expect(inside[`${folder}/${path}`]).toEqual(await load(`imported/${design.id}/${path}`));
+    }
     for (const [, file] of css.matchAll(/url\(\s*["']?([^)"']+)["']?\s*\)/g)) expect(files, file).toHaveProperty([file.trim()]);
     for (const project of p.projects) expect(html).toContain(project.points[0]);
   });
@@ -208,6 +234,50 @@ it('shows each DevPortfolio tool on its own chip and keeps the tools field edita
   expect(edit).toContain(`data-edit="projects.${project.id}.tools"`);
   expect(edit).toContain('Python, KiCad; C++ | &#60;Rust&#62;');
   expect(chips(edit)).toEqual([]);
+});
+
+it('keeps featured and remaining projects editable and exported once each', async () => {
+  const projects = Array.from({ length: 5 }, (_, index) => newItem({ title: 'Project ' + (index + 1) }));
+  const p = { ...newPortfolio(), design: 'navy', projects };
+  const template = say(await load('imported/navy/template.html'));
+  const html = renderImported(p, template, { root: '' });
+  const featured = html.match(/<ol class="featured-projects">([\s\S]*?)<\/ol>/)?.[1] ?? '';
+  const remaining = html.match(/<ul class="projects-grid">([\s\S]*?)<\/ul>\s*<\/div>/)?.[1] ?? '';
+  expect(featured.match(/<h3 class="project-title">[^<]+<\/h3>/g)).toEqual(
+    ['Project 1', 'Project 2', 'Project 3'].map(title => '<h3 class="project-title">' + title + '</h3>'),
+  );
+  expect(remaining).toContain('Project 4');
+  expect(remaining).toContain('Project 5');
+  expect(html.match(/<h3 class="project-title">/g)).toHaveLength(5);
+  expect(html).not.toContain('href="#contact"');
+  const edit = renderImported(p, template, { root: '', edit: true });
+  expect(edit.match(/data-item="projects\./g)).toHaveLength(5);
+  expect(edit).toContain('href="#contact"');
+});
+
+it('puts the sections a design names in its side column, once each', async () => {
+  const p = {
+    ...newPortfolio(), design: 'reactfolio', name: 'Aswin Raj Kumar',
+    skills: [newItem({ title: 'Languages', points: ['Python'] })],
+    experience: [newItem({ title: 'Lab assistant' })],
+    education: [newItem({ title: 'B.E. Mechanical' })],
+  };
+  const html = renderImported(p, say(await load('imported/reactfolio/template.html')), { root: '' });
+  const [main, side] = html.split('<div class="homepage-works">');
+  expect(side).toContain('id="skills"');
+  expect(side).toContain('id="experience"');
+  expect(main).toContain('id="education"');
+  for (const s of ['skills', 'experience', 'education']) expect(html.split(`id="${s}"`)).toHaveLength(2);
+});
+
+it('makes initials from the name and leaves the greeting out without one', async () => {
+  const template = say(await load('imported/cleanfolio/template.html'));
+  const page = (name: string) => renderImported({ ...newPortfolio(), design: 'cleanfolio', name }, template, { root: '' });
+  expect(page('Aswin Raj Kumar')).toContain('<p class="monogram">AK.</p>');
+  expect(page('vignesh')).toContain('<p class="monogram">V.</p>');
+  expect(page('<b> x')).toContain('<p class="monogram">&#60;X.</p>');
+  expect(page('')).toContain('<p class="monogram" hidden>');
+  expect(page('')).toContain('<span class="about__greeting" hidden>');
 });
 
 it('packs the website into one zip', async () => {

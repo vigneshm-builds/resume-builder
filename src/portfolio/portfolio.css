@@ -38,6 +38,15 @@
 .parts .tick { flex: 1; min-width: 0; }
 .parts small { color: var(--soft); }
 .folio-home { min-height: 100dvh; background: radial-gradient(120% 90% at 22% 0%, #eef0f2 0%, var(--ground) 42%, #d3d7db 100%); }
+.portfolio-home-layout { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
+.portfolio-home-scroll { min-height: 0; overflow: auto; scroll-padding-block: 1rem; }
+.use-design { border-top: 1px solid var(--line); background: var(--paper); padding-bottom: env(safe-area-inset-bottom); }
+.use-design .wrap { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding-block: .5rem; }
+.use-design p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.use-design .btn { flex: none; }
+.more-designs { margin-top: 1rem; }
+#root:has(> .update-notice):has(> .portfolio-home-layout) { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
+.update-notice ~ .portfolio-home-layout { height: auto; min-height: 0; }
 .folio-home .top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .folio-home .brand { text-decoration: none; }
 .folio-home main { padding-block: 2.5rem 5rem; }

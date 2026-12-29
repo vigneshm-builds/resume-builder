@@ -1,0 +1,36 @@
+{
+  "name": "Dev Portfolio",
+  "description": "An asymmetric introduction, violet highlights and understated cards.",
+  "author": "Mayank Agarwal",
+  "kind": "dark",
+  "fonts": [
+    "figtree",
+    "young-serif"
+  ],
+  "colours": [
+    {
+      "id": "iris",
+      "name": "Iris",
+      "set": {
+        "ink": "#f4f4f5",
+        "card": "#141417",
+        "key": "#b3a4ff",
+        "onkey": "#151024",
+        "sky": "#09090b"
+      }
+    },
+    {
+      "id": "orchid",
+      "name": "Orchid",
+      "set": {
+        "ink": "#3b2545",
+        "card": "#ffffff",
+        "key": "#7540a0",
+        "onkey": "#ffffff",
+        "sky": "#f4eff8"
+      }
+    }
+  ],
+  "repo": "https://github.com/mayankagarwal09/dev-portfolio",
+  "revision": "b079d4a5b0a145623b6e4c87672788b56dde7fe6"
+}

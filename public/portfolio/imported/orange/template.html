@@ -1,0 +1,198 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <details class="drawer">
+    <summary><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span class="sr-only">Menu</span></summary>
+    <nav aria-label="Sections"><ul>{{NAV}}</ul></nav>
+  </details>
+  <main id="main">
+    <header class="landing">
+      <div class="landing--left"><ul class="landing--social">{{SOCIAL_LINKS}}</ul></div>
+      {{PHOTO}}
+      <div class="landing--right">
+        <p class="role"{{ROLE_FIELD}}>{{ROLE}}</p>
+        <h1{{NAME_FIELD}}>{{NAME}}</h1>
+        <p class="landing--buttons">
+          <a class="pill pill--outline" href="{{HERO_HREF}}"{{HERO_LINK_HIDDEN}}>{{HERO_LABEL}}</a>
+          <a class="pill" href="#contact"{{CONTACT_HIDDEN}}>Contact</a>
+        </p>
+      </div>
+    </header>
+    <section id="about" class="about"{{ABOUT_HIDDEN}}>
+      <div class="line-styling" aria-hidden="true"><i></i><i></i><b></b></div>
+      <div class="about-body">
+        <div class="about-description">
+          <h2>Who I am</h2>
+          <p{{ABOUT_FIELD}}>{{ABOUT}}</p>
+        </div>
+        <svg class="art" viewBox="0 0 320 260" aria-hidden="true"><ellipse cx="160" cy="240" rx="140" ry="8" fill="var(--panel)"/><rect x="70" y="86" width="180" height="120" rx="10" fill="var(--panel)"/><rect x="82" y="98" width="156" height="96" rx="4" fill="var(--key)"/><path d="m132 126-20 20 20 20m56-40 20 20-20 20m-20-48-16 56" fill="none" stroke="var(--onkey)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M46 212h228l-12 20H58z" fill="var(--ink)"/><circle cx="266" cy="62" r="26" fill="none" stroke="var(--key)" stroke-width="6"/><circle cx="42" cy="120" r="9" fill="var(--key)"/><path d="M30 60h36M48 42v36" stroke="var(--ink)" stroke-width="6" stroke-linecap="round"/></svg>
+      </div>
+    </section>
+    {{SECTIONS}}
+    <section class="contacts" id="contact"{{CONTACT_HIDDEN}}>
+      <h2{{CLOSING_FIELD}}>{{CLOSING}}</h2>
+      <ul class="contacts--details">{{LINKS}}</ul>
+    </section>
+  </main>
+  <footer class="footer"><p>{{CREDIT}}</p></footer>
+</body>
+</html>
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="tool">
+<li class="tool-chip">{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li class="skill-chip"{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="contact-link">
+<li><a href="{{HREF}}">{{ICON}}<span>{{LABEL}}</span></a></li>
+</template>
+
+<template id="photo">
+<img class="landing--img" src="{{SRC}}" alt="{{ALT}}">
+</template>
+
+<template id="section-education">
+<section id="{{ID}}" class="path path--left">
+  <div class="path-description">
+    <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+    {{ITEMS}}
+    {{ADD}}
+  </div>
+  <svg class="art" viewBox="0 0 320 260" aria-hidden="true"><ellipse cx="160" cy="240" rx="140" ry="8" fill="var(--panel)"/><rect x="62" y="204" width="196" height="30" rx="5" fill="var(--key)"/><rect x="82" y="172" width="170" height="30" rx="5" fill="var(--ink)"/><rect x="70" y="140" width="170" height="30" rx="5" fill="var(--panel)"/><path d="M92 204v30M112 172v30M96 140v30" stroke="var(--sky)" stroke-width="5"/><path d="m160 34 98 40-98 40-98-40z" fill="var(--key)"/><path d="M108 96v28c30 18 74 18 104 0V96l-52 20z" fill="var(--ink)"/><path d="M244 80v42" stroke="var(--ink)" stroke-width="5"/><circle cx="244" cy="126" r="8" fill="var(--ink)"/></svg>
+</section>
+</template>
+
+<template id="item-education">
+<article class="path-card"{{ITEM}}>
+  <span class="path-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 5 2 10l10 5 10-5zM6 12.5V17c3.5 2.6 8.5 2.6 12 0v-4.5"/></svg></span>
+  <div class="path-details">
+    <p class="path-date"{{WHEN_FIELD}}>{{WHEN}}</p>
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="path-place"{{ORG_FIELD}}>{{ORG}}</p>
+    <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="go">{{GO}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+</article>
+</template>
+
+<template id="section-experience">
+<section id="{{ID}}" class="path path--right">
+  <svg class="art" viewBox="0 0 320 260" aria-hidden="true"><ellipse cx="160" cy="240" rx="140" ry="8" fill="var(--panel)"/><path d="M36 166h248v12H36z" fill="var(--key)"/><path d="M56 178v60M264 178v60" stroke="var(--key)" stroke-width="9"/><rect x="184" y="178" width="66" height="44" fill="var(--panel)"/><path d="M206 200h22" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><rect x="104" y="92" width="112" height="70" rx="6" fill="var(--ink)"/><circle cx="160" cy="127" r="9" fill="var(--sky)"/><path d="M92 160h136" stroke="var(--panel)" stroke-width="9" stroke-linecap="round"/><circle cx="70" cy="46" r="30" fill="var(--ink)"/><path d="M70 28v20l13 8" fill="none" stroke="var(--key)" stroke-width="5" stroke-linecap="round"/><path d="M250 164v-24h20v24zM260 138c-14-12-14-26-10-36 12 8 14 20 10 36zm2 0c2-16 10-24 22-28 0 14-8 24-22 28z" fill="var(--key)"/></svg>
+  <div class="path-description">
+    <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+    {{ITEMS}}
+    {{ADD}}
+  </div>
+</section>
+</template>
+
+<template id="item-experience">
+<article class="path-card"{{ITEM}}>
+  <span class="path-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8.5 8V5h7v3M3 13.5h18"/></svg></span>
+  <div class="path-details">
+    <p class="path-date"{{WHEN_FIELD}}>{{WHEN}}</p>
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="path-place"{{ORG_FIELD}}>{{ORG}}</p>
+    <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="go">{{GO}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+</article>
+</template>
+
+<template id="skills">
+<section id="{{ID}}" class="skills">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  {{ITEMS}}
+  {{ADD}}
+</section>
+</template>
+
+<template id="skill">
+<div class="skills-group"{{ITEM}}>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <ul class="skill-boxes"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+</div>
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="projects">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="projects--body">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="project">
+<article class="singleProject"{{ITEM}}>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p class="project--note"{{ORG_FIELD}}>{{ORG}}</p>
+  <p class="project--note"{{WHEN_FIELD}}>{{WHEN}}</p>
+  {{PICTURE}}
+  <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+  <ul class="go">{{GO}}</ul>
+  <p{{LINK_FIELD}}>{{LINK}}</p>
+</article>
+</template>
+
+<template id="project-photo">
+<img src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="achievement">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="achievement-cards">
+    {{ITEMS}}
+    {{ADD}}
+  </div>
+</section>
+</template>
+
+<template id="item">
+<article class="path-card"{{ITEM}}>
+  <span class="path-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/></svg></span>
+  <div class="path-details">
+    <p class="path-date"{{WHEN_FIELD}}>{{WHEN}}</p>
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="path-place"{{ORG_FIELD}}>{{ORG}}</p>
+    <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="go">{{GO}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+</article>
+</template>

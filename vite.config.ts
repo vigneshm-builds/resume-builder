@@ -23,7 +23,8 @@ export default defineConfig({
         runtimeCaching: [{
           urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/portfolio\/imported\/|\/assets\/imported-[\w-]+\.js$/.test(url.pathname),
           handler: 'NetworkFirst',
-          options: { cacheName: 'portfolio-imports' },
+          // These files are static. Font loading and ZIP export can send different Origin headers.
+          options: { cacheName: 'portfolio-imports', matchOptions: { ignoreVary: true } },
         }],
       },
       manifest: {

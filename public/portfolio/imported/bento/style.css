@@ -1,0 +1,118 @@
+/* Adapted from astro-bento-portfolio: its four-column card grid, intro, stack
+   and contact cards, and pixel-notched frames. The patterns are drawn in CSS. */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, h2, h3, p, li, a { overflow-wrap: break-word; min-width: 0; }
+img { display: block; max-width: 100%; }
+[id] { scroll-margin-top: var(--jump, 1.5rem); }
+a:focus-visible, summary:focus-visible { outline: 2px solid var(--key); outline-offset: 4px; }
+.sr-only, .skip-link:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip-link:focus { position: fixed; z-index: 9; inset: .5rem auto auto .5rem; padding: .5rem .8rem; background: var(--card); color: var(--ink); }
+summary { cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+
+:root {
+  --line: color-mix(in srgb, var(--ink) 24%, var(--sky));
+  --soft: color-mix(in srgb, var(--ink) 84%, var(--card));
+  --deep: color-mix(in srgb, var(--key) 34%, var(--card));
+  --step: 6px;
+  --notch: polygon(
+    0 calc(var(--step) * 2), var(--step) calc(var(--step) * 2), var(--step) var(--step), calc(var(--step) * 2) var(--step), calc(var(--step) * 2) 0,
+    calc(100% - var(--step) * 2) 0, calc(100% - var(--step) * 2) var(--step), calc(100% - var(--step)) var(--step), calc(100% - var(--step)) calc(var(--step) * 2), 100% calc(var(--step) * 2),
+    100% calc(100% - var(--step) * 2), calc(100% - var(--step)) calc(100% - var(--step) * 2), calc(100% - var(--step)) calc(100% - var(--step)), calc(100% - var(--step) * 2) calc(100% - var(--step)), calc(100% - var(--step) * 2) 100%,
+    calc(var(--step) * 2) 100%, calc(var(--step) * 2) calc(100% - var(--step)), var(--step) calc(100% - var(--step)), var(--step) calc(100% - var(--step) * 2), 0 calc(100% - var(--step) * 2));
+}
+body {
+  margin: 0; color: var(--ink); background-color: var(--sky); font: .95rem/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  background-image: linear-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+a { color: var(--key); text-underline-offset: .25em; }
+h1, h2, h3 { line-height: 1.25; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.05rem; }
+.menu, .bento-grid, footer { width: min(1180px, 100% - 2.5rem); margin: 0 auto; }
+.menu ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem 1.5rem; padding: 1.3rem 0; }
+.menu a { color: var(--ink); }
+.menu a:hover { color: var(--key); }
+
+/* Each card is a line-coloured shape with a slightly smaller card on top. */
+.card { position: relative; isolation: isolate; min-width: 0; padding: 1.75rem; background: var(--line); clip-path: var(--notch); }
+.card::before { content: ""; position: absolute; z-index: -1; inset: 2px; background: var(--card); clip-path: var(--notch); }
+.card a:focus-visible { outline-offset: 2px; }
+.bento-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+
+.intro { grid-column: span 3; display: flex; align-items: center; justify-content: space-between; gap: 2rem; min-height: 21rem; padding: 2rem; }
+.intro__text { min-width: 0; flex: 1; }
+.intro h1 { font-size: clamp(2rem, 4.4vw, 3.3rem); letter-spacing: -.04em; }
+.intro__role { margin-top: .4rem; color: var(--key); font-size: 1.1rem; }
+.intro__about { max-width: 34rem; margin-top: 1.2rem; }
+.intro__go { margin-top: 1.5rem; }
+.button { display: inline-block; padding: .7rem 1.2rem; background: var(--key); color: var(--onkey); font-weight: 700; text-decoration: none; clip-path: var(--notch); --step: 4px; }
+.button:hover { background: var(--ink); color: var(--sky); }
+.button:focus-visible { outline: 0; text-decoration: underline; background: var(--ink); color: var(--sky); }
+.intro__photo { flex: 0 0 min(250px, 36%); align-self: center; aspect-ratio: 1; clip-path: var(--notch); --step: 10px; background: var(--deep); }
+.intro__photo img { width: 100%; height: 100%; object-fit: cover; }
+
+.stack { grid-area: 1 / 4 / span 2 / span 1; }
+.stack__group { margin-top: 1.4rem; }
+.stack__group h3 { color: var(--soft); font-size: .95rem; font-weight: 500; }
+.chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .7rem; }
+.skill-chip, .tool-chip { max-width: 100%; padding: .22rem .6rem; border: 1px solid var(--line); border-radius: 7px; background: var(--sky); font-size: .85rem; }
+.contact { grid-area: 2 / 1; }
+.contact ul { display: grid; gap: .8rem; margin-top: 1.4rem; }
+.contact a { display: inline-flex; align-items: center; gap: .6rem; }
+.contact svg { flex: none; }
+.experience { grid-area: 2 / 2 / span 1 / span 2; }
+.bento-grid:not(:has(> .stack)) .intro { grid-column: 1 / -1; }
+.bento-grid:not(:has(> .stack)) .experience { grid-column: 2 / -1; }
+.bento-grid:not(:has(> .experience)) .contact { grid-column: span 3; }
+.contact[hidden] ~ .experience { grid-column: 1 / span 3; }
+.bento-grid:not(:has(> .experience)) .contact ul { display: flex; flex-wrap: wrap; gap: .8rem 2rem; }
+.entry { margin-top: 1.1rem; }
+.entry + .entry { padding-top: 1.1rem; border-top: 2px dotted var(--line); }
+.entry__when { color: var(--key); font-size: .88rem; }
+.note { color: var(--soft); font-size: .9rem; }
+.points { margin-top: .5rem; }
+.points li + li { margin-top: .3rem; }
+.go:not(:empty) { margin-top: .9rem; }
+.record { grid-column: span 2; }
+.experience.record { grid-column: 2 / span 2; }
+.bento-grid:not(:has(> .stack)) .experience.record { grid-column: 2 / -1; }
+.contact[hidden] ~ .experience.record { grid-column: 1 / span 3; }
+.bento-grid:not(:has(> .education)) .awards, .bento-grid:not(:has(> .awards)) .education { grid-column: 1 / -1; }
+
+/* Projects sit in their own row of small cards behind a pixel title card. */
+.works { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
+.works__title { display: flex; align-items: center; min-height: 5rem; padding-block: 1.1rem; grid-column: 1 / -1; }
+.works__title::after { content: ""; position: absolute; z-index: -1; inset: 2px; clip-path: var(--notch); background: conic-gradient(var(--deep) 25%, transparent 0 50%, var(--deep) 0 75%, transparent 0) 0 0 / 36px 36px; mask-image: linear-gradient(90deg, transparent 32%, #000); }
+.work { display: flex; flex-direction: column; padding: 1.4rem; }
+.work__picture { width: 100%; margin-bottom: 1rem; aspect-ratio: 16 / 10; object-fit: cover; clip-path: var(--notch); --step: 4px; }
+.work .go { margin-top: auto; padding-top: 1rem; }
+@media (min-width: 641px) {
+  .works:has(> .work:nth-child(3):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .works:has(> .work:nth-child(2):last-child) { grid-template-columns: minmax(0, 1fr); }
+  .works > .work:nth-child(2):last-child .work__picture { max-width: 30rem; }
+}
+@media (min-width: 1001px) { .works:has(> .work:nth-child(4):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+footer { padding: 2rem 0; text-align: center; font-size: .85rem; color: var(--soft); }
+
+@media (max-width: 1000px) {
+  .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .intro, .experience.record, .bento-grid .experience.record, .bento-grid:not(:has(> .stack)) .contact { grid-area: auto; grid-column: 1 / -1; }
+  .stack, .contact { grid-area: auto; }
+  .contact[hidden] ~ .stack, .bento-grid:not(:has(> .experience)) .contact { grid-column: auto; }
+  .contact[hidden] ~ .stack { grid-column: 1 / -1; }
+  .record { grid-column: span 1; }
+}
+@media (max-width: 640px) {
+  .menu, .bento-grid, footer { width: calc(100% - 1.5rem); }
+  .bento-grid { grid-template-columns: minmax(0, 1fr); }
+  .bento-grid > .card, .bento-grid > .card.record { grid-column: 1 / -1 !important; }
+  .card { padding: 1.4rem; }
+  .intro { flex-direction: column-reverse; align-items: flex-start; min-height: 0; }
+  .intro__text { flex: none; max-width: 100%; }
+  .intro__photo { flex: none; align-self: flex-start; width: 170px; }
+}

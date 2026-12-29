@@ -1,0 +1,141 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div id="top">
+    <nav class="site-nav" aria-label="Sections"><ul>{{NAV}}</ul></nav>
+  </div>
+  <main id="main">
+    <header id="hero">
+      <div class="container">
+        <h1 class="hero-title"><span{{GREETING_HIDDEN}}>Hi, my name is </span><span class="text-color-main"{{NAME_FIELD}}>{{NAME}}</span></h1>
+        <p class="hero-role"{{ROLE_FIELD}}>{{ROLE}}</p>
+        <p class="hero-cta"{{HERO_LINK_HIDDEN}}><a class="cta-btn cta-btn--hero" href="{{HERO_HREF}}">{{HERO_LABEL}}</a></p>
+      </div>
+    </header>
+    <section id="about"{{ABOUT_HIDDEN}}>
+      <div class="container">
+        <h2 class="section-title">About me</h2>
+        <div class="about-wrapper">
+          {{PHOTO}}
+          <p class="about-wrapper__info"{{ABOUT_FIELD}}>{{ABOUT}}</p>
+        </div>
+      </div>
+    </section>
+    <div class="middle">{{SECTIONS}}</div>
+    <section id="contact"{{CONTACT_HIDDEN}}>
+      <div class="container">
+        <h2 class="section-title"{{CLOSING_FIELD}}>{{CLOSING}}</h2>
+        <p{{EMAIL_HIDDEN}}><a class="cta-btn cta-btn--resume" href="{{EMAIL_HREF}}">{{EMAIL}}</a></p>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+    <a class="back-to-top" href="#top"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m5 15 7-7 7 7"/></svg><span class="sr-only">Back to top</span></a>
+    <ul class="social-links">{{LINKS}}</ul>
+    <hr>
+    <p>{{CREDIT}}</p>
+  </footer>
+</body>
+</html>
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="tool">
+<li class="tool-chip">{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li class="skill-chip"{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="photo">
+<img class="about-wrapper__image" src="{{SRC}}" alt="{{ALT}}">
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="band">
+  <div class="container">
+    <h2 class="section-title"{{TITLE_FIELD}}>{{TITLE}}</h2>
+    {{ITEMS}}
+    {{ADD}}
+  </div>
+</section>
+</template>
+
+<template id="project">
+<article class="project-wrapper"{{ITEM}}>
+  <div class="project-wrapper__text">
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="note"{{ORG_FIELD}}>{{ORG}}</p>
+    <p class="note"{{WHEN_FIELD}}>{{WHEN}}</p>
+    <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="go">{{GO}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+  {{PICTURE}}
+</article>
+</template>
+
+<template id="project-photo">
+<img class="project-wrapper__image" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+</template>
+
+<template id="project-link">
+<li><a class="cta-btn cta-btn--hero" href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="skill">
+<article class="row"{{ITEM}}>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <ul class="skills"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+</article>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="band">
+  <div class="container">
+    <h2 class="section-title"{{TITLE_FIELD}}>{{TITLE}}</h2>
+    {{ITEMS}}
+    {{ADD}}
+  </div>
+</section>
+</template>
+
+<template id="item">
+<article class="row"{{ITEM}}>
+  <div>
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="note"{{WHEN_FIELD}}>{{WHEN}}</p>
+  </div>
+  <div class="row__body">
+    <p class="row__place"{{ORG_FIELD}}>{{ORG}}</p>
+    <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="go">{{GO}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+</article>
+</template>

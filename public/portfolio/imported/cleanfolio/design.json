@@ -1,0 +1,35 @@
+{
+  "name": "Cleanfolio",
+  "description": "A centred introduction, simple project cards and outlined links.",
+  "author": "Raj Shekhar",
+  "kind": "simple",
+  "fonts": [
+    "figtree"
+  ],
+  "colours": [
+    {
+      "id": "blue",
+      "name": "Blue",
+      "set": {
+        "ink": "#25282a",
+        "card": "#ffffff",
+        "key": "#24659a",
+        "onkey": "#ffffff",
+        "sky": "#fafafa"
+      }
+    },
+    {
+      "id": "slate",
+      "name": "Slate",
+      "set": {
+        "ink": "#dadaff",
+        "card": "#2a2f4c",
+        "key": "#a5b3ea",
+        "onkey": "#1c2036",
+        "sky": "#23283e"
+      }
+    }
+  ],
+  "repo": "https://github.com/rjshkhr/cleanfolio",
+  "revision": "d8b1b55a7eb2407815159bef83d710f7319a2282"
+}

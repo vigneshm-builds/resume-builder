@@ -1,0 +1,33 @@
+{
+  "name": "Navy",
+  "description": "A navy page with mint accents, a focused experience section and quiet project cards.",
+  "author": "Brittany Chiang",
+  "kind": "dark",
+  "fonts": [],
+  "colours": [
+    {
+      "id": "mint",
+      "name": "Mint",
+      "set": {
+        "ink": "#e2edff",
+        "card": "#112240",
+        "key": "#64ffda",
+        "onkey": "#0a192f",
+        "sky": "#0a192f"
+      }
+    },
+    {
+      "id": "ice",
+      "name": "Ice",
+      "set": {
+        "ink": "#edf7ff",
+        "card": "#17334a",
+        "key": "#9bdefd",
+        "onkey": "#071e30",
+        "sky": "#0b2437"
+      }
+    }
+  ],
+  "repo": "https://github.com/bchiang7/v4",
+  "revision": "539cef0bf60cad438499a69d76dba2c27cc16c9a"
+}

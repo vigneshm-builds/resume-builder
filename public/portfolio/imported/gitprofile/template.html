@@ -1,0 +1,133 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+  <div class="profile-layout">
+    <aside class="profile-column" aria-label="Profile and background">
+      <header class="card avatar-card">
+        {{PHOTO}}
+        <h1{{NAME_FIELD}}>{{NAME}}</h1>
+        <p class="role"{{ROLE_FIELD}}>{{ROLE}}</p>
+        <section class="bio" id="about"{{ABOUT_HIDDEN}}>
+          <h2>About</h2>
+          <p{{ABOUT_FIELD}}>{{ABOUT}}</p>
+        </section>
+      </header>
+      <section class="card details-card" id="contact"{{CONTACT_HIDDEN}}>
+        <h2 class="card-title"{{CLOSING_FIELD}}>{{CLOSING}}</h2>
+        <ul class="detail-rows">{{LINKS}}</ul>
+      </section>
+      {{OTHER_SECTIONS}}
+    </aside>
+    <main id="main" class="project-column">{{PROJECTS}}</main>
+  </div>
+  <footer class="site-footer"><p>{{CREDIT}}</p></footer>
+</body>
+</html>
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="contact-link">
+<li><a href="{{HREF}}">{{ICON}}<span>{{VALUE}}</span><span class="detail-arrow" aria-hidden="true">↗</span></a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}} <span aria-hidden="true">↗</span></a></li>
+</template>
+
+<template id="photo">
+<img class="photo avatar" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+</template>
+
+<template id="project-photo">
+<img class="shot project-avatar" src="{{SRC}}" alt="{{ALT}}" loading="lazy">
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li class="skill-chip"{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="tool">
+<li class="tool-chip">{{VALUE}}</li>
+</template>
+
+<template id="skills">
+<section id="{{ID}}" class="card skill-card">
+  <h2 class="card-title"{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="skill-groups">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="card record-card">
+  <h2 class="card-title"{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <ol class="record-timeline">{{ITEMS}}</ol>
+  {{ADD}}
+</section>
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="projects-panel">
+  <header class="projects-header">
+    <span class="projects-icon" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H4v16h16v-8M15 4h5v5M20 4 10 14"/></svg>
+    </span>
+    <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  </header>
+  <div class="projects-grid">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="project">
+<article class="project-card"{{ITEM}}>
+  <div class="project-content">
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="project-meta"{{ORG_FIELD}}>{{ORG}}</p>
+    <p class="project-meta"{{WHEN_FIELD}}>{{WHEN}}</p>
+    {{PICTURE}}
+    <ul class="description"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  </div>
+  <div class="project-links">
+    <ul class="tool-chips" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+    <p class="field"{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="actions">{{GO}}</ul>
+    <p class="field"{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+</article>
+</template>
+
+<template id="item">
+<li class="record"{{ITEM}}>
+  <p class="date"{{WHEN_FIELD}}>{{WHEN}}</p>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p class="institution"{{ORG_FIELD}}>{{ORG}}</p>
+  <ul class="description"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <ul class="tool-chips" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+  <p class="field"{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+  <ul class="actions">{{GO}}</ul>
+  <p class="field"{{LINK_FIELD}}>{{LINK}}</p>
+</li>
+</template>
+
+<template id="skill">
+<div class="skill-group"{{ITEM}}>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <ul class="skill-chips"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+</div>
+</template>

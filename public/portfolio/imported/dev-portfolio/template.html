@@ -1,0 +1,185 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a class="brand" href="#main"{{INITIALS_HIDDEN}} aria-label="Top of the page">{{INITIALS}}</a>
+      <nav class="navbar-links" aria-label="Sections"><ul>{{NAV}}</ul></nav>
+      <details class="navbar-menu">
+        <summary><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg><span class="sr-only">Menu</span></summary>
+        <nav aria-label="Sections"><ul>{{NAV}}</ul></nav>
+      </details>
+    </div>
+  </header>
+  <main id="main">
+    <div class="hero">
+      <div class="bento">
+        <div class="tile hero-intro">
+          <h1 class="hero-name"{{NAME_FIELD}}>{{NAME}}</h1>
+          <p class="hero-roles"{{ROLE_FIELD}}>{{ROLE}}</p>
+          <p class="hero-cta">
+            <a class="btn-pill btn-accent" href="{{HERO_HREF}}"{{HERO_LINK_HIDDEN}}>{{HERO_LABEL}}</a>
+            <a class="btn-pill btn-ghost" href="#contact"{{CONTACT_HIDDEN}}>Contact</a>
+          </p>
+        </div>
+        <div class="tile tile--accent monogram"{{INITIALS_HIDDEN}}>
+          <span class="monogram-mark" aria-hidden="true">{{INITIALS}}</span>
+          <span class="monogram-label">Portfolio</span>
+        </div>
+        <div class="tile hero-social"{{CONTACT_HIDDEN}}>
+          <p class="tile-label">Find me</p>
+          <ul class="social">{{LINKS}}</ul>
+        </div>
+      </div>
+    </div>
+    <section id="about" class="content"{{ABOUT_HIDDEN}}>
+      <h2 class="header">About</h2>
+      <div class="bento about-bento">
+        <div class="tile about-bio-tile"><p{{ABOUT_FIELD}}>{{ABOUT}}</p></div>
+        {{PHOTO}}
+      </div>
+    </section>
+    {{SECTIONS}}
+    <section id="contact" class="content"{{CONTACT_HIDDEN}}>
+      <h2 class="header"{{CLOSING_FIELD}}>{{CLOSING}}</h2>
+      <ul class="social social--centre">{{LINKS}}</ul>
+    </section>
+  </main>
+  <footer><p>{{CREDIT}}</p></footer>
+</body>
+</html>
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="tool">
+<li class="tool-chip">{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li class="skill-chip"{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="photo">
+<div class="tile about-image-tile"><img src="{{SRC}}" alt="{{ALT}}"></div>
+</template>
+
+<template id="skills">
+<section id="{{ID}}" class="content">
+  <h2 class="header"{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="bento skills-bento">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="skill">
+<article class="tile skill-category-tile"{{ITEM}}>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <ul class="skill-grid"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+</article>
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="content">
+  <h2 class="header"{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="bento projects-bento">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="project">
+<article class="tile project-card"{{ITEM}}>
+  {{PICTURE}}
+  <div class="project-card__body">
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="note"{{ORG_FIELD}}>{{ORG}}</p>
+    <p class="note"{{WHEN_FIELD}}>{{WHEN}}</p>
+    <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  </div>
+  <div class="project-card__footer">
+    <ul class="go">{{GO}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+    <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+  </div>
+</article>
+</template>
+
+<template id="project-photo">
+<div class="project-card__media"><img src="{{SRC}}" alt="{{ALT}}" loading="lazy"></div>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="content">
+  <h2 class="header"{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="tl">{{ITEMS}}</div>
+  {{ADD}}
+</section>
+</template>
+
+<template id="item">
+<article class="tl-item"{{ITEM}}>
+  <span class="tl-node--icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/></svg></span>
+  <div class="tl-card">
+    <p class="tl-date"{{WHEN_FIELD}}>{{WHEN}}</p>
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="tl-subtitle"{{ORG_FIELD}}>{{ORG}}</p>
+    <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="go">{{GO}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+</article>
+</template>
+
+<template id="item-education">
+<article class="tl-item"{{ITEM}}>
+  <span class="tl-node--icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 5 2 10l10 5 10-5zM6 12.5V17c3.5 2.6 8.5 2.6 12 0v-4.5"/></svg></span>
+  <div class="tl-card">
+    <p class="tl-date"{{WHEN_FIELD}}>{{WHEN}}</p>
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="tl-subtitle"{{ORG_FIELD}}>{{ORG}}</p>
+    <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="go">{{GO}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+</article>
+</template>
+
+<template id="item-experience">
+<article class="tl-item"{{ITEM}}>
+  <span class="tl-node--dot" aria-hidden="true"></span>
+  <div class="tl-card">
+    <p class="tl-date"{{WHEN_FIELD}}>{{WHEN}}</p>
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p class="tl-subtitle"{{ORG_FIELD}}>{{ORG}}</p>
+    <ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <ul class="tools" aria-label="Tools"{{TOOLS_CHIPS_HIDDEN}}>{{TOOLS_CHIPS}}</ul>
+<p{{TOOLS_EDITOR}}>{{TOOLS_EDIT_VALUE}}</p>
+    <ul class="go">{{GO}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+  </div>
+</article>
+</template>
