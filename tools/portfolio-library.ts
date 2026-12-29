@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
+import type { SectionKey } from '../src/portfolio/model';
 import type { Colours, Design, LocalFont } from '../src/portfolio/designs';
 
 const moduleName = 'virtual:portfolio-designs';
@@ -8,6 +9,7 @@ const moduleId = '\0' + moduleName;
 const licencePage = 'portfolio/licences.html';
 const key = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const fontExtension = /\.(?:woff2?|ttf|otf|eot)$/i;
+const sectionKeys: readonly SectionKey[] = ['projects', 'experience', 'skills', 'education', 'awards'];
 const kinds = ['dark', 'light', 'simple'] as const;
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
@@ -80,7 +82,9 @@ export function readDesignLibrary(publicDir: string): { design: Design; licence:
         return { id: colour.id, name: colour.name, set };
       });
       if (new Set(colours.map(colour => colour.id)).size !== colours.length) fail('colour ids must be unique.');
-      return { design: { id, name, about, kind, fonts, localFonts, colours, upstream: { author, repo, revision } }, licence, fontNotices };
+      const order = parsed.order;
+      if (order !== undefined && (!Array.isArray(order) || order.length !== sectionKeys.length || new Set(order).size !== order.length || order.some(part => !sectionKeys.includes(part)))) fail('order must list each portfolio section once.');
+      return { design: { id, name, about, kind, fonts, localFonts, colours, order: order as SectionKey[] | undefined, upstream: { author, repo, revision } }, licence, fontNotices };
     })
     .sort((a, b) => a.design.name.localeCompare(b.design.name, 'en'));
 }

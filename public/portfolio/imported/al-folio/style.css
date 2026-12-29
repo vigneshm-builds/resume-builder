@@ -1,0 +1,53 @@
+/* Adapted for Resume Builder. See LICENSE.txt and the notices alongside the font files. */
+@font-face{font-family:"Roboto";src:url(fonts/roboto.woff2) format("woff2");font-style:normal;font-weight:300 700;font-display:swap}
+
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth}
+body{margin:0;background:var(--sky);color:var(--ink);line-height:1.55;overflow-wrap:anywhere}
+img{max-width:100%;display:block}
+h1,h2,h3,p{margin:0}
+ul{padding:0;margin:0}
+a{color:var(--key);text-underline-offset:.18em}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+[hidden]{display:none!important}
+main{min-width:0}
+section[id]{scroll-margin-top:5rem}
+.mobile-menu{display:none}.mobile-menu summary{cursor:pointer;list-style:none;display:grid;place-content:center;min-width:3rem;min-height:2.75rem}.mobile-menu summary span{display:block;height:2px;width:1.125rem;background:currentColor;box-shadow:0 -.32rem currentColor,0 .32rem currentColor}.mobile-menu nav{position:absolute;z-index:4;top:100%;right:0;min-width:min(14rem,88vw);max-width:88vw;padding:.75rem 1rem;background:var(--card);border:1px solid var(--accent);border-radius:.35rem}.mobile-menu nav ul{display:grid;gap:.45rem;list-style:none}.mobile-menu nav a{display:block;padding:.3rem .25rem;text-decoration:none}.mobile-menu nav a:hover{text-decoration:underline}
+@media(max-width:720px){.desktop-nav{display:none}.mobile-menu{display:block}}
+@media(max-width:720px){.top .wrap{position:relative;display:flex;justify-content:flex-end}.bio .profile{float:none;width:min(100%,25rem);margin:0 auto .9rem}.bio .profile-initials{aspect-ratio:3/4}.paper:not(:has(.project-photo)){grid-template-columns:minmax(0,1fr)}.paper .when{font-size:.9rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{font:1rem/1.55 Roboto,Arial,sans-serif;background:var(--sky);font-weight:300}
+.wrap{width:min(100% - 2.5rem,63.25rem);margin:auto}
+.top{position:sticky;top:0;z-index:1;background:var(--card);box-shadow:0 1px 3px #0002}
+.top ul{display:flex;flex-wrap:wrap;justify-content:flex-end;list-style:none;gap:.1rem .95rem}
+.top a{color:var(--ink);display:block;padding:.85rem .1rem;text-decoration:none}
+.top .active,.top a:hover{color:var(--key)}
+main.wrap{padding:3.25rem 0 3rem}
+h1{font-size:clamp(2rem,4vw,2.55rem);font-weight:400;line-height:1.17;letter-spacing:-.02em}
+.subtitle{font-weight:400;margin:.4rem 0 .8rem;color:var(--key)}
+.bio{display:flow-root;margin-bottom:2.1rem}
+.bio > p{max-width:62ch}
+.profile{float:right;width:min(36%,19rem);margin:0 0 .95rem 1.7rem}
+.profile-initials,.portrait{width:100%;aspect-ratio:3/4;border-radius:.2rem;object-fit:cover;box-shadow:0 .15rem .4rem #0002}
+.profile-initials{display:grid;place-items:center;font-size:clamp(2.4rem,6vw,5rem);font-weight:300;background:linear-gradient(155deg,#f1f0f1,#dcd9dc);color:#414043}
+.profile:has(.portrait) .profile-initials{display:none}
+h2{font-size:clamp(1.46rem,2.8vw,2rem);font-weight:300;line-height:1.2}
+h3{font-size:1rem;font-weight:500;line-height:1.35}
+.records{margin-block:1.6rem 2.1rem}
+.records h2{margin-bottom:.75rem}
+.items{display:grid;gap:.7rem}
+.dated,.news,.paper{display:grid;grid-template-columns:minmax(5.5rem,12rem) minmax(0,1fr);gap:.65rem}
+.dated .when,.news .when{font-size:.9rem;font-weight:600}
+.news h3{font-weight:400;color:var(--key)}
+.paper{grid-template-columns:minmax(0,1fr) auto;padding-block:.8rem;border-bottom:1px solid #e8e4e7}
+.paper .project-photo{width:100%;max-width:22rem;height:auto;margin-bottom:.35rem}
+.paper:has(.project-photo){grid-template-columns:minmax(6rem,15rem) minmax(0,1fr) auto}
+.org,.tools,.when,.points{color:var(--muted)}
+.points{padding-inline-start:1.15rem}
+.skill-chips,.go,.contact ul{display:flex;flex-wrap:wrap;gap:.4rem .75rem;list-style:none;padding:0}
+.skill-chips li{border:1px solid #d9ced7;border-radius:.3rem;padding:.1rem .55rem}
+.contact{text-align:center;padding:1rem 0 0}
+.contact ul{justify-content:center;margin-top:1rem}
+.contact a{display:inline-flex;align-items:center;gap:.3rem;color:var(--ink)}
+footer{padding:.55rem 1.25rem;background:#1c1c1c;color:#fff;text-align:center;font-size:.875rem}
+@media(max-width:650px){.top ul{justify-content:flex-start;line-height:1.25}.top a{padding:.55rem 0}.profile{width:38%;margin-left:.8rem}.dated,.news{grid-template-columns:minmax(0,1fr);gap:.15rem}.dated:has(.when),.news:has(.when){grid-template-columns:minmax(4.35rem,.34fr) minmax(0,1fr);gap:.5rem}.paper:has(.project-photo){grid-template-columns:minmax(0,1fr)}}

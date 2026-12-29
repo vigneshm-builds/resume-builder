@@ -1,0 +1,114 @@
+<!-- Adapted for Resume Builder from https://github.com/ayush013/folio at 73b987dc9edce7378c40b8ebe5c340069dbca27e. See LICENSE.txt. -->
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+<header class="masthead">
+  <a href="#main" class="outline-mark" aria-label="Back to the top"><span aria-hidden="true"></span></a>
+  <details class="menu"><summary>Menu</summary><nav aria-label="Sections"><ul>{{NAV}}</ul></nav></details>
+</header>
+<main id="main" tabindex="-1">
+  <section class="intro">
+    <div class="intro-text">
+      <p class="hello"{{INTRO_FIELD}}>{{INTRO}}</p>
+      <h1{{NAME_FIELD}}>{{NAME}}</h1>
+      <p class="role"{{ROLE_FIELD}}>{{ROLE}}</p>
+      <ul class="social">{{SOCIAL_LINKS}}</ul>
+      <a class="button" href="{{HERO_HREF}}"{{HERO_LINK_HIDDEN}}>{{HERO_LABEL}}</a>
+    </div>
+    <div class="workstation">
+      {{PHOTO}}
+      <div class="monitor" aria-hidden="true"><div class="monitor-bar"></div><div class="code-lines"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="window"></div></div>
+    </div>
+  </section>
+  <section id="about" class="about"{{ABOUT_HIDDEN}}>
+    <p{{ABOUT_FIELD}}>{{ABOUT}}</p>
+  </section>
+  {{SECTIONS}}
+  <section id="contact" class="end"{{CONTACT_HIDDEN}}><h2{{CLOSING_FIELD}}>{{CLOSING}}</h2><ul class="social">{{LINKS}}</ul></section>
+</main>
+<footer class="credit">{{CREDIT}}</footer>
+</body>
+</html>
+</template>
+
+<template id="default-intro">
+Hello
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="contact-link">
+<li><a href="{{HREF}}">{{ICON}}<span>{{LABEL}}</span></a></li>
+</template>
+
+<template id="project-link">
+<li><a href="{{HREF}}">{{LABEL}} <span aria-hidden="true">↗</span></a></li>
+</template>
+
+<template id="photo">
+<img src="{{SRC}}" alt="{{ALT}}" class="portrait" width="480" height="480">
+</template>
+
+<template id="project-photo">
+<img src="{{SRC}}" alt="{{ALT}}" class="project-photo" width="480" height="300" loading="lazy">
+</template>
+
+<template id="section-experience">
+<section id="{{ID}}" class="list timeline"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="timeline-entries">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="item-experience">
+<article class="timeline-entry"{{ITEM}}><div><p class="when"{{WHEN_FIELD}}>{{WHEN}}</p><h3{{TITLE_FIELD}}>{{TITLE}}</h3><p class="org"{{ORG_FIELD}}>{{ORG}}</p></div><div><ul class="points"{{POINTS_HIDDEN}}>{{POINTS}}</ul><p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p><ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></div></article>
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="projects list"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="gallery">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="list"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="entries">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="project">
+<article class="project"{{ITEM}}>{{PICTURE}}<div class="project-copy"><h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></div></article>
+</template>
+
+<template id="item">
+<article class="entry"{{ITEM}}><h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></article>
+</template>
+
+<template id="project-panel">
+<div class="project-panel" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+</template>

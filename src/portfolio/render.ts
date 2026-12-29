@@ -8,12 +8,13 @@ const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c').replace(
 export interface Options {
   /** Where the design files are. Empty in a downloaded website. */ root: string;
   /** Shows empty places to type in, and marks what each piece of text is */ edit?: boolean;
+  /** Skip animation scripts for small thumbnails. */ still?: boolean;
   /** Turns a stored picture into an address */ picture?: (id: string, data: string) => string;
 }
 const mail = (s: string) => /^[^\s@<>"']+@[^\s@<>"']+$/.test(s);
 
 /** The whole page as real HTML, so it can be read without 3D, by search engines and by screen readers */
-export function renderSite(p: Portfolio, { root, edit = false, picture = (_, data) => data }: Options): string {
+export function renderSite(p: Portfolio, { root, edit = false, still = false, picture = (_, data) => data }: Options): string {
   const design = designById(p.design), colours = coloursOf(design, p.colours).set;
   /** One piece of text. Left out when empty, unless it can be typed in. */
   const text = (tag: string, path: string, value: string, hint: string, cls = '') => {
@@ -118,7 +119,7 @@ ${root ? `<link rel="stylesheet" href="${esc(root)}base.css">\n<link rel="styles
 </main>
 <button type="button" id="still" hidden>Pause motion</button>
 <script type="application/json" id="portfolio-data">${json(data)}</script>
-${root ? `<script src="${esc(root)}three.js"></script>\n<script src="${esc(root)}kit.js"></script>\n<script src="${esc(root)}scenes/${design.id}.js"></script>` : '<script src="three.js"></script>\n<script src="pictures.js"></script>\n<script src="scene.js"></script>'}
+${still ? '' : root ? `<script src="${esc(root)}three.js"></script>\n<script src="${esc(root)}kit.js"></script>\n<script src="${esc(root)}scenes/${design.id}.js"></script>` : '<script src="three.js"></script>\n<script src="pictures.js"></script>\n<script src="scene.js"></script>'}
 </body>
 </html>
 `;

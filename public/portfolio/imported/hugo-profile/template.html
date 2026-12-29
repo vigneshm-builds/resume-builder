@@ -1,0 +1,115 @@
+<!-- Adapted for Resume Builder from https://github.com/gurusabarish/hugo-profile at 5fc40a91d6bab447e6e8685e05bbf47f39b214dd. See LICENSE.txt. -->
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{TITLE}}</title><meta name="description" content="{{SUMMARY}}"><link href="{{CSS}}" rel="stylesheet"></head>
+<body>
+<header class="band" id="top"><div class="wrap">
+  <a class="brand" href="#top"><b{{INITIALS_HIDDEN}}>{{INITIALS}}</b><span>{{NAME}}</span></a>
+  <nav class="desktop-nav" aria-label="Sections"><ul>{{NAV}}</ul></nav><details class="mobile-menu"><summary aria-label="Menu"><span aria-hidden="true"></span></summary><nav aria-label="Sections"><ul>{{NAV}}</ul></nav></details>
+</div></header>
+<main id="main" tabindex="-1">
+  <section class="hero wrap">
+    <div><p class="hello"{{INTRO_FIELD}}>{{INTRO}}</p><h1{{NAME_FIELD}}>{{NAME}}</h1><p class="role"{{ROLE_FIELD}}>{{ROLE}}</p><p class="hero-summary"{{ABOUT_HIDDEN}}>{{ABOUT_EXCERPT}}</p>
+      <ul class="social">{{SOCIAL_LINKS}}</ul><a class="outline" href="{{HERO_HREF}}"{{HERO_LINK_HIDDEN}}>{{HERO_LABEL}}</a></div>
+    <div class="picture">{{PHOTO}}<span class="initials" aria-hidden="true"{{INITIALS_HIDDEN}}>{{INITIALS}}</span></div>
+  </section>
+  <section class="bio wrap" id="about"{{ABOUT_HIDDEN}}><h2{{ABOUT_TITLE_FIELD}}>{{ABOUT_TITLE}}</h2>
+    <div class="bio-content"><p{{ABOUT_FIELD}}>{{ABOUT}}</p></div>
+  </section>
+  <div class="wrap content">{{SECTIONS}}
+    <section class="end" id="contact"{{CONTACT_HIDDEN}}><h2{{CLOSING_FIELD}}>{{CLOSING}}</h2><ul class="social">{{LINKS}}</ul></section>
+  </div>
+</main><footer class="credit wrap">{{CREDIT}}</footer></body>
+</html>
+</template>
+
+<template id="default-intro">
+Hi, my name is
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="contact-link">
+<li><a href="{{HREF}}">{{ICON}}<span>{{LABEL}}</span></a></li>
+</template>
+
+<template id="project-link">
+<li><a href="{{HREF}}">{{LABEL}} <span aria-hidden="true">↗</span></a></li>
+</template>
+
+<template id="photo">
+<img src="{{SRC}}" alt="{{ALT}}" class="portrait" width="480" height="480">
+</template>
+
+<template id="project-photo">
+<img src="{{SRC}}" alt="{{ALT}}" class="project-photo" width="480" height="300" loading="lazy">
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="block projects"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="cards">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="block"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="cards">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="section-experience">
+<section id="{{ID}}" class="block experience"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="experience-list">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="section-education">
+<section id="{{ID}}" class="block education"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="timeline">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="project">
+<article class="card"{{ITEM}}>{{PICTURE}}<div class="card-content"><h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></div></article>
+</template>
+
+<template id="item">
+<article class="card item"{{ITEM}}><h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></article>
+</template>
+
+<template id="item-experience">
+<article class="experience-item"{{ITEM}}><header><div><p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<h3{{TITLE_FIELD}}>{{TITLE}}</h3></div><p class="when"{{WHEN_FIELD}}>{{WHEN}}</p></header><ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></article>
+</template>
+
+<template id="item-education">
+<article class="timeline-item"{{ITEM}}><p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+<h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></article>
+</template>
+
+<template id="project-panel">
+<div class="project-panel" aria-hidden="true">{{TITLE}}</div>
+</template>

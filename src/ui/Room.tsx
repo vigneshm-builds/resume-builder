@@ -3,7 +3,7 @@ import { Icon } from './icons';
 import { Top } from './Top';
 
 const wide = matchMedia('(min-width: 64rem)');
-const useWide = () => useSyncExternalStore(on => { wide.addEventListener('change', on); return () => wide.removeEventListener('change', on); }, () => wide.matches);
+export const useWide = () => useSyncExternalStore(on => { wide.addEventListener('change', on); return () => wide.removeEventListener('change', on); }, () => wide.matches);
 
 /**
  * A rack of things to choose from, with the chosen one standing beside it.
@@ -12,8 +12,8 @@ const useWide = () => useSyncExternalStore(on => { wide.addEventListener('change
 export function useLook(base: string) {
   const pushed = useRef(false);
   return {
-    look: (id: string, step = false) => { const to = `${base}/${id}`; if (wide.matches || step) location.replace(to); else { pushed.current = true; location.hash = to; } },
-    close: () => { if (pushed.current) { pushed.current = false; history.back(); } else location.replace(base.replace(/\/look$/, '')); },
+    look: (id: string, step = false) => { const to = `${base}/${id}${location.hash.includes('?') ? location.hash.slice(location.hash.indexOf('?')) : ''}`; if (wide.matches || step) location.replace(to); else { pushed.current = true; location.hash = to; } },
+    close: () => { if (pushed.current) { pushed.current = false; history.back(); } else location.replace(base.replace(/\/look$/, '') + (location.hash.includes('?') ? location.hash.slice(location.hash.indexOf('?')) : '')); },
   };
 }
 
@@ -24,7 +24,7 @@ export function Room({ here, kind, rack, stand, open, name, onClose }: { here: '
     <div className={`room-page room-${kind}`}>
       <Top here={here} />
       <main className="room">
-        <div className="rack">{rack}<p className="rack-end"><a href="#/licences">Licences and credits</a></p></div>
+        <div className="rack" data-scroll-place="rack">{rack}<p className="rack-end"><a href="#/licences">Licences and credits</a></p></div>
         {isWide ? <section className="stand" aria-label={name}>{stand}</section>
           : open && <dialog ref={dialog} className="stand" aria-label={name} onCancel={e => { if (e.target !== e.currentTarget) return; e.preventDefault(); onClose(); }}>
             <button type="button" className="tool stand-close" aria-label="Close the preview" onClick={onClose}><Icon name="close" /></button>{stand}</dialog>}

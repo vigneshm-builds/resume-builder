@@ -6,7 +6,7 @@ import { Icon } from '../ui/icons';
 import { CurrentDesignChooser } from './DesignChooser';
 import { designById, swatch } from './designs';
 import { keepInside, makeEditable, type Action } from './edit';
-import { addItem, addPoint, moveItem, refill, removeItem, setImage, setText, shift, type Portfolio } from './model';
+import { addItem, addPoint, changeDesign, moveItem, refill, removeItem, setImage, setText, shift, type Portfolio } from './model';
 import { smallPicture } from './picture';
 import { load, useSite } from './page';
 import { greeting, portfolios } from './store';
@@ -109,11 +109,11 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
           <button type="button" className="tool" aria-label="Close this message" onClick={() => { setMessage(null); setUndo(null); }}><Icon name="close" /></button>
         </div>}
       </main>
-      <aside className="panel" aria-label="Change your portfolio">
+      <aside className="panel" data-scroll-place="panel" aria-label="Change your portfolio">
         <div className="modes" role="group" aria-label="What to change">{([['design', 'Design'], ['details', 'Photo and links'], ['parts', 'Parts']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}</div>
         <p className="hint">Click any words in the page to change them.</p>
         {tab === 'design' && <><section><h2>Design</h2>
-          <CurrentDesignChooser design={design} onSelect={next => change({ ...latest.current, design: next.id, colours: next.colours[0].id })} />
+          <CurrentDesignChooser design={design} onSelect={next => change(changeDesign(latest.current, next.id, next.colours[0].id))} />
         </section>
         <section><h2>Colours</h2>
           <div className="swatches" role="radiogroup" aria-label="Colours">{design.colours.map(c => (

@@ -1,0 +1,46 @@
+{
+  "name": "Hugo Profile",
+  "description": "An airy blue introduction with a framed portrait and softly raised project cards.",
+  "author": "Guru Sabarish",
+  "repo": "https://github.com/gurusabarish/hugo-profile",
+  "revision": "5fc40a91d6bab447e6e8685e05bbf47f39b214dd",
+  "kind": "light",
+  "fonts": [],
+  "order": [
+    "experience",
+    "education",
+    "projects",
+    "awards",
+    "skills"
+  ],
+  "colours": [
+    {
+      "id": "original",
+      "name": "Original",
+      "set": {
+        "ink": "#25354d",
+        "card": "#ffffff",
+        "key": "#006ad6",
+        "onkey": "#ffffff",
+        "sky": "#e9edf0",
+        "muted": "#535d70",
+        "accent": "#7db9ef",
+        "other": "#7db9ef"
+      }
+    },
+    {
+      "id": "alternate",
+      "name": "Alternate",
+      "set": {
+        "ink": "#2c303e",
+        "card": "#ffffff",
+        "key": "#693db3",
+        "onkey": "#ffffff",
+        "sky": "#eeedf6",
+        "muted": "#565465",
+        "accent": "#c1a8e9",
+        "other": "#c1a8e9"
+      }
+    }
+  ]
+}

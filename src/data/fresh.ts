@@ -81,4 +81,5 @@ const tryAgain = () => (async () => {
 })().catch(() => false).finally(() => { going = undefined; screenOnly = false; });
 
 /** Screens where a refresh cannot interrupt anybody */
-export const quietScreen = (hash: string) => /^(?:#\/?)?$|^#\/(?:(?:templates|licences)\b|portfolio(?:$|\/look\/))/.test(hash);
+export const quietScreen = (hash: string) => /^(?:#\/?)?$|^#\/(?:(?:templates|licences)\b|portfolio(?:$|\?|\/look\/))/.test(hash)
+  && new URLSearchParams(hash.split('?')[1]).get('source') !== 'upload';

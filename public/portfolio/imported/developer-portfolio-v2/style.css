@@ -1,0 +1,60 @@
+/* Adapted for Resume Builder. See LICENSE.txt and the notices alongside the font files. */
+@font-face{font-family:"Fira Code";src:url(fonts/fira-code.woff2) format("woff2");font-style:normal;font-weight:300 700;font-display:swap}
+
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth}
+body{margin:0;background:var(--sky);color:var(--ink);line-height:1.55;overflow-wrap:anywhere}
+img{max-width:100%;display:block}
+h1,h2,h3,p{margin:0}
+ul{padding:0;margin:0}
+a{color:var(--key);text-underline-offset:.18em}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+[hidden]{display:none!important}
+main{min-width:0}
+section[id]{scroll-margin-top:5rem}
+.mobile-menu{display:none}.mobile-menu summary{cursor:pointer;list-style:none;display:grid;place-content:center;min-width:3rem;min-height:2.75rem}.mobile-menu summary span{display:block;height:2px;width:1.125rem;background:currentColor;box-shadow:0 -.32rem currentColor,0 .32rem currentColor}.mobile-menu nav{position:absolute;z-index:4;top:100%;right:0;min-width:min(14rem,88vw);max-width:88vw;padding:.75rem 1rem;background:var(--card);border:1px solid var(--accent);border-radius:.35rem}.mobile-menu nav ul{display:grid;gap:.45rem;list-style:none}.mobile-menu nav a{display:block;padding:.3rem .25rem;text-decoration:none}.mobile-menu nav a:hover{text-decoration:underline}
+@media(max-width:720px){.desktop-nav{display:none}.mobile-menu{display:block}}
+@media(max-width:720px){.shell .tabs{position:relative;display:flex;align-items:center;justify-content:space-between}.shell .tabs .file-name{border-bottom:0;flex:1}.shell .tabs .mobile-menu li{border-left:0}.shell .hello{min-height:calc(100svh - 7rem);align-items:stretch;padding:4.5rem 1.75rem 2.6rem;background:radial-gradient(ellipse at 10% 33%,#0e514f95,transparent 46%),radial-gradient(ellipse at 70% 62%,#333e9373,transparent 43%)}.statement{display:grid;grid-template-rows:auto auto auto 1fr;align-content:start}.statement h1{font-size:clamp(2.4rem,12vw,3.5rem)}.statement .role{color:var(--key)}.statement .source-links{align-self:end}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{font:1rem/1.6 "Fira Code",monospace;background:var(--sky)}
+.shell{margin:clamp(.5rem,2.3vw,2.125rem);border:1px solid #24364c;border-radius:.65rem;background:var(--card);min-height:calc(100svh - clamp(1rem,4.6vw,4.25rem));overflow:hidden}
+.tabs,.status-bar{min-height:3rem;display:flex;border-bottom:1px solid #24364c;color:var(--muted);font-size:.875rem}
+.tabs a{text-decoration:none;display:block;padding:.75rem 1.25rem;color:inherit}
+.tabs a:hover,.tabs .active{color:var(--ink);box-shadow:inset 0 -2px var(--accent)}
+.tabs .file-name{flex:0 1 27%;min-width:0;max-width:23rem;border-right:1px solid #24364c}
+.tabs nav ul{display:flex;flex-wrap:wrap;list-style:none}
+.tabs li + li{border-left:1px solid #24364c}
+.hello{min-height:calc(100svh - 7rem);display:grid;grid-template-columns:minmax(0,1fr) minmax(16rem,27rem);align-items:center;gap:3.5rem;padding:clamp(3rem,7vw,8rem) clamp(2rem,12vw,15rem);background:radial-gradient(ellipse at 65% 48%,#0e514f95,transparent 42%),radial-gradient(ellipse at 78% 73%,#333e9373,transparent 39%)}
+.intro{font-size:1.1rem}
+h1{font-weight:400;font-size:clamp(2.65rem,4.1vw,3.65rem);line-height:1.1;margin:.7rem 0}
+.role{font-size:clamp(1.15rem,2.2vw,2rem);color:var(--accent)}
+.role::before{content:"> ";color:var(--accent)}
+.source-links{display:grid;gap:.9rem;margin-top:2.7rem;color:var(--muted)}
+.primary{display:inline-flex;justify-self:start;align-items:center;min-height:2.8rem;padding:.25rem .875rem;border:1px solid var(--key);border-radius:.45rem;color:var(--key);text-decoration:none}
+.contact-list,.go{display:flex;flex-wrap:wrap;gap:.55rem 1rem;list-style:none}
+.contact-list a{color:var(--muted);display:inline-flex;align-items:center;gap:.3rem;font-size:.875rem}
+.terminal-pane{display:grid;grid-template-columns:1.25fr .8fr;position:relative;gap:1.25rem;aspect-ratio:1.13;padding:1.3rem;border:1px solid #408c86;border-radius:.75rem;background:linear-gradient(142deg,#155754,#073044 69%);box-shadow:inset 0 0 1rem #6bb9ac36,0 1.5rem 4rem #010c1766}
+.portrait{grid-row:1;grid-column:1/-1;width:100%;height:100%;object-fit:cover;border-radius:.45rem}
+.terminal-pane:has(.portrait) :is(.console,.pinboard){display:none}
+.console{position:relative;border-radius:.45rem;background:#051a29;box-shadow:inset 0 0 2rem #092733}
+.lamp{position:absolute;top:16%;left:45%;width:.5rem;height:.5rem;border-radius:100%;background:var(--key);box-shadow:0 0 .8rem var(--key)}
+.trace{position:absolute;top:36%;left:44%;width:26%;height:40%;background:linear-gradient(180deg,var(--key),transparent);clip-path:polygon(0 0,15% 0,15% 45%,100% 45%,100% 100%,85% 100%,85% 55%,0 55%)}
+.pinboard{align-self:center;display:grid;grid-template-columns:repeat(3,1fr);gap:.9rem}
+.pinboard b{width:.6rem;height:.6rem;background:#72d4c46e;border-radius:50%}
+.file-body{padding:1rem clamp(1.25rem,12vw,15rem) 5rem}
+.text-file{padding:2.5rem 0;border-top:1px solid #24364c}
+.text-file h2{font-weight:500;color:var(--key);margin-bottom:1rem;font-size:clamp(1.2rem,2.2vw,1.6rem)}
+.text-file h2 span[aria-hidden]{color:var(--muted)}
+.file-lines{display:grid;gap:1rem}
+.line{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:1rem}
+.repo-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.repo{border:1px solid #24364c;border-radius:.55rem;overflow:hidden}
+.repo-text{padding:1.2rem}
+.project-photo{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover}
+.points{padding-inline-start:1.15rem}
+.when,.org,.tools,.about{color:var(--muted)}
+.skill-chips{display:flex;flex-wrap:wrap;gap:.6rem;list-style:none;padding:0}
+.skill-chips li{border:1px solid #365064;border-radius:.3rem;padding:.2rem .55rem}
+.status-bar{border-top:1px solid #24364c;border-bottom:0;align-items:center;padding:.5rem 1.25rem}
+@media(max-width:1024px){.hello{padding-inline:6vw}.terminal-pane{max-width:27rem}}
+@media(max-width:720px){.tabs{display:block}.tabs .file-name{max-width:none;border-right:0;border-bottom:1px solid #24364c}.tabs a{padding:.65rem .7rem}.hello{min-height:75svh;grid-template-columns:minmax(0,1fr);padding-block:3.75rem}.terminal-pane:not(:has(.portrait)){display:none}.file-body{padding-inline:1.2rem}.line,.repo-list{grid-template-columns:minmax(0,1fr)}}

@@ -1,90 +1,170 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { clean, type Resume } from '../data/model';
+import { clean } from '../data/model';
 import { SAMPLES } from '../data/samples';
 import { keepStorage, store } from '../data/store';
 import { useUpdateHold } from '../ui/fields';
-import { Icon } from '../ui/icons';
 import { Room, Steps, useLook } from '../ui/Room';
 import { SavedPortfolios } from '../ui/SavedPortfolios';
 import { pdfProblem } from '../ui/Upload';
 import { DesignChooser } from './DesignChooser';
 import { DESIGNS, designById, swatch } from './designs';
 import { LivePreview, type Size } from './LivePreview';
-import { fromResume, newPortfolio, type Portfolio } from './model';
+import { fromResume, type Portfolio } from './model';
+import { canUseWebsiteWords, existingWebsite, forDesign, fromSavedPdf, fromSavedResume, fromUploadedResume, nameNeeded } from './resumeSource';
 import { greeting, portfolios } from './store';
 import './portfolio.css';
 
-type Pick = { design: string; colours: string };
-const inDesign = (pick: Pick): Portfolio => ({ ...newPortfolio(), ...pick });
-export async function makePortfolio(from?: Resume, pick: Pick = { design: DESIGNS[0].id, colours: DESIGNS[0].colours[0].id }, ready?: Portfolio) {
-  const p = ready ?? (from ? fromResume(from, inDesign(pick)) : inDesign(pick));
-  keepStorage();
-  await portfolios.save(p);
-  location.hash = `#/portfolio/${p.id}`;
-}
-const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-const student = Object.values(SAMPLES)[0];
+const student = { ...fromResume(Object.values(SAMPLES)[0]), resume: '' };
+const readError = (e: unknown) => pdfProblem(e)?.replace('edited here', 'read here')
+  ?? 'This PDF could not be read. Try a one-page PDF with selectable text.';
 
-/** Where the words come from. It opens once a design is chosen. */
-function Fill({ pick, resumes, onClose }: { pick: Pick; resumes: Resume[]; onClose: () => void }) {
-  const box = useRef<HTMLDialogElement>(null), pdf = useRef<HTMLInputElement>(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
-  useEffect(() => { if (!box.current?.open) box.current?.showModal(); }, []);
-  useUpdateHold(busy ? 'Finish reading your PDF before you try the update again.' : undefined);
-  const readPdf = async (file: File) => {
-    setBusy(true); setError('');
+export function PortfolioHome({ look: asked, resumeId = '', pdfId = '', sourceMode = '' }: { look?: string; resumeId?: string; pdfId?: string; sourceMode?: string }) {
+  const [resumes] = useState(store.list);
+  const [saved, setSaved] = useState<Portfolio[]>([]);
+  const [checking, setChecking] = useState(true);
+  const [size, setSize] = useState<Size>(() => innerWidth < 640 ? 'phone' : 'computer');
+  const [source, setSource] = useState<Portfolio | null>(student);
+  const [uploaded, setUploaded] = useState<Portfolio | null>(null);
+  const [selected, setSelected] = useState('');
+  const [chooseResume, setChooseResume] = useState(false);
+  const [uploading, setUploading] = useState(false), [loadingPdf, setLoadingPdf] = useState(!!pdfId);
+  const busy = uploading || loadingPdf;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [unavailable, setUnavailable] = useState(false);
+  const [another, setAnother] = useState(false);
+  const input = useRef<HTMLInputElement>(null), opening = useRef(false);
+  const { look, close } = useLook('#/portfolio/look');
+  const known = DESIGNS.some(d => d.id === asked), design = designById(known ? asked! : DESIGNS[0].id);
+  const [tint, setTint] = useState(''), colours = design.colours.find(c => c.id === tint) ?? design.colours[0];
+  const p = useMemo(() => forDesign(source, design.id, colours.id), [source, design, colours]);
+  const existing = source && existingWebsite(source, saved);
+  const invalid = unavailable || (!!source && !canUseWebsiteWords(source));
+
+  useUpdateHold(busy || saving ? 'Finish opening your resume or website, then try the update again.' : sourceMode === 'upload' && uploaded ? 'Finish making your website before updating, or upload the PDF again after the update.' : undefined);
+  useEffect(() => {
+    document.title = 'Make a portfolio | Resume Builder';
+    let live = true;
+    void portfolios.list().then(list => { if (live) { setSaved(list); setChecking(false); } });
+    return () => { live = false; };
+  }, []);
+
+  function choose(next: Portfolio | null, id = '') {
+    setSource(next);
+    setUnavailable(false);
+    setSelected(id);
+    setAnother(false);
+    setError(next && !canUseWebsiteWords(next) ? nameNeeded : '');
+  }
+
+  useEffect(() => {
+    setLoadingPdf(!!pdfId);
+    if (pdfId) {
+      let live = true;
+      void fromSavedPdf(pdfId).then(next => { if (live) choose(next); }, () => { if (live) { setUnavailable(true); setError('This PDF could not be opened. Choose another resume or upload the PDF again.'); } })
+        .finally(() => { if (live) setLoadingPdf(false); });
+      return () => { live = false; };
+    }
+    if (resumeId) {
+      const resume = store.get(resumeId);
+      if (resume) choose(fromSavedResume(resume), resumeId);
+      else { setUnavailable(true); setError('This resume is no longer saved on this device. Choose another resume.'); }
+      return;
+    }
+    if (sourceMode === 'upload') {
+      if (uploaded) choose(uploaded);
+      else { setUnavailable(true); setError('Upload your PDF again to bring its words into this preview.'); }
+    } else choose(sourceMode === 'empty' ? null : student);
+  }, [resumeId, pdfId, sourceMode, uploaded]);
+
+  function selectSource(query?: string) {
+    const path = location.hash.split('?')[0];
+    const next = query ? path + '?' + query : path;
+    if (next !== location.hash) location.replace(next);
+  }
+
+  async function upload(file: File) {
+    setUploading(true);
+    setError('');
     try {
-      if (file.size > 10_000_000) { setError('This file is larger than 10 MB. A resume PDF is usually under 1 MB.'); return; }
-      const [buffer, { openPdf }, { fromPdf }] = await Promise.all([file.arrayBuffer(), import('../pdf/open'), import('./fromPage')]), got = await openPdf(new Uint8Array(buffer));
-      if (got.kind === 'ours') store.save(got.resume); else greeting.text = 'Filled from your PDF. Read through the page once, because a PDF does not say which words are which.';
-      await makePortfolio(undefined, pick, got.kind === 'ours' ? fromResume(got.resume, inDesign(pick)) : fromPdf(got.page, inDesign(pick)));
-    } catch (e) { setError(pdfProblem(e)?.replace('edited here', 'read here') ?? 'This PDF could not be read. You can start with nothing and type in the page instead.'); }
-    finally { setBusy(false); if (pdf.current) pdf.current.value = ''; }
-  };
-  return (
-    <dialog ref={box} className="fill" aria-labelledby="fill-h" onClose={onClose} onCancel={e => { if (e.target !== e.currentTarget || busy) { e.stopPropagation(); if (busy) e.preventDefault(); } }}>
-      <header><h2 id="fill-h">Fill {designById(pick.design).name} from</h2><button type="button" className="tool" aria-label="Close" disabled={busy} onClick={() => box.current?.close()}><Icon name="close" /></button></header>
-      <ul className="sources">
-        {resumes.map(r => <li key={r.id}><button type="button" onClick={() => void makePortfolio(r, pick)}><b>{clean(r.basics.name)}</b><span>Your resume, edited {day(r.updatedAt)}</span></button></li>)}
-        <li><button type="button" disabled={busy} onClick={() => pdf.current?.click()}><b>{busy ? 'Reading your PDF…' : 'A resume PDF'}</b><span>One page, from Word, Overleaf or Google Docs</span></button></li>
-        <li><button type="button" onClick={() => void makePortfolio(student, pick)}><b>A made-up student</b><span>Try the editor first</span></button></li>
-        <li><button type="button" onClick={() => void makePortfolio(undefined, pick)}><b>Nothing yet</b><span>Type everything in the page</span></button></li>
-      </ul>
-      <input ref={pdf} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void readPdf(f); }} />
-      <p className="error" role="alert">{error}</p>
-    </dialog>
-  );
-}
+      if (file.size > 10_000_000) { setError('This file is larger than 10 MB. Upload a smaller resume PDF.'); return; }
+      setUploaded(await fromUploadedResume(await file.arrayBuffer()));
+      selectSource('source=upload');
+      setChooseResume(false);
+    } catch (e) { setError(readError(e)); }
+    finally { setUploading(false); if (input.current) input.current.value = ''; }
+  }
 
-export function PortfolioHome({ look: asked }: { look?: string }) {
-  const [resumes] = useState(() => store.list().filter(r => clean(r.basics.name))), [size, setSize] = useState<Size>(() => (innerWidth < 640 ? 'phone' : 'computer')), [filling, setFilling] = useState(false);
-  const { look, close } = useLook('#/portfolio/look'), known = DESIGNS.some(d => d.id === asked), design = designById(known ? asked! : DESIGNS[0].id);
-  const [tint, setTint] = useState(''), colours = design.colours.find(c => c.id === tint) ?? design.colours[0], [mine, setMine] = useState(resumes.length > 0);
-  const p = useMemo(() => fromResume(mine && resumes[0] ? resumes[0] : student, inDesign({ design: design.id, colours: colours.id })), [mine, resumes, design, colours]);
-  useEffect(() => { document.title = 'Make a portfolio | Resume Builder'; }, []);
+  function selectResume(id: string) {
+    const resume = store.get(id);
+    if (resume) selectSource('resume=' + encodeURIComponent(id));
+    else setError('This resume is no longer saved on this device. Choose another resume.');
+  }
+
+  async function startDesign() {
+    if (opening.current || busy || invalid || checking) return;
+    opening.current = true;
+    setSaving(true);
+    try {
+      const already = source && existingWebsite(source, await portfolios.list());
+      if (already && !another) { setSaved(list => [already, ...list.filter(item => item.id !== already.id)]); return; }
+      if (p.pdfSource) greeting.text = 'Filled from your PDF. Read through the page once to check that the words are in the right places.';
+      keepStorage();
+      await portfolios.save(p);
+      location.hash = `#/portfolio/${p.id}`;
+    } finally { opening.current = false; setSaving(false); }
+  }
+
+  const previousWebsite = existing && !another && <div className="website-existing">
+    <p>You already made a website from this resume.</p>
+    <div className="actions"><a className="btn" href={`#/portfolio/${existing.id}`}>Open it</a><button type="button" className="btn" onClick={() => setAnother(true)}>Make another</button></div>
+  </div>;
+
   return (
-    <>
-      <Room here="portfolio" kind="portfolio" open={known} name={`${design.name} design`} onClose={close}
-        rack={<>
-          <div className="rack-head"><h1>Turn your resume into a website</h1>
-            <p className="sub">Pick a design to see it working. Then change any words and download it for free.</p></div>
-          <SavedPortfolios />
-          <DesignChooser selected={design.id} onSelect={d => look(d.id)} always />
-          <p className="rack-other">Have a website already? <a href="#/code">Change the words in it</a></p>
-        </>}
-        stand={<>
-          <div className="stand-bar">
-            <div className="stand-name"><h2>{design.name}</h2><p>{design.about}</p></div>
-            <Steps ids={DESIGNS.map(d => d.id)} at={design.id} what="design" onStep={id => look(id, true)} />
-            <button type="button" className="btn primary" onClick={() => setFilling(true)}>Use this design</button>
+    <Room here="portfolio" kind="portfolio" open={known} name={`${design.name} design`} onClose={close}
+      rack={<>
+        <div className="rack-head"><h1>Turn your resume into a website</h1></div>
+        <section className="website-source" aria-label="Choose words for your website">
+          <div className="actions">
+            <button type="button" className="btn primary" disabled={busy || saving} aria-expanded={resumes.length > 1 ? chooseResume : undefined} onClick={() => {
+              if (resumes.length === 1) selectResume(resumes[0].id);
+              else if (resumes.length > 1) setChooseResume(open => !open);
+              else setError('Make a resume first or upload a resume PDF.');
+            }}>Use my resume</button>
+            <button type="button" className="btn" disabled={busy || saving} onClick={() => input.current?.click()}>{busy ? 'Reading your PDF…' : 'Upload a resume PDF'}</button>
           </div>
-          <LivePreview p={p} size={size} name={design.name} />
-          <div className="stand-tools">
-            <div className="modes" role="group" aria-label="Screen size"><button type="button" aria-pressed={size === 'computer'} onClick={() => setSize('computer')}>Computer</button><button type="button" aria-pressed={size === 'phone'} onClick={() => setSize('phone')}>Phone</button></div>
-            <div className="dots" role="radiogroup" aria-label="Colours">{design.colours.map(c => <label key={c.id} title={c.name}><input type="radio" className="sr" name="look-colours" aria-label={c.name} checked={c.id === colours.id} onChange={() => setTint(c.id)} /><span aria-hidden="true">{swatch(c).slice(0, 4).map((v, i) => <i key={i} style={{ background: v }} />)}</span></label>)}</div>
-            {resumes.length > 0 && <label className="tick"><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} />Show my details</label>}
+          {chooseResume && <label className="field"><span className="label">Which resume?</span>
+            <select value={selected} onChange={e => { if (e.target.value) selectResume(e.target.value); }}>
+              <option value="" disabled>Choose a saved resume</option>
+              {resumes.map(r => <option key={r.id} value={r.id}>{clean(r.basics.name) || 'Unnamed resume'} ({new Date(r.updatedAt).toLocaleDateString()})</option>)}
+            </select>
+          </label>}
+          <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void upload(f); }} />
+          <div className="actions source-examples">
+            <button type="button" className="link" aria-pressed={source === student} disabled={busy || saving} onClick={() => { selectSource(); setChooseResume(false); }}>Use a made-up student</button>
+            <button type="button" className="link" aria-pressed={source === null} disabled={busy || saving} onClick={() => { selectSource('source=empty'); setChooseResume(false); }}>Start empty</button>
           </div>
-        </>} />
-      {filling && <Fill pick={{ design: design.id, colours: colours.id }} resumes={resumes} onClose={() => setFilling(false)} />}
-    </>
+          {error && <p className="error" role="alert">{error} {invalid && selected && <a href={`#/edit/${selected}/2/name`}>Edit my resume</a>}</p>}
+          {!error && source !== student && <p className="hint" role="status">{source ? <>Previewing with <b>{source.name}</b>’s words.</> : 'Previewing an empty website.'}</p>}
+          {previousWebsite}
+        </section>
+        <DesignChooser words={source !== student && !invalid ? source ?? forDesign(null, design.id, colours.id) : undefined} selected={design.id} onSelect={d => look(d.id)} always />
+        <SavedPortfolios />
+        <p className="rack-other">Have a website already? <a href="#/code">Change the words in it</a></p>
+      </>}
+      stand={<>
+        <div className="stand-bar">
+          <div className="stand-name"><h2>{design.name}</h2><p>{design.about}</p></div>
+          <Steps ids={DESIGNS.map(d => d.id)} at={design.id} what="design" onStep={id => look(id, true)} />
+          <button type="button" className="btn primary" disabled={checking || busy || saving || invalid || !!(existing && !another)} onClick={() => void startDesign()}>{saving ? 'Opening…' : 'Use this design'}</button>
+        </div>
+        <LivePreview p={p} size={size} name={design.name} />
+        <div className="stand-tools">
+          <div className="modes" role="group" aria-label="Screen size"><button type="button" aria-pressed={size === 'computer'} onClick={() => setSize('computer')}>Computer</button><button type="button" aria-pressed={size === 'phone'} onClick={() => setSize('phone')}>Phone</button></div>
+          <div className="dots" role="radiogroup" aria-label="Colours">{design.colours.map(c => <label key={c.id} title={c.name}><input type="radio" className="sr" name="look-colours" aria-label={c.name} checked={c.id === colours.id} onChange={() => setTint(c.id)} /><span aria-hidden="true">{swatch(c).slice(0, 4).map((v, i) => <i key={i} style={{ background: v }} />)}</span></label>)}</div>
+          {previousWebsite && <div className="stand-source-note">{previousWebsite}</div>}
+          {invalid && <p className="stand-source-note error">{error || nameNeeded}</p>}
+        </div>
+      </>} />
   );
 }

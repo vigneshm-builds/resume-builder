@@ -24,7 +24,7 @@ function loadImported(design: Design) {
 }
 
 /** The finished page of a portfolio, empty while its design is being fetched */
-export function useSite(shown: Portfolio, edit: boolean) {
+export function useSite(shown: Portfolio, edit: boolean, still = false) {
   const [asset, setAsset] = useState<{ id: string; loaded?: Awaited<ReturnType<typeof loadImported>>; failed?: boolean }>();
   const [attempt, setAttempt] = useState(0), chosen = designById(shown.design);
   useEffect(() => {
@@ -34,10 +34,10 @@ export function useSite(shown: Portfolio, edit: boolean) {
     return () => { current = false; };
   }, [chosen, attempt]);
   const html = useMemo(() => {
-    const options = { root: root(), edit };
+    const options = { root: root(), edit, still };
     if (!chosen.upstream) return renderSite(shown, options);
     if (asset?.id === chosen.id && asset.loaded) return asset.loaded.render(shown, asset.loaded.template, options);
     return '';
-  }, [shown, edit, chosen, asset]);
+  }, [shown, edit, chosen, asset, still]);
   return { html, failed: !html && asset?.id === chosen.id && !!asset.failed, retry: () => { setAsset(undefined); setAttempt(attempt + 1); } };
 }

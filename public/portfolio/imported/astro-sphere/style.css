@@ -1,0 +1,58 @@
+/* Adapted for Resume Builder. See LICENSE.txt and the notices alongside the font files. */
+@font-face{font-family:"Atkinson";src:url(fonts/atkinson-400.woff2) format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Atkinson";src:url(fonts/atkinson-700.woff2) format("woff2");font-style:normal;font-weight:700;font-display:swap}
+
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth}
+body{margin:0;background:var(--sky);color:var(--ink);line-height:1.55;overflow-wrap:anywhere}
+img{max-width:100%;display:block}
+h1,h2,h3,p{margin:0}
+ul{padding:0;margin:0}
+a{color:var(--key);text-underline-offset:.18em}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+[hidden]{display:none!important}
+main{min-width:0}
+section[id]{scroll-margin-top:5rem}
+.mobile-menu{display:none}.mobile-menu summary{cursor:pointer;list-style:none;display:grid;place-content:center;min-width:3rem;min-height:2.75rem}.mobile-menu summary span{display:block;height:2px;width:1.125rem;background:currentColor;box-shadow:0 -.32rem currentColor,0 .32rem currentColor}.mobile-menu nav{position:absolute;z-index:4;top:100%;right:0;min-width:min(14rem,88vw);max-width:88vw;padding:.75rem 1rem;background:var(--card);border:1px solid var(--accent);border-radius:.35rem}.mobile-menu nav ul{display:grid;gap:.45rem;list-style:none}.mobile-menu nav a{display:block;padding:.3rem .25rem;text-decoration:none}.mobile-menu nav a:hover{text-decoration:underline}
+@media(max-width:720px){.desktop-nav{display:none}.mobile-menu{display:block}}
+.hello .actions .cta{background:var(--key);color:var(--onkey);border-color:var(--key)}
+@media(max-width:720px){.toolbar .nav-shell{position:relative;display:flex;justify-content:space-between;min-height:3.4rem}.toolbar .mobile-menu nav ul{display:grid}.hero .hello{padding-top:.4rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{font:1rem/1.55 Atkinson,system-ui,sans-serif;background:var(--sky)}
+.reading{width:min(100% - 2rem,51rem);margin-inline:auto}
+.toolbar{position:sticky;z-index:3;top:0;background:color-mix(in srgb,var(--card) 94%,transparent);border-bottom:1px solid #17171711}
+.nav-shell{display:grid;grid-template-columns:minmax(4rem,1fr) minmax(0,3.5fr);align-items:center;gap:.8rem;padding-block:.65rem}
+.brand{font-weight:700;color:var(--ink);text-decoration:none;display:flex;align-items:center;gap:.35rem;line-height:1.15;min-width:0}
+.orbit{display:block;flex:none;width:1.1rem;height:1.1rem;border-radius:50%;border:2px solid var(--key);transform:rotate(-27deg);box-shadow:0 .35rem 0 -.12rem #b75388}
+nav ul,.contacts ul,.go,.actions ul{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem .55rem}
+nav li{min-width:0}
+nav a{padding:.35rem .55rem;display:block;text-decoration:none;color:var(--ink);font-size:.875rem;line-height:1.12}
+nav a:hover,nav .here{background:var(--key);color:var(--onkey);border-radius:2rem}
+.hero{position:relative;isolation:isolate;display:grid;place-items:center;min-height:calc(100svh - 3rem);padding:3rem 1rem;overflow:hidden;text-align:center}
+.stars{position:absolute;z-index:-2;inset:0 0 30%;background:radial-gradient(circle,var(--muted) 0 1px,transparent 1.25px) 14px 22px/87px 73px,radial-gradient(circle,var(--accent) 0 1.4px,transparent 1.6px) 7px 12px/69px 92px;opacity:.4}
+.planet{position:absolute;z-index:-1;left:50%;top:25%;width:max(130vw,65rem);height:70%;transform:translateX(-50%);border-radius:50% 50% 0 0;background:linear-gradient(180deg,var(--accent) 0,var(--sky) 46%)}
+.hello{position:relative;z-index:1;max-width:47rem;align-self:center}
+.hello > p:first-of-type{color:var(--muted);font-weight:700;font-size:clamp(1.15rem,2.2vw,1.65rem)}
+.portrait{width:5.5rem;height:5.5rem;margin:0 auto .85rem;border-radius:50%;object-fit:cover}
+h1{font-weight:700;line-height:1.03;letter-spacing:-.013em;text-transform:uppercase;font-size:clamp(2rem,5vw,3.25rem);margin:.2rem 0}
+.hello .role{color:var(--muted);font-size:clamp(1rem,2.2vw,1.35rem);margin:.45rem 0}
+.actions{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5rem .625rem;margin-top:1.35rem}
+.cta,.actions a,.contacts a{display:inline-flex;align-items:center;gap:.3rem;border:1px solid #9a9a9a;border-radius:.3rem;padding:.45rem .75rem;color:var(--ink);text-decoration:none}
+.cta{background:var(--key);color:var(--onkey);border-color:var(--key)}
+.content{padding:3rem 0 2.5rem}
+.content section{padding-bottom:4rem}
+h2{font-size:1.25rem;font-weight:700;margin-bottom:1rem}
+h3{font-size:1.075rem;line-height:1.25}
+.about p,.when,.org,.tools,.points{color:var(--muted)}
+.about p{max-width:67ch}
+.stack{display:grid;gap:.7rem}
+.row,.history{border:1px solid #b1b1b1;border-radius:.65rem;padding:1rem 1.2rem}
+.project:has(.project-photo){display:grid;grid-template-columns:minmax(6.5rem,.4fr) minmax(0,1fr);gap:1rem}
+.project-photo{width:100%;height:auto;border-radius:.4rem;object-fit:cover}
+.history{display:grid;grid-template-columns:minmax(6rem,.32fr) minmax(0,1fr);gap:.8rem}
+.history .when,.row .when{font-size:.9rem}
+.points{padding-inline-start:1.05rem;margin:.35rem 0}
+.skill-chips{padding:0;display:flex;flex-wrap:wrap;list-style:none;gap:.35rem}
+.skill-chips li{background:var(--accent);color:var(--ink);padding:.12rem .55rem;border-radius:.35rem}
+footer{border-top:1px solid #b1b1b1;padding:1rem 0;color:var(--muted)}
+@media(max-width:500px){.nav-shell{grid-template-columns:minmax(0,1fr);gap:.45rem}.hero{min-height:calc(100svh - 5rem)}.history,.project:has(.project-photo){grid-template-columns:minmax(0,1fr)}.planet{top:20%;width:170vw}}

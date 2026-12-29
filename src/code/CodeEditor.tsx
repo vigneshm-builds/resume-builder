@@ -180,7 +180,7 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
         {source.kind !== 'studio' && <button type="button" className="btn primary" disabled={!unsaved || busy} onClick={() => void save()}>{source.write ? 'Save to my folder' : 'Download my code'}</button>}
       </header>
       {site && <div className="views" role="group" aria-label="Show"><button type="button" aria-pressed={view === 'words'} onClick={() => setView('words')}>Words</button><button type="button" aria-pressed={view === 'site'} onClick={() => setView('site')}>Website</button></div>}
-      <main className="script">
+      <main className="script" data-scroll-place="script">
         <h1 className="sr">The words in {source.name}</h1>
         <div className="seek"><input type="search" aria-label="Search your words" placeholder="Find any words" value={query} onChange={e => setQuery(e.target.value)} /></div>
         {!q && parts.length > 0 && <p className="hint">{outline?.parts.length ? 'These follow your page from top to bottom. You can also click any words on the page.' : 'Open a file to see its words.'}</p>}

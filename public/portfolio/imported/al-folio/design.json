@@ -1,0 +1,46 @@
+{
+  "name": "al-folio",
+  "description": "An academic profile with a narrow column, dated entries and magenta links.",
+  "author": "Maruan Al-Shedivat",
+  "repo": "https://github.com/alshedivat/al-folio",
+  "revision": "4674d290242e4949a2f53e81f97fdd19b2ed03ef",
+  "kind": "simple",
+  "fonts": [],
+  "order": [
+    "awards",
+    "experience",
+    "projects",
+    "education",
+    "skills"
+  ],
+  "colours": [
+    {
+      "id": "original",
+      "name": "Original",
+      "set": {
+        "ink": "#212121",
+        "card": "#ffffff",
+        "key": "#a20088",
+        "onkey": "#ffffff",
+        "sky": "#ffffff",
+        "muted": "#505050",
+        "accent": "#931477",
+        "other": "#931477"
+      }
+    },
+    {
+      "id": "alternate",
+      "name": "Alternate",
+      "set": {
+        "ink": "#27201d",
+        "card": "#fffdfa",
+        "key": "#85513b",
+        "onkey": "#ffffff",
+        "sky": "#fffdfa",
+        "muted": "#584d49",
+        "accent": "#76432c",
+        "other": "#76432c"
+      }
+    }
+  ]
+}

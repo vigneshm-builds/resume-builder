@@ -5,12 +5,14 @@ import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { newResume, newWork, type Resume } from '../src/data/model';
 import { SAMPLES } from '../src/data/samples';
-import { DESIGNS, localFontPaths, previewPath } from '../src/portfolio/designs';
+import { DESIGNS, designById, localFontPaths, previewPath } from '../src/portfolio/designs';
 import { readDesignLibrary } from '../tools/portfolio-library';
 import { renderImported } from '../src/portfolio/imported';
-import { addItem, addPoint, fromResume, getText, moveItem, newItem, newPortfolio, readPortfolio, refill, removeItem, setImage, setText, type Portfolio } from '../src/portfolio/model';
+import { addItem, addPoint, changeDesign, fromResume, getText, moveItem, newItem, newPortfolio, readPortfolio, refill, removeItem, setImage, setText, type Portfolio } from '../src/portfolio/model';
 import { renderSite } from '../src/portfolio/render';
 import { buildSite, zipSite } from '../src/portfolio/site';
+
+import { canUseWebsiteWords, existingWebsite, forDesign } from '../src/portfolio/resumeSource';
 
 const sample = Object.values(SAMPLES)[0], load = async (path: string) => new Uint8Array(await readFile(`public/portfolio/${path}`));
 const dot = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
@@ -18,6 +20,34 @@ const say = (b: Uint8Array) => new TextDecoder().decode(b);
 
 describe('filling a portfolio from a resume', () => {
   const p = fromResume(sample);
+  it('identifies an existing website by the source, not by name or design', () => {
+    const saved = forDesign(p, 'bento', 'ink');
+    const different = fromResume({ ...sample, id: 'different' });
+    expect(existingWebsite(p, [different, saved])).toBe(saved);
+    expect(existingWebsite(different, [saved])).toBeUndefined();
+    expect(saved.id).not.toBe(p.id);
+    expect(saved.name).toBe(p.name);
+  });
+  it('keeps uploaded PDFs linked after reopening a saved website', () => {
+    const fromFile = { ...p, resume: '', pdfSource: 'same-pdf' };
+    const saved = readPortfolio(forDesign(fromFile, 'bento', 'ink'))!;
+    expect(existingWebsite(fromFile, [saved])).toBe(saved);
+    expect(existingWebsite({ ...fromFile, pdfSource: 'different-pdf' }, [saved])).toBeUndefined();
+  });
+  it('rejects a missing name for resume sources', () => {
+    expect(canUseWebsiteWords(fromResume(newResume()))).toBe(false);
+    expect(canUseWebsiteWords(p)).toBe(true);
+  });
+  it('uses each design’s default section order and preserves a custom order', () => {
+    const design = designById('hugo-profile');
+    const next = changeDesign(p, design.id, design.colours[0].id);
+    expect(next.order).toEqual(['experience', 'education', 'projects', 'awards', 'skills']);
+    const custom = { ...p, order: [...p.order].reverse() };
+    expect(changeDesign(custom, design.id, design.colours[0].id).order).toEqual(custom.order);
+  });
+  it('can render a thumbnail without motion scripts', () => {
+    expect(renderSite(p, { root: '/portfolio/', still: true })).not.toContain('three.js');
+  });
   it('uses the resume’s own words', () => {
     expect(p.name).toBe(sample.basics.name);
     expect(p.projects.map(i => i.title)).toEqual(sample.projects.map(w => w.title));
@@ -136,6 +166,44 @@ describe.each(DESIGNS.filter(d => !d.upstream))('the downloaded $name website', 
     for (const { name, set } of design.colours) {
       expect(contrast(set.ink, set.card), `${name} words`).toBeGreaterThan(7);
       expect(contrast(set.onkey, set.key), `${name} button`).toBeGreaterThan(4.5);
+    }
+  });
+});
+
+const newDesigns = ['al-folio', 'astro-sphere', 'astrofy', 'ayush-folio', 'developer-portfolio-v2', 'hugo-profile'];
+describe.each(newDesigns)('%s portfolio words and navigation', id => {
+  const read = async () => say(await load('imported/' + id + '/template.html'));
+  const words = forDesign({ ...fromResume(sample), about: 'I make useful software.' }, id, designById(id).colours[0].id);
+  it('exposes its personal copy in the editor and saves changes for the finished page', async () => {
+    const template = await read();
+    const edit = renderImported(words, template, { root: '', edit: true });
+    const fields = [['intro', 'Here is what I build'], ['aboutTitle', 'My work & interests'], ['workLink', 'See what I built']] as const;
+    for (const [field, value] of fields) {
+      if (field === 'intro' && id === 'al-folio') continue;
+      if (field === 'aboutTitle' && !['astro-sphere', 'developer-portfolio-v2', 'hugo-profile'].includes(id)) continue;
+      if (field === 'workLink' && id !== 'astro-sphere') continue;
+      expect(edit).toContain('data-edit="' + field + '"');
+      const saved = readPortfolio(setText(words, field, value))!;
+      const html = renderImported(saved, template, { root: '' });
+      expect(html).toContain(value.replace('&', '&#38;'));
+      expect(html).not.toContain('data-edit');
+      if (field === 'intro') expect(renderImported(readPortfolio(setText(words, field, ''))!, template, { root: '' })).toMatch(/<p[^>]* hidden><\/p>/);
+    }
+  });
+  it('links to existing sections once per navigation on full and empty pages', async () => {
+    const template = await read();
+    for (const p of [words, { ...words, about: '', projects: [], experience: [], education: [], skills: [], awards: [] }]) {
+      const html = renderImported(p, template, { root: '' });
+      const targets = [...html.matchAll(/\sid="([\w-]+)"/g)].map(([, target]) => target);
+      for (const [, href] of html.matchAll(/href="#([\w-]+)"/g)) expect(targets).toContain(href);
+      for (const [nav] of html.matchAll(/<nav\b[^>]*>[\s\S]*?<\/nav>/g)) {
+        const links = [...nav.matchAll(/href="#([\w-]+)"/g)].map(([, href]) => href);
+        expect(new Set(links).size).toBe(links.length);
+        if (id === 'al-folio') {
+          expect(links.filter(href => href === 'about')).toEqual(['about']);
+          expect(links).not.toContain('top');
+        }
+      }
     }
   });
 });

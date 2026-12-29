@@ -101,16 +101,19 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
     return { s, markup };
   });
   const title = p.name || 'My portfolio', colours = coloursOf(design, p.colours).set;
-  const showAbout = p.about || edit || (p.photo && !hasContactIcons);
+  const showAbout = p.about || edit || (p.photo && !hasContactIcons) || fragments.has('nav-about');
+  const aboutTitle = p.aboutTitle ?? 'About me';
+  const intro = p.intro ?? fragments.get('default-intro')?.trim() ?? '';
+  const workLink = p.workLink ?? 'View my work';
   const showProjects = sections.some(({ s }) => s === 'projects');
   const showContact = links || edit || !fragments.get('page')?.includes('{{CONTACT_HIDDEN}}');
   const navSections = [
-    ...(showAbout ? [{ id: 'about', label: 'About' }] : []),
+    ...(showAbout ? [{ id: 'about', label: p.aboutTitle || 'About' }] : []),
     ...sections.map(({ s }) => ({ id: s, label: p.titles[s] })),
     ...(showContact ? [{ id: 'contact', label: 'Contact' }] : []),
   ];
   const navigation = (fragment: string) => navSections.map(({ id, label }, n) =>
-    fill(fragment, { ID: id, HREF: `#${id}`, LABEL: esc(label), N: numbered(n + 1) })).join('');
+    fill(id === 'about' && fragment === 'nav' && fragments.has('nav-about') ? 'nav-about' : fragment, { ID: id, HREF: `#${id}`, LABEL: esc(label), N: numbered(n + 1) })).join('');
   /** Section names a design puts in its side column, listed in its own `side` fragment */
   const side = (fragments.get('side') ?? '').split(/\s+/);
   const column = (inSide: boolean) => body.filter(({ s }) => s !== 'projects' && side.includes(s) === inSide).map(({ markup }) => markup).join('');
@@ -123,10 +126,16 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
     NAME: esc(edit ? p.name : title), NAME_FIELD: field('name', title, 'Your name'),
     INITIALS: esc(initials), INITIALS_HIDDEN: initials ? '' : ' hidden', GREETING_HIDDEN: p.name || edit ? '' : ' hidden',
     ROLE: esc(p.role), ROLE_FIELD: field('role', p.role, 'What you do'),
+    INTRO: esc(intro), INTRO_FIELD: field('intro', intro, 'Greeting'),
+    ABOUT_TITLE: esc(aboutTitle), ABOUT_TITLE_FIELD: field('aboutTitle', aboutTitle, 'About heading'),
+    WORK_LINK: showAbout && showProjects && (workLink || edit) && fragments.has('work-link')
+      ? fill('work-link', { LABEL: esc(workLink), FIELD: field('workLink', workLink, 'Project link label') }) : '',
+    PROJECTS_HIDDEN: showProjects ? '' : ' hidden',
+    ABOUT_EXCERPT: esc(p.about.match(/^.*?[.!?](?:\s|$)/)?.[0].trim() ?? p.about),
     ABOUT: esc(p.about), ABOUT_FIELD: field('about', p.about, 'Two or three lines about you'),
     ABOUT_HIDDEN: showAbout ? '' : ' hidden',
     HERO_HREF: showAbout ? '#about' : showProjects ? '#projects' : '#contact',
-    HERO_LABEL: showAbout ? 'About me' : showProjects ? 'See projects' : 'Get in touch',
+    HERO_LABEL: esc(showAbout ? aboutTitle || 'About me' : showProjects ? 'See projects' : 'Get in touch'),
     HERO_LINK_HIDDEN: showAbout || showProjects || showContact ? '' : ' hidden',
     CLOSING: esc(p.closing), CLOSING_FIELD: field('closing', p.closing, 'Contact heading'),
     PHOTO: image('photo', p.photo, p.name ? `Photo of ${p.name}` : 'Portfolio photo', 'photo'),

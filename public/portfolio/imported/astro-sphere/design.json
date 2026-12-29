@@ -1,0 +1,46 @@
+{
+  "name": "Astro Sphere",
+  "description": "A centered introduction above an arc, with compact navigation and a single reading column.",
+  "author": "Mark Horn",
+  "repo": "https://github.com/markhorn-dev/astro-sphere",
+  "revision": "f7e3a40f20e1267d7fbbb7b6dd868df1845e1d82",
+  "kind": "light",
+  "fonts": [],
+  "order": [
+    "experience",
+    "projects",
+    "education",
+    "skills",
+    "awards"
+  ],
+  "colours": [
+    {
+      "id": "original",
+      "name": "Original",
+      "set": {
+        "ink": "#171717",
+        "card": "#ffffff",
+        "key": "#191919",
+        "onkey": "#ffffff",
+        "sky": "#ffffff",
+        "muted": "#515151",
+        "accent": "#d9d9d9",
+        "other": "#d9d9d9"
+      }
+    },
+    {
+      "id": "alternate",
+      "name": "Alternate",
+      "set": {
+        "ink": "#1f2333",
+        "card": "#ffffff",
+        "key": "#343b94",
+        "onkey": "#ffffff",
+        "sky": "#fafaff",
+        "muted": "#52556b",
+        "accent": "#dce0fc",
+        "other": "#dce0fc"
+      }
+    }
+  ]
+}

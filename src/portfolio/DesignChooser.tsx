@@ -1,12 +1,14 @@
 import { useId, useState } from 'react';
-import { DesignPreview } from './DesignPreview';
+import { DesignPreview, PersonalDesignPreview } from './DesignPreview';
 import { DESIGNS, type Design } from './designs';
+
+import type { Portfolio } from './model';
 
 const filters = [['all', 'All'], ['3d', '3D'], ['dark', 'Dark'], ['light', 'Light'], ['simple', 'Simple']] as const;
 type Filter = typeof filters[number][0];
 
 type Choice = { selected?: string; onSelect: (design: Design) => void };
-export function DesignChooser({ selected, onSelect, always = false }: Choice & { /** a click on the chosen design counts too */ always?: boolean }) {
+export function DesignChooser({ selected, onSelect, words, always = false }: Choice & { /** a click on the chosen design counts too */ always?: boolean; words?: Portfolio }) {
   const name = useId(), [filter, setFilter] = useState<Filter>('all'), [search, setSearch] = useState('');
   const needle = search.trim().toLocaleLowerCase();
   const designs = DESIGNS.filter(design => (filter === 'all' || (design.kind ?? '3d') === filter)
@@ -28,7 +30,7 @@ export function DesignChooser({ selected, onSelect, always = false }: Choice & {
           <label key={design.id}>
             <input type="radio" name={name} className="sr" aria-label={design.name}
               checked={selected === design.id} onChange={() => onSelect(design)} onClick={() => { if (always && selected === design.id) onSelect(design); }} />
-            <DesignPreview design={design} />
+            {words && design.kind ? <PersonalDesignPreview design={design} words={words} /> : <DesignPreview design={design} />}
             {design.name}
           </label>
         ))}

@@ -58,8 +58,8 @@ describe('the list beside a website', () => {
 describe('moving to a new version', () => {
   afterEach(() => vi.unstubAllGlobals());
   it('only refreshes by itself where nothing is half done', () => {
-    for (const h of ['', '#/', '#/templates', '#/templates/jake', '#/portfolio', '#/portfolio/look/code-editor', '#/licences']) expect(quietScreen(h), h).toBe(true);
-    for (const h of ['#/edit/abc/1', '#/portfolio/abc123', '#/file/abc', '#/code']) expect(quietScreen(h), h).toBe(false);
+    for (const h of ['', '#/', '#/templates', '#/templates/jake', '#/portfolio', '#/portfolio?resume=abc', '#/portfolio/look/code-editor?pdf=abc', '#/licences']) expect(quietScreen(h), h).toBe(true);
+    for (const h of ['#/edit/abc/1', '#/portfolio/abc123', '#/file/abc', '#/code', '#/portfolio?source=upload', '#/portfolio/look/code-editor?source=upload']) expect(quietScreen(h), h).toBe(false);
   });
   it('finds the main script of a page', () => {
     expect(mainScript('<script type="module" crossorigin src="./assets/index-Ab_1.js"></script>')).toBe('index-Ab_1.js');

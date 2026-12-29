@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { files, type SavedFile } from '../data/files';
 import type { SaveStatus } from '../data/storage';
 import { uid } from '../data/model';
+import { websiteRoom } from '../portfolio/resumeSource';
 import { entryTitle, isDot, model, modelFor, sections, subs, titles, whole, type Entry, type Kind, type NewEntry, type Section } from '../pdf/entries';
 import { matchEdits, remember } from '../pdf/match';
 import type { Block, Page } from '../pdf/read';
@@ -39,7 +40,7 @@ function Sheet({ page, out, active, onPick }: { page: Page; out: Result; active:
     return () => { stop = true; };
   }, [out, width, W]);
   return (
-    <div className="page pdf-page" ref={box} style={{ aspectRatio: `${W} / ${H}` }}>
+    <div className="page pdf-page" ref={box} style={{ aspectRatio: `${W} / ${H}`, '--sheet-ratio': W / H } as CSSProperties}>
       <canvas ref={canvas} role="img" aria-label="Your page as it will download" />
       {out.boxes.map(b => (
         <span key={b.key} aria-hidden="true" className={b.key === active ? 'spot on' : 'spot'} onClick={() => onPick(b.key)}
@@ -266,14 +267,15 @@ export function FileEditor({ id }: { id: string }) {
         <a className="tool" href="#/" aria-label="All resumes"><Icon name="back" /></a>
         <p className="bar-name">{file.name}</p>
         <p className="bar-saved" role="status">{saveStatus === 'saved' ? 'Saved on this device' : saveStatus === 'saving' ? 'Saving changes…' : 'Kept in this tab'}</p>
-        <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" />See page</button>
+        <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" /><span className="see-small">See page</span><span className="see-wide">Enlarge page</span></button>
       </header>
       {(saveStatus === 'full' || saveStatus === 'blocked') && <StorageWarning failure={saveStatus} retry={() => void flush()} />}
       {lost > 0 && <p className="banner" role="alert">{lost} earlier {lost > 1 ? 'changes' : 'change'} could not be matched to this page. Check your text before you download.</p>}
-      <main className="work">
+      <main className="work" data-scroll-place="work">
         <div className="turn">
           <h1 ref={heading} tabIndex={-1}>Edit your PDF</h1>
           <p className="lead">Change any words. The design stays the same and the lines below move to make room.</p>
+          <div className="actions pdf-site"><a className="btn" href={websiteRoom('pdf', id)} onClick={() => void flush()}>Make a website</a></div>
           {rows.map((g, i) => (
             <section className="pdf-lines" key={g.head?.id ?? `t${i}`}>
               {g.head && <div className="pdf-head">{edits.gone.includes(g.head.id) ? null : one(g.head)}</div>}

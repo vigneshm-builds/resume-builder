@@ -1,0 +1,87 @@
+<!-- Adapted for Resume Builder from https://github.com/alshedivat/al-folio at 4674d290242e4949a2f53e81f97fdd19b2ed03ef. See LICENSE.txt. -->
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{TITLE}}</title><meta name="description" content="{{SUMMARY}}"><link href="{{CSS}}" rel="stylesheet"></head>
+<body>
+<header class="top" id="top"><div class="wrap"><nav class="desktop-nav" aria-label="Sections"><ul>{{NAV}}</ul></nav><details class="mobile-menu"><summary aria-label="Menu"><span aria-hidden="true"></span></summary><nav aria-label="Sections"><ul>{{NAV}}</ul></nav></details></div></header>
+<main class="wrap" id="main" tabindex="-1">
+  <header class="about-head"><h1{{NAME_FIELD}}>{{NAME}}</h1><p class="subtitle"{{ROLE_FIELD}}>{{ROLE}}</p></header>
+  <section class="bio" id="about">
+    <div class="profile">{{PHOTO}}<span class="profile-initials"{{INITIALS_HIDDEN}} aria-hidden="true">{{INITIALS}}</span></div>
+    <p{{ABOUT_FIELD}}>{{ABOUT}}</p>
+  </section>
+  {{SECTIONS}}
+  <section class="contact" id="contact"{{CONTACT_HIDDEN}}><h2{{CLOSING_FIELD}}>{{CLOSING}}</h2><ul>{{LINKS}}</ul></section>
+</main>
+<footer>{{CREDIT}}</footer></body>
+</html>
+</template>
+
+<template id="nav-about">
+<li><a class="active" href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="contact-link">
+<li><a href="{{HREF}}">{{ICON}}<span>{{LABEL}}</span></a></li>
+</template>
+
+<template id="project-link">
+<li><a href="{{HREF}}">{{LABEL}} <span aria-hidden="true">↗</span></a></li>
+</template>
+
+<template id="photo">
+<img src="{{SRC}}" alt="{{ALT}}" class="portrait" width="480" height="480">
+</template>
+
+<template id="project-photo">
+<img src="{{SRC}}" alt="{{ALT}}" class="project-photo" width="480" height="300" loading="lazy">
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="records bibliography"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="items">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="records"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="items">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="project">
+<article class="paper"{{ITEM}}>{{PICTURE}}<div><h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></div><div><p class="when"{{WHEN_FIELD}}>{{WHEN}}</p></div></article>
+</template>
+
+<template id="item">
+<article class="dated"{{ITEM}}><div><p class="when"{{WHEN_FIELD}}>{{WHEN}}</p></div><div><h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></div></article>
+</template>
+
+<template id="item-awards">
+<article class="news"{{ITEM}}><div><p class="when"{{WHEN_FIELD}}>{{WHEN}}</p></div><div><h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></div></article>
+</template>

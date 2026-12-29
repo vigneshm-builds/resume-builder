@@ -1,0 +1,103 @@
+<!-- Adapted for Resume Builder from https://github.com/markhorn-dev/astro-sphere at f7e3a40f20e1267d7fbbb7b6dd868df1845e1d82. See LICENSE.txt. -->
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{TITLE}}</title><meta name="description" content="{{SUMMARY}}"><link href="{{CSS}}" rel="stylesheet"></head>
+<body>
+<header class="toolbar"><div class="reading nav-shell">
+<a href="#main" class="brand"><span class="orbit" aria-hidden="true"></span>{{NAME}}</a>
+<nav class="desktop-nav" aria-label="Sections"><ul><li><a class="here" href="#main">Home</a></li>{{NAV}}</ul></nav><details class="mobile-menu"><summary aria-label="Menu"><span aria-hidden="true"></span></summary><nav aria-label="Sections"><ul>{{NAV}}</ul></nav></details>
+</div></header>
+<main id="main" tabindex="-1">
+  <section class="hero">
+    <div class="stars" aria-hidden="true"></div>
+    <div class="planet" aria-hidden="true"></div>
+    <div class="hello">
+      {{PHOTO}}
+      <p{{INTRO_FIELD}}>{{INTRO}}</p><h1{{NAME_FIELD}}>{{NAME}}</h1>
+      <p class="role"{{ROLE_FIELD}}>{{ROLE}}</p>
+      <div class="actions"><a class="cta" href="{{HERO_HREF}}"{{HERO_LINK_HIDDEN}}>{{HERO_LABEL}}</a>{{WORK_LINK}}</div>
+    </div>
+  </section>
+  <div class="reading content">
+    <section id="about" class="about"{{ABOUT_HIDDEN}}><h2{{ABOUT_TITLE_FIELD}}>{{ABOUT_TITLE}}</h2><p{{ABOUT_FIELD}}>{{ABOUT}}</p></section>
+    {{SECTIONS}}
+    <section class="contacts" id="contact"{{CONTACT_HIDDEN}}><h2{{CLOSING_FIELD}}>{{CLOSING}}</h2><ul>{{LINKS}}</ul></section>
+  </div>
+</main><footer class="reading">{{CREDIT}}</footer></body>
+</html>
+</template>
+
+<template id="work-link">
+<a class="work-link" href="#projects"><span{{FIELD}}>{{LABEL}}</span></a>
+</template>
+
+<template id="default-intro">
+Hello, I am
+</template>
+
+<template id="nav">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="link">
+<li><a href="{{HREF}}">{{LABEL}}</a></li>
+</template>
+
+<template id="contact-link">
+<li><a href="{{HREF}}">{{ICON}}<span>{{LABEL}}</span></a></li>
+</template>
+
+<template id="project-link">
+<li><a href="{{HREF}}">{{LABEL}} <span aria-hidden="true">↗</span></a></li>
+</template>
+
+<template id="photo">
+<img src="{{SRC}}" alt="{{ALT}}" class="portrait" width="480" height="480">
+</template>
+
+<template id="project-photo">
+<img src="{{SRC}}" alt="{{ALT}}" class="project-photo" width="480" height="300" loading="lazy">
+</template>
+
+<template id="point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="skill-point">
+<li{{FIELD}}>{{VALUE}}</li>
+</template>
+
+<template id="projects">
+<section id="{{ID}}" class="section"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="stack">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="section">
+<section id="{{ID}}" class="section"><h2{{TITLE_FIELD}}>{{TITLE}}</h2><div class="stack">{{ITEMS}}</div>{{ADD}}</section>
+</template>
+
+<template id="project">
+<article class="row project"{{ITEM}}>{{PICTURE}}<div><p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+<h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></div></article>
+</template>
+
+<template id="item">
+<article class="row"{{ITEM}}><p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+<h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></article>
+</template>
+
+<template id="item-experience">
+<article class="history"{{ITEM}}><div><p class="when"{{WHEN_FIELD}}>{{WHEN}}</p></div><div><h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<ul class="points{{SKILL_POINTS}}"{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<ul class="go">{{GO}}</ul><p class="edit-link"{{LINK_FIELD}}>{{LINK}}</p></div></article>
+</template>

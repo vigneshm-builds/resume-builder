@@ -18,6 +18,8 @@ To include a design-specific font, put `fonts/<name>.woff2` and `fonts/<name>.LI
 
 Start with the `page`, `nav`, `link`, `photo`, `project-photo`, `projects`, `section`, `project`, `item` and `point` fragments from an existing design. Keep its editing slots and `id="main"` on the main element, which the editor needs. Remove the original example content, scripts, tracking and remote assets. Check that the design works with no photo and that names and headings fit on phones.
 
+When the original puts sections in a different order, add an optional `order` to `design.json`. List `projects`, `experience`, `skills`, `education` and `awards` once each. A student’s manually changed order still takes precedence.
+
 Give each design its own page parts, following the original’s markup. Do not reuse another design’s layout with new colours. A design can also define parts for one section, such as `section-experience` or `item-education`. To use two columns, list the side sections in a `side` fragment, such as `skills experience`, and place `{{SIDE_SECTIONS}}` and `{{MAIN_SECTIONS}}` on the page. `{{INITIALS}}` holds the first and last initials.
 
 Run `npx vitest run tests/portfolio.test.ts` and `npm run build`. The tests find the new folder automatically. The app lists the design and generates its entry on the licence page. Downloads include the design’s own notice.

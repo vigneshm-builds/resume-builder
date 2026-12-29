@@ -10,6 +10,7 @@ import { Icon } from './icons';
 import { Later, TemplateThumb } from './PagePreview';
 import { DesignPreview } from '../portfolio/DesignPreview';
 import { DESIGNS, designById } from '../portfolio/designs';
+import { websiteRoom } from '../portfolio/resumeSource';
 import { sampleOf } from './samplePage';
 import { SavedPortfolios } from './SavedPortfolios';
 import { start } from './start';
@@ -52,7 +53,7 @@ function Saved({ list, refresh }: { list: Resume[]; refresh: () => void }) {
               <span><b>{clean(r.basics.name) || 'Unnamed resume'}</b><small>{templateById(r.template).name}, edited {new Date(r.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small></span></a>
             {asking === r.id
               ? <div className="actions"><button type="button" className="btn danger" onClick={() => { store.remove(r.id); setAsking(''); refresh(); }}>Delete for good</button><button type="button" className="btn" onClick={() => setAsking('')}>Keep it</button></div>
-              : <div className="actions"><button type="button" className="tool" onClick={() => copy(r)} aria-label={`Make a copy of ${clean(r.basics.name) || 'this resume'}`} title="Make a copy"><Icon name="copy" /></button><button type="button" className="tool" onClick={() => setAsking(r.id)} aria-label={`Delete ${clean(r.basics.name) || 'this resume'}`} title="Delete"><Icon name="trash" /></button></div>}
+              : <div className="actions"><a className="btn" href={websiteRoom('resume', r.id)}>Make a website</a><button type="button" className="tool" onClick={() => copy(r)} aria-label={`Make a copy of ${clean(r.basics.name) || 'this resume'}`} title="Make a copy"><Icon name="copy" /></button><button type="button" className="tool" onClick={() => setAsking(r.id)} aria-label={`Delete ${clean(r.basics.name) || 'this resume'}`} title="Delete"><Icon name="trash" /></button></div>}
           </li>
         ))}
       </ul>
@@ -83,11 +84,6 @@ export function Home() {
           <p className="fact">Free, with no account. Your details stay on this device.</p>
         </main>
       </Hero>
-      <nav className="jobs" aria-label="What you can make"><ul className="wrap">
-        <li><a href="#/templates"><b>Make a resume</b><span>Answer questions, get one full page</span></a></li>
-        <li><a href="#/portfolio"><b>Make a portfolio website</b><span>Your resume, turned into a website</span></a></li>
-        <li><a href="#/code"><b>Edit a website you have</b><span>Change its words without reading code</span></a></li>
-      </ul></nav>
       <div className="mine wrap">
         {list.length > 0 && <Saved list={list} refresh={() => setList(store.list())} />}
         <SavedFiles />
@@ -110,20 +106,20 @@ export function Home() {
       <section id="how" className="write">
         <div className="wrap write-in">
           <div><h2>You answer, it writes the bullet</h2><p className="sub">Change any answer and watch the line. Nothing is made up: leave the result empty and it is left out.</p></div>
-          <Try />
+          <details className="home-expand"><summary>Try the bullet writer</summary><Try /></details>
         </div>
       </section>
 
       <section id="questions" className="faq wrap">
         <h2>Common questions</h2>
-        <div>
-          <details open><summary>Will it pass the ATS?</summary><p>An ATS is the software companies use to read and sort resumes. These PDFs use real text in a simple reading order, which that software can read. No builder can promise you a shortlist, because every company uses its own rules.</p></details>
+        <details className="home-expand"><summary>Answers about using the app</summary><div>
+          <details><summary>Will it pass the ATS?</summary><p>An ATS is the software companies use to read and sort resumes. These PDFs use real text in a simple reading order, which that software can read. No builder can promise you a shortlist, because every company uses its own rules.</p></details>
           <details><summary>Can I edit a resume I already have?</summary><p>Yes. Upload a one-page, one-column PDF from Overleaf, Word or Google Docs. You change the words and the design stays the same. Scans, photos and two-column pages do not work.</p></details>
           <details><summary>Where is my resume saved?</summary><p>Only in this browser, on this device. There is no account and no server holding your details. Clearing your browsing data deletes saved resumes, so keep your PDF.</p></details>
           <details><summary>Does it work without internet?</summary><p>Yes. After the first visit it opens and makes PDFs offline.</p></details>
           <details><summary>I am not from computer science. Is it for me?</summary><p>Yes. The questions are the same for every branch, and the skill suggestions and examples change to match yours.</p></details>
           <details><summary>What if my details do not fit one page?</summary><p>The app tightens the spacing first, then makes the text slightly smaller, but never too small to read. If it is still too long, it tells you what to cut.</p></details>
-        </div>
+        </div></details>
       </section>
 
       <section className="close">

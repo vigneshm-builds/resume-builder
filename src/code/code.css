@@ -76,7 +76,7 @@
 
 @media (min-width: 60rem) {
   .code-home main { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 4rem; }
-  .codes { display: grid; grid-template: auto minmax(0, 1fr) / clamp(22rem, 30vw, 27rem) minmax(0, 1fr); height: 100dvh; }
+  .codes { display: grid; grid-template: auto minmax(0, 1fr) / clamp(22rem, 30vw, 27rem) minmax(0, 1fr); height: 100dvh; overflow: clip; }
   .codes.no-site { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
   .script { border-right: 1px solid var(--line); scrollbar-gutter: stable; }
   .codes > .bar { grid-column: 1 / -1; }

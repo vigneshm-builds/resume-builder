@@ -9,22 +9,22 @@ export const loadPdfJs = async () => {
   js.GlobalWorkerOptions.workerSrc = worker.default;
   return js;
 };
-export type Opened = { kind: 'ours'; resume: Resume } | { kind: 'other'; page: Page };
+export type Opened = { kind: 'ours'; resume: Resume; sourceId: string } | { kind: 'other'; page: Page };
 
-/** The resume stored in a PDF made by this app, as a new resume so it can never replace a saved one */
-function newCopy(doc: Awaited<ReturnType<typeof loadDocument>>): Resume | null {
+/** The resume stored in a PDF made by this app. */
+function savedResume(doc: Awaited<ReturnType<typeof loadDocument>>): Resume | null {
   let data: Resume | null;
   try { data = readResumeData(doc); } catch { return null; }
-  const r = data && store.parse(JSON.stringify(data));
-  return r ? { ...r, id: uid(), updatedAt: Date.now() } : null;
+  return data && store.parse(JSON.stringify(data));
 }
 export async function ourResume(bytes: Uint8Array): Promise<Resume | null> {
   const doc = await loadDocument(bytes).catch(() => null);
-  return doc && newCopy(doc);
+  const resume = doc && savedResume(doc);
+  return resume && { ...resume, id: uid(), updatedAt: Date.now() };
 }
 export async function openPdf(bytes: Uint8Array): Promise<Opened> {
-  const doc = await loadDocument(bytes), resume = newCopy(doc);
-  if (resume) return { kind: 'ours', resume };
+  const doc = await loadDocument(bytes), resume = savedResume(doc);
+  if (resume) return { kind: 'ours', resume: { ...resume, id: uid(), updatedAt: Date.now() }, sourceId: resume.id };
   return { kind: 'other', page: await readPage(bytes, await loadPdfJs(), doc) };
 }
 

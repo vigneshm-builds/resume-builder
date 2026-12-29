@@ -1,12 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import * as js from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { PDFArray, PDFDocument, PDFName, PDFRawStream, PDFRef, decodePDFRawStream } from 'pdf-lib';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { SAMPLES } from '../src/data/samples';
 import { layout } from '../src/engine/layout';
 import { makePdf } from '../src/engine/pdf';
 import { templateById } from '../src/engine/templates';
-import { ourResume } from '../src/pdf/open';
+import * as open from '../src/pdf/open';
+import { existingWebsite, fromUploadedResume } from '../src/portfolio/resumeSource';
 import { model, sections, titles, type NewEntry } from '../src/pdf/entries';
 import { CannotEdit, latin, readPage, type Page } from '../src/pdf/read';
 import { spareWith } from '../src/pdf/spare';
@@ -28,12 +29,30 @@ const everything = async (bytes: Uint8Array) => {
 describe('our own PDFs', () => {
   it('open again as a new resume that prints the same', async () => {
     const id = Object.keys(SAMPLES)[0], r = { ...SAMPLES[id], template: id }, fonts = await fontsFor(templateById(id)), pdf = await makePdf(r, layout(r, templateById(id), fonts), fonts);
-    const back = (await ourResume(pdf))!;
+    const back = (await open.ourResume(pdf))!;
     expect(back.id).not.toBe(r.id);
     const again = await makePdf(back, layout(back, templateById(back.template), fonts), fonts);
     expect(await extract(again)).toEqual(await extract(pdf));
   });
-  it('are told apart from other PDFs', async () => { expect(await ourResume(new Uint8Array(await readFile('tests/files/browser.pdf')))).toBeNull(); });
+  it('are told apart from other PDFs', async () => { expect(await open.ourResume(new Uint8Array(await readFile('tests/files/browser.pdf')))).toBeNull(); });
+});
+
+it('recognizes an uploaded PDF again without secure-context cryptography', async () => {
+  const page = await load('browser');
+  const opened = vi.spyOn(open, 'openPdf').mockResolvedValue({ kind: 'other', page });
+  const crypto = globalThis.crypto;
+  vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+  try {
+    const bytes = page.bytes.slice();
+    const saved = await fromUploadedResume(bytes.buffer);
+    expect(saved.pdfSource).toBeTruthy();
+    expect(existingWebsite(await fromUploadedResume(bytes.buffer), [saved])).toBe(saved);
+    bytes[bytes.length - 1] ^= 1;
+    expect(existingWebsite(await fromUploadedResume(bytes.buffer), [saved])).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+    opened.mockRestore();
+  }
 });
 
 describe.each(['word-calibri', 'word-times', 'browser'])('an uploaded PDF: %s', f => {

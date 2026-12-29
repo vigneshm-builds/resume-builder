@@ -16,8 +16,11 @@ export interface Item { id: string; title: string; org: string; when: string; to
 export interface Portfolio {
   version: 1; id: string; updatedAt: number;
   /** The resume it was filled from, so it can be filled again */ resume: string;
+  /** Fingerprint of the uploaded PDF's original bytes, when the source is a PDF. */
+  pdfSource?: string;
   design: string; colours: string;
   name: string; role: string; about: string; photo: string;
+  intro?: string; aboutTitle?: string; workLink?: string;
   email: string; phone: string; linkedin: string; github: string; site: string;
   titles: Record<SectionKey, string>; closing: string;
   order: SectionKey[]; hidden: SectionKey[];
@@ -57,6 +60,7 @@ export function refill(p: Portfolio, r: Resume): Portfolio {
 }
 
 const TEXTS = ['name', 'role', 'about', 'closing', 'email', 'phone', 'linkedin', 'github', 'site'] as const;
+const DESIGN_WORDS = ['intro', 'aboutTitle', 'workLink'] as const;
 const PARTS = ['title', 'org', 'when', 'tools', 'link'] as const;
 const isSection = (s: string): s is SectionKey => Object.hasOwn(SECTIONS, s);
 const tidy = (s: string) => s.replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' ').trim();
@@ -64,7 +68,7 @@ const tidy = (s: string) => s.replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' '
 /** Change one piece of text. Paths look like "name", "titles.projects", "projects.<id>.title" or "projects.<id>.points.0". */
 export function setText(p: Portfolio, path: string, value: string): Portfolio {
   const v = tidy(value), [a, b, c, d] = path.split('.');
-  if ((TEXTS as readonly string[]).includes(a) && !b) return { ...p, [a]: v };
+  if (!b && ([...TEXTS, ...DESIGN_WORDS] as readonly string[]).includes(a)) return { ...p, [a]: v };
   if (a === 'titles' && isSection(b)) return { ...p, titles: { ...p.titles, [b]: v || SECTIONS[b].name } };
   if (!isSection(a)) return p;
   return { ...p, [a]: p[a].map(i => {
@@ -92,6 +96,13 @@ export function shift<T>(list: T[], at: number, by: number): T[] {
   const next = [...list]; [next[at], next[to]] = [next[to], next[at]];
   return next;
 }
+export function changeDesign(p: Portfolio, design: string, colours: string): Portfolio {
+  const current = designById(p.design).order ?? SECTION_KEYS;
+  const custom = p.order.some((part, index) => part !== current[index]);
+  const order = custom ? p.order : [...(designById(design).order ?? SECTION_KEYS)];
+  return { ...p, design, colours, order };
+}
+
 export const moveItem = (p: Portfolio, s: SectionKey, id: string, by: number): Portfolio => ({ ...p, [s]: shift(p[s], p[s].findIndex(i => i.id === id), by) });
 
 export const itemFilled = (i: Item) => !!(i.title || i.org || i.tools || i.points.some(Boolean));
@@ -109,8 +120,9 @@ export function readPortfolio(raw: unknown): Portfolio | null {
   })) : []);
   const keys = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((k): k is SectionKey => typeof k === 'string' && isSection(k)))] : []);
   const design = designById(word(o.design)), order = keys(o.order);
-  const out: Portfolio = { ...base, id: o.id, updatedAt: Number(o.updatedAt) || Date.now(), resume: word(o.resume), design: design.id, colours: (design.colours.find(c => c.id === o.colours) ?? design.colours[0]).id, photo: picture(o.photo), order: [...order, ...SECTION_KEYS.filter(k => !order.includes(k))], hidden: keys(o.hidden) };
+  const out: Portfolio = { ...base, id: o.id, updatedAt: Number(o.updatedAt) || Date.now(), resume: word(o.resume), pdfSource: word(o.pdfSource) || undefined, design: design.id, colours: (design.colours.find(c => c.id === o.colours) ?? design.colours[0]).id, photo: picture(o.photo), order: [...order, ...SECTION_KEYS.filter(k => !order.includes(k))], hidden: keys(o.hidden) };
   for (const k of TEXTS) out[k] = word(o[k], base[k]);
+  for (const k of DESIGN_WORDS) if (typeof o[k] === 'string') out[k] = o[k];
   for (const k of SECTION_KEYS) { out[k] = items(o[k]); out.titles[k] = word((o.titles as Record<string, unknown> | undefined)?.[k]) || SECTIONS[k].name; }
   return out;
 }

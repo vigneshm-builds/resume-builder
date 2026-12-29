@@ -165,7 +165,7 @@ function Looks({ r, set, best }: Pick<StepProps, 'r' | 'set'> & { best: string }
   </>;
 }
 
-function Finish({ r, set }: StepProps) {
+export function FinishFields({ r, set, part }: Pick<StepProps, 'r' | 'set'> & { part: 'template' | 'notes' }) {
   const best = suggestTemplate(r), style = templateById(r.template), used = new Set(buildSections(r, style).map(s => s.id));
   const order = sectionOrder(r, style), shown = order.filter(s => used.has(s));
   const moveUp = (id: SectionId) => {
@@ -173,12 +173,14 @@ function Finish({ r, set }: StepProps) {
     next.splice(next.indexOf(above), 0, id);
     set({ order: next });
   };
-  return <>
+  if (part === 'template') return (
     <fieldset className="field">
-      <legend>Template</legend>
+      <legend>Resume template</legend>
       <p className="hint">Suggested: <b>{templateById(best.id).name}</b>. {best.why}</p>
       <Looks r={r} set={set} best={best.id} />
     </fieldset>
+  );
+  return <>
     <Field area rows={2} label="Objective (optional)" hint="One sentence. Useful when you are just starting, and safe to skip if the page is full." placeholder={objectiveExample(r.branch)} value={r.objective} onChange={objective => set({ objective })} />
     {shown.length > 1 && (
       <fieldset className="field">
@@ -217,5 +219,5 @@ export const STEPS: Step[] = [
     { id: 'certs', title: 'Any certificates?', help: 'Only ones you have finished.', body: p => <Extra key="c" {...p} field="certifications" /> },
     { id: 'roles', title: 'Any clubs, roles or volunteering?', body: p => <Extra key="r" {...p} field="positions" /> },
   ] },
-  { name: 'Finish', done: () => false, asks: () => [{ id: 'look', title: 'Choose a look and download', body: p => <Finish {...p} /> }] },
+  { name: 'Finish', done: () => false, asks: () => [{ id: 'look', title: 'Finish your resume', body: () => null }] },
 ];

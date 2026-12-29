@@ -1,0 +1,48 @@
+{
+  "name": "Folio by Ayush",
+  "description": "A midnight introduction with a line-drawn monitor and wide project panels.",
+  "author": "Ayush Singh",
+  "repo": "https://github.com/ayush013/folio",
+  "revision": "73b987dc9edce7378c40b8ebe5c340069dbca27e",
+  "kind": "dark",
+  "fonts": [
+    "figtree"
+  ],
+  "order": [
+    "projects",
+    "skills",
+    "experience",
+    "education",
+    "awards"
+  ],
+  "colours": [
+    {
+      "id": "original",
+      "name": "Original",
+      "set": {
+        "ink": "#f2f4fa",
+        "card": "#182033",
+        "key": "#70d8e8",
+        "onkey": "#111827",
+        "sky": "#111827",
+        "muted": "#b9c4d9",
+        "accent": "#a3c8f5",
+        "other": "#a3c8f5"
+      }
+    },
+    {
+      "id": "alternate",
+      "name": "Alternate",
+      "set": {
+        "ink": "#f1f8f5",
+        "card": "#162a29",
+        "key": "#8be8b5",
+        "onkey": "#122123",
+        "sky": "#101e20",
+        "muted": "#c2d3d3",
+        "accent": "#e0b1ec",
+        "other": "#e0b1ec"
+      }
+    }
+  ]
+}

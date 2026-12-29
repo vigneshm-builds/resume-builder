@@ -6,14 +6,18 @@ import type { SaveStatus } from '../data/storage';
 import { Icon } from './icons';
 import { Pages, useLayout } from './PagePreview';
 import { ScorePanel } from './ScorePanel';
-import { STEPS, type Update } from './steps';
+import { FinishFields, STEPS, type Update } from './steps';
+import { websiteRoom } from '../portfolio/resumeSource';
 import { StorageWarning } from './StorageWarning';
 
 const fileName = (r: Resume) => `${clean(r.basics.name).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'My'}_Resume.pdf`;
 
+const finishParts = new Map<string, 'template' | 'score' | 'notes' | ''>();
+
 export function Editor({ initial, step, ask }: { initial: Resume; step: number; ask: string }) {
   const [r, setR] = useState(initial), [saveStatus, setSaveStatus] = useState<SaveStatus>(() => store.failure(initial.id) ?? 'saved'), [busy, setBusy] = useState(false), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null);
   const { layout, fonts, failed, retry, updating } = useLayout(r), dialog = useRef<HTMLDialogElement>(null), heading = useRef<HTMLHeadingElement>(null), first = useRef(true), latest = useRef(r);
+  const [part, setPart] = useState(() => finishParts.get(initial.id) ?? '');
   const last = step === STEPS.length - 1, S = STEPS[step];
   // Decided when the step opens, not on every answer, or the screen would change while typing
   const begin = useMemo(() => S.start?.(latest.current), [step, ask]);
@@ -54,7 +58,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
   useEffect(() => {
     document.title = `${S.name} | Resume Builder`;
     if (first.current) { first.current = false; heading.current?.focus({ preventScroll: true }); return; }
-    setUndo(null); document.querySelector('.work')?.scrollTo(0, 0); scrollTo(0, 0); heading.current?.focus({ preventScroll: true });
+    setUndo(null); heading.current?.focus({ preventScroll: true });
   }, [S, A.id]);
 
   const go = (n: number, to = '') => { location.hash = `#/edit/${r.id}/${n + 1}${to ? `/${to}` : ''}`; };
@@ -96,7 +100,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
         <a className="tool" href="#/" aria-label="All resumes"><Icon name="back" /></a>
         <p className="bar-name">{clean(r.basics.name) || 'New resume'}</p>
         <p className="bar-saved" role="status">{saveStatus === 'saved' ? 'Saved on this device' : saveStatus === 'saving' ? 'Saving changes…' : 'Kept in this tab'}</p>
-        <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" />See page</button>
+        <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" /><span className="see-small">See page</span><span className="see-wide">Enlarge page</span></button>
       </header>
       {(saveStatus === 'full' || saveStatus === 'blocked') && <StorageWarning failure={saveStatus} retry={() => flush()} />}
 
@@ -108,27 +112,41 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
         ))}</ol>
       </nav>
 
-      <main className="work">
+      <main className={last ? 'work work-finish' : 'work'} data-scroll-place="work">
         <div className="turn" key={S.name + A.id} onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.form && !last) { e.preventDefault(); onward(); } }}>
           {asks.length > 1 && <p className="where">{S.name}, {q + 1} of {asks.length}</p>}
           <h1 ref={heading} tabIndex={-1}>{A.title}</h1>
           {A.help && <p className="lead">{A.help}</p>}
-          <div className="step-body">{A.body({ r, set, go: id => go(step, id) })}</div>
+          {!last && <div className="step-body">{A.body({ r, set, go: id => go(step, id) })}</div>}
         </div>
-        {last && (
-          <section className="finish">
-            {todo.length > 0 && <div className="todo"><p>Before you send it</p><ul>{todo.map(t => <li key={t.text}><button type="button" className="link" onClick={() => go(t.step)}>{t.text}</button></li>)}</ul></div>}
-            <div className="fit-inline">{fit}</div>
-            <ScorePanel resume={r} layout={layout} />
-            <div className="actions">
-              <button type="button" className="btn primary big" disabled={!layout || updating || busy} onClick={() => make(false)}><Icon name="download" />{busy ? 'Making your PDF…' : layout?.state === 'over' ? `Download PDF (${layout.pages.length} pages)` : 'Download PDF'}</button>
-              {canShare && <button type="button" className="btn big" disabled={!layout || updating || busy} onClick={() => make(true)}><Icon name="share" />Share</button>}
-              <button type="button" className="btn big" onClick={() => { flush(); void import('../portfolio/PortfolioHome').then(m => m.makePortfolio(latest.current)); }}>Make a portfolio</button>
-            </div>
-            {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}</p>}
-            <p className="hint">Your resume is saved only in this browser. Clearing your browsing data deletes it, so keep the PDF.</p>
-          </section>
-        )}
+        {last && <div className="finish-actions">
+          <div className="actions">
+            <button type="button" className="btn primary" disabled={!layout || updating || busy} onClick={() => make(false)}><Icon name="download" />{busy ? 'Making your PDF…' : layout?.state === 'over' ? `Download PDF (${layout.pages.length} pages)` : 'Download PDF'}</button>
+            <a className="btn" href={websiteRoom('resume', r.id)} onClick={() => flush()}>Make a website</a>
+            {canShare && <button type="button" className="btn" disabled={!layout || updating || busy} onClick={() => make(true)}><Icon name="share" />Share</button>}
+          </div>
+          {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}</p>}
+        </div>}
+        {last && todo.length > 0 && <div className="todo todo-finish"><p>Before you send it</p><ul>{todo.map(t => <li key={t.text}><button type="button" className="link" onClick={() => go(t.step)}>{t.text}</button></li>)}</ul></div>}
+        {last && <section className="finish" aria-label="Finish options">
+          <div className="finish-options">
+            {([['template', 'Template'], ['score', 'Resume Strength and job match'], ['notes', 'Notes and section order']] as const).map(([id, label]) => (
+              <section key={id} className="finish-part">
+                <h2><button type="button" aria-expanded={part === id} aria-controls={`finish-${id}`} onClick={() => {
+                  const next = part === id ? '' : id;
+                  finishParts.set(r.id, next); setPart(next);
+                }}>{label}<span aria-hidden="true">{part === id ? '−' : '+'}</span></button></h2>
+                <div id={`finish-${id}`} className="finish-content" hidden={part !== id}>
+                  {id === 'score' ? <ScorePanel resume={r} layout={layout} /> : <FinishFields r={r} set={set} part={id} />}
+                  {id === 'notes' && <>
+                    <div className="fit-inline">{fit}</div>
+                    <p className="hint">Your resume is saved only in this browser. Clearing your browsing data deletes it, so keep the PDF.</p>
+                  </>}
+                </div>
+              </section>
+            ))}
+          </div>
+        </section>}
         <div className="foot">
           {canBack && <button type="button" className="btn" onClick={backward}><Icon name="back" />Back</button>}
           {!last && <button type="button" className="btn primary" onClick={onward}>{A.nextLabel ?? (more ? 'Next' : `Next: ${STEPS[step + 1].name}`)}<Icon name="next" /></button>}
@@ -139,7 +157,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
 
       <aside className="desk" aria-label="Your page">
         {started && fit}
-        <div className="sheet">{pages}</div>
+        <div className="sheet">{failed ? pages : <Pages result={layout && { ...layout, pages: layout.pages.slice(0, 1) }} resume={r} mark />}</div>
       </aside>
 
       <dialog ref={dialog} className="overlay" aria-label="Your page" onClick={e => e.target === dialog.current && dialog.current.close()}>

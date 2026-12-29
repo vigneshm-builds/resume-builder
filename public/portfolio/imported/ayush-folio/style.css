@@ -1,0 +1,63 @@
+/* Adapted for Resume Builder. See LICENSE.txt and the notices alongside the font files. */
+@font-face{font-family:Figtree;src:url(../../fonts/figtree.woff2) format("woff2");font-style:normal;font-weight:300 900;font-display:swap}
+
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth}
+body{margin:0;background:var(--sky);color:var(--ink);line-height:1.55;overflow-wrap:anywhere}
+img{max-width:100%;display:block}
+h1,h2,h3,p{margin:0}
+ul{padding:0;margin:0}
+a{color:var(--key);text-underline-offset:.18em}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+[hidden]{display:none!important}
+main{min-width:0}
+section[id]{scroll-margin-top:5rem}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{font:1rem/1.55 Figtree,sans-serif}
+.masthead{position:absolute;z-index:2;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:1.55rem clamp(1.25rem,5.7vw,6rem)}
+.outline-mark{display:grid;place-items:center;width:2.25rem;height:2.25rem}
+.outline-mark span{width:.85rem;height:.85rem;border:1.5px solid var(--ink);transform:rotate(45deg)}
+.menu{position:relative}
+.menu summary{cursor:pointer;list-style:none;padding:.5rem .8rem;border:1px solid #65718a;border-radius:.3rem}
+.menu ul,.social,.go{list-style:none}
+.menu ul{position:absolute;right:0;min-width:11rem;margin-top:.45rem;background:var(--card);padding:.75rem;border:1px solid #65718a;border-radius:.25rem}
+.menu a{display:block;color:var(--ink);padding:.35rem .5rem}
+.intro{min-height:100svh;position:relative;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:2rem;padding:7.5rem clamp(1.25rem,5.7vw,6rem) 2rem;isolation:isolate}
+.hello{font-weight:650;font-size:clamp(1.35rem,2.7vw,2.5rem);line-height:1.1}
+h1{font-size:clamp(1.75rem,3vw,2.6rem);line-height:1.06;font-weight:650;letter-spacing:-.028em}
+.role{font-size:clamp(1.25rem,2.5vw,2.2rem);margin-top:.75rem;font-weight:600;line-height:1.2}
+.social{display:flex;flex-wrap:wrap;gap:.5rem .75rem;margin:1rem 0 1.35rem}
+.social a{display:inline-flex;align-items:center;gap:.35rem;padding:.3rem .65rem;text-decoration:none;color:var(--ink);border:1px solid #94a2b8;border-radius:1rem;font-size:.875rem}
+.button{display:inline-block;background:var(--key);color:var(--onkey);padding:.65rem 1rem;border-radius:.2rem;text-decoration:none;font-weight:700}
+.workstation{align-self:end;display:grid;min-height:clamp(10rem,41vw,34rem);place-items:center;background:repeating-linear-gradient(0deg,transparent 0 29px,#97adca25 29px 30px),repeating-linear-gradient(90deg,transparent 0 29px,#97adca25 29px 30px);mask-image:linear-gradient(0deg,transparent,#000 9% 90%,transparent);min-width:0}
+.workstation:has(.portrait){background:none;mask-image:none}
+.workstation:has(.portrait) .monitor{display:none}
+.portrait{width:min(100%,28rem);height:auto;aspect-ratio:1;object-fit:cover}
+.monitor{width:83%;aspect-ratio:1.55;border:2px solid #9aa9c2;border-radius:.75rem;background:#0b1120;position:relative;padding:8% 6% 4%;display:grid;grid-template-columns:1fr .7fr;gap:8%;box-shadow:1.25rem 1.5rem 0 -1rem #aaaed04d}
+.monitor::after{content:"";position:absolute;top:100%;left:25%;height:12%;width:51%;border-bottom:2px solid #99a9c1;border-radius:.7rem}
+.monitor-bar{position:absolute;top:8%;left:7%;width:15%;height:4%;background:radial-gradient(circle,var(--key) 25%,transparent 35%) 0 0 / 33% 100%}
+.code-lines{display:grid;align-content:center;gap:11%;height:100%}
+.code-lines i{height:.24rem;width:84%;border-radius:1em;background:var(--key)}
+.code-lines i:nth-child(2n){width:56%;background:#8598ff}
+.code-lines i:nth-child(3n){width:66%;margin-left:17%;background:#ffb684}
+.window{align-self:center;height:65%;border-radius:.4rem;border:1px solid #c8daed;position:relative}
+.window::before,.window::after{content:"";position:absolute;inset:12% 15% auto;height:28%;border:1px solid #8a9ec1;border-radius:.2rem}
+.window::after{inset:auto 15% 14%;height:29%}
+.about,.list,.end,.credit{max-width:92rem;margin:auto;padding:clamp(2.5rem,7vw,7rem) clamp(1.25rem,5.7vw,6rem)}
+.about p{font-size:clamp(1.8rem,4vw,3.9rem);font-weight:650;letter-spacing:-.036em;line-height:1.18;max-width:29ch}
+.list h2,.end h2{color:var(--key);font-size:clamp(1.75rem,3.5vw,3rem);line-height:1.15;margin-bottom:1.8rem}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem}
+.project{background:var(--card);border:1px solid #304058;border-radius:.5rem;overflow:hidden}
+.project-copy{padding:clamp(1rem,2vw,1.6rem)}
+.project-photo,.project-panel{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover}
+.project-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;padding:14%;background:linear-gradient(138deg,#243a60,#112538)}
+.project-panel b{border:1px solid #82b9d6;border-radius:.3rem}
+.entries{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:1rem 2rem}
+.entry{border-top:1px solid #65718a;padding:1.1rem 0}
+.points{padding-inline-start:1.1rem;color:var(--muted);margin:.55rem 0}
+.skill-chips{padding:0;display:flex;flex-wrap:wrap;gap:.4rem;list-style:none}
+.skill-chips li{padding:.25rem .6rem;background:var(--card);border:1px solid #65718a;border-radius:.25rem}
+.when,.tools,.org{color:var(--muted)}
+.timeline-entries{margin-left:.4rem;padding-left:clamp(1rem,3vw,2.8rem);border-left:1px solid var(--key)}.timeline-entry{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:1rem;padding-block:.75rem 1.4rem}.timeline-entry::before{content:'';display:block;position:absolute;top:1.2rem;left:calc(-.29rem - clamp(1rem,3vw,2.8rem));width:.5rem;height:.5rem;border-radius:50%;background:var(--key)}@media(max-width:650px){.timeline-entry{grid-template-columns:minmax(0,1fr);gap:.4rem}}
+.credit{padding-block:1rem 2rem;color:var(--muted);font-size:.875rem}
+@media(max-width:650px){.intro{min-height:100svh;grid-template-columns:minmax(0,1fr);gap:.75rem;align-content:center;padding-top:6.6rem}.workstation{min-height:15rem;margin-top:1rem}.gallery{grid-template-columns:minmax(0,1fr)}}

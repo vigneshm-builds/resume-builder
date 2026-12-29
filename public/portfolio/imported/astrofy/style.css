@@ -1,0 +1,55 @@
+/* Adapted for Resume Builder. See LICENSE.txt and the notices alongside the font files. */
+
+
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth}
+body{margin:0;background:var(--sky);color:var(--ink);line-height:1.55;overflow-wrap:anywhere}
+img{max-width:100%;display:block}
+h1,h2,h3,p{margin:0}
+ul{padding:0;margin:0}
+a{color:var(--key);text-underline-offset:.18em}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+[hidden]{display:none!important}
+main{min-width:0}
+section[id]{scroll-margin-top:5rem}
+.mobile-menu{display:none}.mobile-menu summary{cursor:pointer;list-style:none;display:grid;place-content:center;min-width:3rem;min-height:2.75rem}.mobile-menu summary span{display:block;height:2px;width:1.125rem;background:currentColor;box-shadow:0 -.32rem currentColor,0 .32rem currentColor}.mobile-menu nav{position:absolute;z-index:4;top:100%;right:0;min-width:min(14rem,88vw);max-width:88vw;padding:.75rem 1rem;background:var(--card);border:1px solid var(--accent);border-radius:.35rem}.mobile-menu nav ul{display:grid;gap:.45rem;list-style:none}.mobile-menu nav a{display:block;padding:.3rem .25rem;text-decoration:none}.mobile-menu nav a:hover{text-decoration:underline}
+@media(max-width:720px){.desktop-nav{display:none}.mobile-menu{display:block}}
+.mobile-brand{display:none}
+@media(max-width:740px){body .sidebar{grid-template-columns:auto minmax(0,1fr);position:sticky;top:0;z-index:3;width:100%;padding:.3rem 1rem .35rem;background:var(--sky);box-shadow:0 2px 5px #0001}.sidebar .avatar{display:none}.sidebar .mobile-brand{display:block;text-align:center;font-weight:700}.sidebar .desktop-nav{display:none}.sidebar .mobile-menu{display:block}.sidebar .mobile-menu nav ul{margin:.25rem 0}.sidebar .mobile-menu nav{right:auto;left:0}.work .work-row{grid-template-columns:minmax(0,1fr);padding:.875rem .45rem}.work .work-art,.work .project-photo{max-width:100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+body{font:1rem/1.5 ui-sans-serif,system-ui,sans-serif;background:var(--sky)}
+.sidebar{background:var(--card);position:fixed;inset:0 auto 0 0;width:min(23vw,20rem);display:flex;flex-direction:column;align-items:stretch;padding:2rem 1.05rem 1rem;overflow:auto}
+.sidebar nav ul,.side-links,.contact ul,.go{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem .8rem}
+.sidebar nav ul{display:grid;gap:.2rem;margin:2rem 0}
+.sidebar a{color:var(--ink);text-decoration:none}
+.sidebar nav a{display:block;padding:.6rem 1rem}
+.sidebar nav a:hover,.sidebar .here{background:var(--accent)}
+.avatar{display:grid;place-items:center;align-self:center;position:relative;width:min(74%,9.5rem);aspect-ratio:1;overflow:hidden;border-radius:50%;background:var(--accent)}
+.avatar .portrait{width:100%;height:100%;object-fit:cover}
+.avatar .initials{font-size:clamp(1.5rem,4vw,3.1rem);font-weight:750}
+.avatar:has(.portrait) .initials{display:none}
+.side-links{margin-top:auto;justify-content:center}
+.side-links a,.contact a{display:inline-flex;align-items:center;gap:.3rem}
+main{margin-left:min(23vw,20rem);padding:clamp(2.25rem,5vw,6.5rem) clamp(1.25rem,4.8vw,5.25rem) 0;max-width:100rem}
+.intro{max-width:64rem;margin-bottom:3rem}
+.hello{font-size:1.25rem}
+h1{font-size:clamp(2.55rem,4.2vw,3.4rem);font-weight:750;line-height:1.12;letter-spacing:-.015em}
+.role{font-size:clamp(1.6rem,2.6vw,2rem);font-weight:700;line-height:1.22;margin:.6rem 0 1rem}
+.about{max-width:67rem;margin:.9rem 0}
+.action{display:inline-block;margin-top:.5rem;background:var(--card);padding:.7rem 1rem;color:var(--ink);text-decoration:none;font-weight:650;border:1px solid var(--accent)}
+h2{font-size:clamp(1.35rem,2.65vw,2rem);line-height:1.25;margin:0 0 .9rem}
+.chevrons{display:inline-block;margin-left:.35rem;font-family:monospace}
+.cards{display:grid}
+.work,.records,.contact{max-width:68rem;margin-bottom:2.8rem}
+.work-row,.record{display:grid;grid-template-columns:minmax(7rem,15rem) minmax(0,1fr);gap:1rem;align-items:center;padding:1.25rem 1rem;border-bottom:1px solid #ccc}
+.work-art,.project-photo{width:100%;height:auto;aspect-ratio:16/9;border-radius:.6rem;object-fit:cover}
+.work-art{display:grid;place-items:center;position:relative;background:var(--accent)}
+.work-art span,.work-art i{grid-area:1/1;width:27%;height:45%;border:2.5px solid var(--key);border-radius:.3rem;transform:rotate(-12deg)}
+.work-art i{transform:translate(16%,9%) rotate(8deg);opacity:.55}
+h3{font-size:1.22rem;line-height:1.25}
+.points{padding-inline-start:1.1rem;margin-block:.4rem}
+.when,.tools,.org{color:var(--muted)}
+.skill-chips{display:flex;flex-wrap:wrap;gap:.4rem;list-style:none;padding:0}
+.skill-chips li{background:var(--card);padding:.2rem .45rem}
+footer{max-width:68rem;text-align:center;padding:1rem 0 1.5rem;color:var(--muted);font-size:.875rem}
+@media(max-width:740px){.sidebar{position:relative;width:100%;min-height:0;padding:.8rem 1.15rem;display:grid;grid-template-columns:3.5rem minmax(0,1fr);align-items:center;gap:.75rem}.sidebar .avatar{width:3.5rem}.sidebar nav ul{display:flex;gap:.25rem .5rem;margin:0}.sidebar nav a{padding:.36rem .5rem}.side-links{display:none}main{margin:0}.work-row{padding-inline:0;gap:.6rem;grid-template-columns:minmax(5rem,.48fr) minmax(0,1fr)}.record{grid-template-columns:minmax(0,1fr);gap:.35rem;padding-inline:0}}

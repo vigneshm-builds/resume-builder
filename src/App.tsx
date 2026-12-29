@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
-import type { Resume } from './data/model';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { uid, type Resume } from './data/model';
 import { store } from './data/store';
 import { Editor } from './ui/Editor';
 import { Home } from './ui/Home';
@@ -13,19 +13,58 @@ const PortfolioPage = screen(() => import('./portfolio/PortfolioEditor').then(mo
 const CodeHome = screen(() => import('./code/CodeHome').then(module => module.CodeHome));
 const FileEditor = screen(() => import('./ui/FileEditor').then(module => module.FileEditor));
 
-/** A new screen starts at its top. Going back returns to where you were. */
-const places = new Map<string, number>();
-let back = false;
-(window as { navigation?: EventTarget }).navigation?.addEventListener('navigate', e => { back = (e as Event & { navigationType?: string }).navigationType === 'traverse'; places.set(location.hash, scrollY); });
+/** Record scrolling per history entry, including the panels that scroll on computers. */
+const scrollPlaces = new Map<string, { window: number; inner: Record<string, number> }>();
+const track = () => {
+  const state = history.state as { resumeVisit?: string } | null;
+  const key = state?.resumeVisit ?? uid();
+  if (!state?.resumeVisit) history.replaceState({ ...state, resumeVisit: key }, '');
+  return { hash: location.hash, key };
+};
+const innerPlaces = () => [...document.querySelectorAll<HTMLElement>('[data-scroll-place]')];
+const roomOf = (hash: string) => /^#\/(?:edit|file|portfolio(?!\/look))\/\w+/.exec(hash)?.[0] ?? hash.split(/[/?]/)[1] ?? '';
 
 export function App() {
-  const [hash, setHash] = useState(location.hash);
+  const [visit, setVisit] = useState(track);
+  const { hash, key } = visit;
   const [open, setOpen] = useState<Resume | null>(null);
-  // Each saved thing is a screen of its own. Looking at another design in a room is not.
-  const room = /^#\/(?:edit|file|portfolio(?!\/look))\/\w+/.exec(hash)?.[0] ?? hash.split('/')[1] ?? '';
-  useLayoutEffect(() => { scrollTo({ top: back ? places.get(hash) ?? 0 : 0, behavior: 'instant' }); }, [room]);
-  useEffect(() => { const on = () => setHash(location.hash); addEventListener('hashchange', on); return () => removeEventListener('hashchange', on); }, []);
-  const file = /^#\/file\/(\w+)/.exec(hash)?.[1];
+  const previous = useRef(visit);
+  useLayoutEffect(() => {
+    const from = previous.current;
+    previous.current = visit;
+    if (from === visit) return;
+    const saved = scrollPlaces.get(key);
+    if (!saved && roomOf(from.hash) === roomOf(hash) && !hash.startsWith('#/edit/')) return;
+    const restore = () => {
+      window.scrollTo({ top: saved?.window ?? 0, behavior: 'instant' });
+      for (const element of innerPlaces()) element.scrollTop = saved?.inner[element.dataset.scrollPlace!] ?? 0;
+    };
+    restore();
+    if (!saved || innerPlaces().length || !(saved.window || Object.keys(saved.inner).length)) return;
+    // Lazy screens can finish opening after App's layout effect.
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.opening-screen') && (!Object.keys(saved.inner).length || innerPlaces().length)) {
+        restore(); observer.disconnect();
+      }
+    });
+    observer.observe(document.getElementById('root')!, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [visit, hash, key]);
+
+  const current = useRef(visit);
+  useEffect(() => {
+    history.scrollRestoration = 'manual';
+    const on = () => {
+      scrollPlaces.set(current.current.key, { window: scrollY, inner: Object.fromEntries(innerPlaces().map(el => [el.dataset.scrollPlace!, el.scrollTop])) });
+      current.current = track();
+      setVisit(current.current);
+    };
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, []);
+  const [path, query] = hash.split('?');
+  const params = new URLSearchParams(query);
+  const file = /^#\/file\/(\w+)/.exec(path)?.[1];
   const m = /^#\/edit\/(\w+)(?:\/(\d+)(?:\/([\w-]+))?)?/.exec(hash), id = m?.[1] ?? '';
   if (id && open?.id !== id) {
     const r = store.get(id);
@@ -33,9 +72,9 @@ export function App() {
     return <main className="lost"><h1>This resume is not on this device</h1><p>It may have been deleted, or made in another browser.</p><a className="btn primary" href="#/">See my resumes</a></main>;
   }
   if (!id && open) { setOpen(null); return null; }
-  const folio = /^#\/portfolio\/(\w+)$/.exec(hash)?.[1];
+  const folio = /^#\/portfolio\/(\w+)$/.exec(path)?.[1];
   if (folio) return <Screen key={folio} opening="Opening your portfolio…"><PortfolioPage id={folio} /></Screen>;
-  if (/^#\/portfolio\b/.test(hash)) return <Screen key="portfolios"><PortfolioHome look={/^#\/portfolio\/look\/([\w-]+)/.exec(hash)?.[1]} /></Screen>;
+  if (/^#\/portfolio\b/.test(hash)) return <Screen key="portfolios"><PortfolioHome look={/^#\/portfolio\/look\/([\w-]+)/.exec(path)?.[1]} resumeId={params.get('resume') ?? undefined} pdfId={params.get('pdf') ?? undefined} sourceMode={params.get('source') ?? undefined} /></Screen>;
   if (/^#\/templates\b/.test(hash)) return <Screen key="templates"><TemplateRoom look={/^#\/templates\/([\w-]+)/.exec(hash)?.[1]} /></Screen>;
   if (/^#\/licences\b/.test(hash)) return <Screen key="licences"><Licences /></Screen>;
   if (/^#\/code\b/.test(hash)) return <Screen key="code"><CodeHome /></Screen>;
