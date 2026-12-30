@@ -87,3 +87,9 @@ it('does not insist on a project when the student already describes volunteer wo
   expect(missingBasics(students.first)).toContainEqual({ text: 'Describe a class task', step: 5 });
   expect(missingBasics({ ...students.first, positions: ['Organised a book drive for the library'] }).some(t => t.step === 5)).toBe(false);
 });
+
+it('does not ask for proof of spoken languages', () => {
+  const input = fixture(['Computing', 'English', 'Designed a steel chassis using CAD', 'Checked components with a ruler']);
+  input.skills = ['English', 'Tamil (native)', 'Hindi'];
+  expect(scoreResume(input).fixes.filter(f => f.message.startsWith('Skills lists'))).toEqual([]);
+});

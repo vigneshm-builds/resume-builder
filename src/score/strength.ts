@@ -15,6 +15,9 @@ const words = (text: string) => text.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['�
 const useful = (text: string) => words(text.toLowerCase()).filter(w => /\p{L}/u.test(w) && !NON_SPECIFIC_WORDS.has(w));
 const measurement = /(?:[₹$€£]\s*\d|(?<![\p{L}\p{N}])\d+(?:[.,]\d+)*(?:\s*%|\s+\p{L}))/u;
 
+// Nobody proves a spoken language in a project line.
+const spoken = /^(?:english|hindi|tamil|telugu|kannada|malayalam|marathi|bengali|bangla|gujarati|punjabi|urdu|odia|oriya|assamese|konkani|kashmiri|sindhi|nepali|manipuri|maithili|tulu|sanskrit|arabic|french|german|spanish|portuguese|italian|russian|japanese|korean|mandarin|chinese)(?![\p{L}\p{N}])/u;
+
 function assessBullet(line: ScoreLine) {
   // A spelling mistake costs a spelling point. It should not change the credit for the work described.
   const text = line.text.replace(/\b[a-z]+\b/g, token => TYPOS.get(token) ?? token);
@@ -129,7 +132,7 @@ export function scoreResume(input: ScoreInput, source: 'builder' | 'pdf' = 'buil
     // A letter inside another word does not demonstrate C or R.
     const unsupported = input.skills.filter(skill => {
       const term = skill.trim().toLowerCase();
-      if (!term) return false;
+      if (!term || spoken.test(term)) return false;
       const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       return !new RegExp(`(?<![\\p{L}\\p{N}+#])${escaped}(?![\\p{L}\\p{N}+#])`, 'u').test(evidence);
     });

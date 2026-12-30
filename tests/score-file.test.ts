@@ -50,7 +50,7 @@ describe('uploaded PDFs', () => {
       'B.E. Mechanical Engineering, City College | 2022 – 2026',
     ]);
     expect(input.spellingIgnore).toEqual(expect.arrayContaining(['Karthik Raman', 'City College', 'SolidWorks', 'Go-kart Chassis']));
-    expect(total(input)).toBe(97);
+    expect(total(input)).toBe(98);
   });
 
   it('finds contact, education, skills and both survey bullets in the browser PDF', async () => {

@@ -81,3 +81,21 @@ it('recognises two priority groups on a single line', () => {
   expect(job.required).toEqual(['Excel']);
   expect(job.optional).toEqual(['Python']);
 });
+
+it('leaves duties, conditions and broken pieces out of the extra list', () => {
+  const job = assessJob('', `Requirements:
+- B.E./B.Tech in Computer Science or MCA, 2026 batch
+- Build and maintain REST APIs
+- Write unit tests and take part in code reviews
+- Handle accounts payable and receivable
+- Must be able to join immediately
+- Ventilator care
+- Knowledge of hydraulics`, '');
+  expect(job.other).toEqual(['Ventilator care', 'hydraulics']);
+});
+
+it('keeps one must to its own sentence', () => {
+  const job = assessJob('', 'Site Engineer. AutoCAD and surveying. Knowledge of BOQ is a must. MS Project.', '');
+  expect(job.required).toEqual(['BOQ']);
+  expect(assessJob('', 'Required: React. Docker.\nPython', '').required).toEqual(['React', 'Docker']);
+});
