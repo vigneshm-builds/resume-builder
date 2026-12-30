@@ -1,3 +1,4 @@
+import { courseTerms } from './courseTerms';
 import { BRANCHES } from '../data/branches';
 
 export const qualifications = [
@@ -14,6 +15,11 @@ export const qualifications = [
   ['BBA', 'Bachelor of Business Administration'], ['MBA', 'Master of Business Administration'],
 ] as const;
 export const titles = new Set([...BRANCHES.flatMap(b => b.roles), 'Frontend Developer', 'Backend Developer', 'Laboratory technician', 'Teacher', 'Accounts Assistant']);
+// Only opt in verbs whose inflections have the same meaning in an advert.
+function verbForms(base: string) {
+  const stem = base.replace(/e$/, '');
+  return [base, base + 's', stem + 'ing', stem + 'ed'];
+}
 const ALIASES: readonly (readonly [string, ...string[]])[] = [
   ['JavaScript', 'JS', 'ECMAScript'], ['TypeScript', 'TS'], ['Machine Learning', 'ML'], ['Artificial Intelligence', 'AI'],
   ['Go', 'Golang'], ['C', 'C language'], ['R', 'R language'], ['C++', 'CPP'], ['C#', 'C sharp'],
@@ -66,7 +72,29 @@ const ALIASES: readonly (readonly [string, ...string[]])[] = [
   ['Site supervision', 'construction supervision'], ['Space planning', 'spatial planning'],
   ['Process optimisation', 'process optimization'], ['Medical imaging', 'diagnostic imaging'],
   ['Crop management', 'crop husbandry'], ['Web development', 'web programming'],
-  ['Spectroscopy', 'spectrometric analysis'], ['Invoicing', 'invoice preparation'],
+  ['Spectroscopy', 'spectrometric analysis'], ['Invoicing', 'invoice preparation', ...verbForms('invoice')],
+  ['Day book', 'daybook'], ['Ledger posting', 'posting to ledger', 'ledger entries'],
+  ['E-way bills', 'e-way bill', 'eway bill', 'eway bills'], ['Stock register', 'stock registers'],
+  ['Sourcing', 'candidate sourcing', 'talent sourcing'], ['Resume screening', 'screening resumes', 'screen resumes', 'CV screening', 'screening CVs'],
+  ['Employee onboarding', 'onboarding', 'on-boarding'],
+  ['Doctor visits', 'doctor visit', 'visiting doctors', 'visit doctors'], ['Sales targets', 'sales target'],
+  ['Legal notices', 'legal notice'], ['eCourts', 'e-courts', 'eCourt'],
+  ['IDS Next', 'IDS software', 'IDS PMS'], ['Reservations', 'room bookings', 'room reservations'],
+  ['Site visits', 'site visit'], ['Approval drawings', 'approval drawing'], ['Levelling', 'leveling'],
+  ['Reels', 'Instagram reels'], ['Content calendar', 'content calendars'], ['CapCut', 'Cap Cut'],
+  ['PPAP', 'Production Part Approval Process'], ['Statistical process control', 'SPC'],
+  ['Jigs and fixtures', 'jigs & fixtures'], ['APQP', 'Advanced Product Quality Planning'],
+  ['Storytelling', 'story telling'], ['Worksheets', 'worksheet'], ['Drip irrigation', 'micro drip irrigation'],
+  ['Wound dressing', 'wound dressings'], ['OT assistance', 'operation theatre assistance', 'operating room assistance'],
+  ['Catheterisation', 'catheterization'], ['Paediatric nursing', 'pediatric nursing'],
+  ['CPR', 'cardiopulmonary resuscitation'], ['Electronic health records', 'EHR'], ['Electronic medical records', 'EMR'],
+  ['Bill of materials', 'BOM'], ['Logic analyser', 'logic analyzer'], ['Earthing', 'electrical grounding'],
+  ['Single line diagrams', 'SLD', 'single line diagram'], ['Internet of Things', 'IoT'],
+  ['User acceptance testing', 'UAT'], ['Data modelling', 'data modeling'], ['3D modelling', '3D modeling'],
+  ['Consumer behaviour', 'consumer behavior'], ['Colour grading', 'color grading'], ['Colour theory', 'color theory'],
+  ['Localisation', 'localization'], ['Applicant tracking systems', 'applicant tracking system', 'ATS'],
+  ['Guest check in', 'guest check-in'], ['Property management systems', 'property management system'],
+  ['Vernier calipers', 'vernier callipers'], ['UI design', 'user interface design'], ['UX design', 'user experience design'],
   ['Sales forecasting', 'sales prediction'], ['Market research', 'market analysis'],
   ['Archival research', 'archive research'], ['Proofreading', 'proof-reading'],
   ['Video editing', 'video post-production'], ['User research', 'UX research'],
@@ -115,7 +143,7 @@ const branchKeywords = BRANCHES.flatMap(branch => [...Object.values(branch.skill
 
 export const KEYWORDS: readonly (readonly [string, ...string[]])[] = [
   ...ALIASES,
-  ...[...new Map([...branchKeywords, ...EXTRA_KEYWORDS].filter(word => !knownVariants.has(key(word))).map(word => [key(word), word])).values()]
+  ...[...new Map([...courseTerms.flatMap(course => course.words), ...branchKeywords, ...EXTRA_KEYWORDS].filter(word => !knownVariants.has(key(word))).map(word => [key(word), word])).values()]
     .map((word): [string] => [word]),
 ];
 
