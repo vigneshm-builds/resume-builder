@@ -3,7 +3,6 @@ import { CodeEditor } from './CodeEditor';
 import { canOpenFolder, openCopy, openStudio, openFolder, openZip, type Source } from './project';
 import { CannotChange, replace, scan } from './scan';
 import { Foot, Top } from '../ui/Top';
-import '../portfolio/portfolio.css';
 import './code.css';
 
 const CODE = `<section className="hero">\n  <h1>Hi, I&apos;m Asha</h1>\n  <p>I build maps that\n    farmers can read.</p>\n</section>`;
@@ -24,29 +23,37 @@ function Demo() {
 export function CodeHome() {
   const [source, setSource] = useState<Source | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState(''), folder = useRef<HTMLInputElement>(null), zip = useRef<HTMLInputElement>(null);
   useEffect(() => { if (!source) document.title = 'Edit your portfolio code | Resume Builder'; }, [source]);
+  const opener = useRef<'zip' | 'folder' | null>(null);
+  useEffect(() => {
+    if (source) document.querySelector<HTMLInputElement>('.codes .seek input')?.focus({ preventScroll: true });
+    else if (opener.current) document.querySelector<HTMLButtonElement>('[data-open="' + opener.current + '"]')?.focus({ preventScroll: true });
+  }, [source]);
+  const direct = canOpenFolder(), copy = 'webkitdirectory' in document.createElement('input');
   const key = /^#\/code\/studio\/(\w+)/.exec(location.hash)?.[1] ?? '';
   useEffect(() => { if (key) void open(() => openStudio(key)); }, []);
   const open = async (get: () => Promise<Source>) => {
     setBusy(true); setError('');
-    try { const s = await get(); if (s.files.length) setSource(s); else setError(`We found no HTML, JavaScript, TypeScript, JSON or Markdown with words in ${s.name}. Open the main folder of your project.`); }
+    try { const s = await get(); if (s.files.length) setSource(s); else setError(`We found no HTML, JavaScript, TypeScript, JSON or Markdown with words in ${s.name}. Choose your project folder or a ZIP of it.`); }
     catch (e) { if ((e as Error).name !== 'AbortError') setError(e instanceof CannotChange ? e.message : 'This could not be opened. Choose the project folder itself, or a zip of it.'); }
     finally { setBusy(false); }
   };
   if (source) { const run = source as Partial<{ site: string; reload: boolean }>; return <CodeEditor source={source} live={run.site} reload={run.reload} onClose={() => { if (key) history.replaceState(null, '', '#/code'); setSource(null); }} />; }
   if (key && !error) return <p role="status" className="wait">Reading your code…</p>;
   return (
-    <div className="folio-home code-home">
+    <div className="code-home">
       <Top here="code" />
       <main className="wrap">
         <div className="code-open">
-          <h1>Change the words in your portfolio’s code</h1>
-          <p className="sub">Open your project and read it like a page instead of code. Type over any words and only those words change in your files. Your code never leaves this device.</p>
+          <h1>Edit a website</h1>
+          <p className="sub">Type over the words in your website. Only those words change in the code. Your files stay on this device.</p>
           <div className="actions">
-            <button type="button" className="btn primary big" disabled={busy} onClick={() => { if (canOpenFolder()) void open(openFolder); else folder.current?.click(); }}>{busy ? 'Reading your code…' : 'Open my project folder'}</button>
-            <button type="button" className="btn big" disabled={busy} onClick={() => zip.current?.click()}>Open a zip</button>
+            {direct && <button type="button" className="btn primary big" disabled={busy} data-open="folder" onClick={() => { opener.current = 'folder'; void open(openFolder); }}>{busy ? 'Reading your code…' : 'Open my project folder'}</button>}
+            <button type="button" className={direct ? 'btn big' : 'btn primary big'} disabled={busy} data-open="zip" onClick={() => { opener.current = 'zip'; zip.current?.click(); }}>{!direct && busy ? 'Reading your code…' : 'Open a zip'}</button>
+            {!direct && copy && <button type="button" className="btn big" disabled={busy} data-open="folder" onClick={() => { opener.current = 'folder'; folder.current?.click(); }}>Open a folder copy</button>}
           </div>
+          {!direct && <p className="hint">This browser can’t save to a folder directly. Download your edits as a ZIP.</p>}
           <p className="error" role="alert">{error}</p>
-          <p className="hint">Works with plain websites, React, Next.js and anything written in HTML, JavaScript or TypeScript.</p>
+          <p className="hint">Works with HTML, JavaScript, TypeScript, React and Next.js.</p>
         </div>
         <Demo />
       </main>

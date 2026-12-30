@@ -1,93 +1,89 @@
 /* The portfolio maker */
-.wait { padding: 2rem; }
 .studio { min-height: 100dvh; background: var(--paper); }
 .studio .bar-saved { margin-inline: auto .5rem; }
-.stage-frame { position: relative; background: var(--ground); }
-.stage-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
-.note { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); display: flex; align-items: center; gap: .75rem; width: max-content; max-width: calc(100% - 2rem); padding: .5rem .5rem .5rem 1.125rem; background: var(--paper); border-radius: var(--r); box-shadow: var(--shadow); }
-.panel { position: relative; display: grid; align-content: start; gap: 1.75rem; padding: 1.25rem; }
-.panel .modes { position: sticky; top: 0; z-index: 2; box-shadow: 0 0 0 1.25rem var(--paper); }
-.panel .modes button { flex: 1 1 auto; padding-inline: .5rem; }
-.panel > .hint { margin-block: -.75rem; }
-.panel section { display: grid; gap: .75rem; }
-.panel h2 { font-size: 1.125rem; }
-.swatches { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
-.swatches label { position: relative; display: grid; gap: .375rem; cursor: pointer; font-weight: 550; font-size: .9375rem; }
-.swatch { display: flex; height: 2.75rem; border-radius: var(--r); overflow: hidden; border: 1.5px solid var(--line); }
-.swatch i { flex: 1; }
-.swatches :checked + .swatch { outline: 3px solid var(--orange-deep); outline-offset: 2px; }
-.swatches :focus-visible + .swatch { outline: 3px solid var(--ink); outline-offset: 2px; }
-.current-design { width: min(100%, 18rem); margin-block: .625rem; }
-.current-design img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: var(--r); background: var(--line); }
-.current-design p { margin-top: .5rem; }
-.design-chooser { display: grid; gap: .75rem; }
-.worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10rem, 44%), 1fr)); gap: 1rem .75rem; font-weight: 550; font-size: .9375rem; }
-.worlds label { position: relative; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
-.worlds :is(img, .personal-preview) { display: block; width: 100%; height: auto; margin-bottom: .375rem; aspect-ratio: 16 / 10; border-radius: 6px; background: var(--line); }
-.worlds label:hover :is(img, .personal-preview) { box-shadow: 0 0 0 2px var(--ink); }
-.worlds :checked + :is(img, .personal-preview) { outline: 3px solid var(--orange-deep); outline-offset: 2px; }
-.worlds :focus-visible + :is(img, .personal-preview) { outline: 3px solid var(--ink); outline-offset: 2px; }
-.website-source { display: grid; gap: .5rem; margin-block: .875rem 1.125rem; padding-block: 0 .75rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
-.website-source .btn { padding-inline: .75rem; }
-.source-examples { gap: .5rem 1rem; }
-.source-examples .link { min-height: 2.75rem; }
-.source-examples [aria-pressed=true] { text-decoration-color: currentColor; }
-.website-existing { display: grid; gap: .375rem; }
-.stand-source-note { width: 100%; }
-@media (min-width: 64rem) { .stand-source-note { display: none; } }
-.personal-preview { position: relative; overflow: hidden; }
-.personal-preview iframe { display: block; width: 1200px; height: 750px; border: 0; transform-origin: top left; pointer-events: none; }
-.rack-other { margin-top: 2rem; }
-.rack .saved { padding-block: 1.5rem .5rem; } .rack .saved h2 { font-size: 1.125rem; } .rack .saved ul { margin-top: .25rem; }
+:where(.studio, .room-portfolio) .stage-frame { position: relative; background: var(--ground); }
+:where(.studio, .room-portfolio) .stage-frame iframe { display: block; width: 100%; height: 100%; border: 0; }
+:where(.studio, .room-portfolio) .panel { position: relative; display: grid; align-content: start; gap: 1.75rem; padding: 1.25rem; }
+:where(.studio, .room-portfolio) .panel .modes { position: sticky; top: 0; z-index: 2; box-shadow: 0 0 0 1.25rem var(--paper); }
+:where(.studio, .room-portfolio) .panel .modes button { flex: 1 1 auto; padding-inline: .5rem; }
+:where(.studio, .room-portfolio) .panel > .hint { margin-block: -.75rem; }
+:where(.studio, .room-portfolio) .panel section { display: grid; gap: .75rem; }
+:where(.studio, .room-portfolio) .panel h2 { font-size: 1.125rem; }
+:where(.studio, .room-portfolio) .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: .625rem; }
+:where(.studio, .room-portfolio) .swatches label { position: relative; display: grid; gap: .375rem; cursor: pointer; font-weight: 550; font-size: .9375rem; }
+:where(.studio, .room-portfolio) .swatch { display: flex; height: 2.75rem; border-radius: var(--r); overflow: hidden; border: 1.5px solid var(--line); }
+:where(.studio, .room-portfolio) .swatch i { flex: 1; }
+:where(.studio, .room-portfolio) .swatches :checked + .swatch { outline: 3px solid var(--orange-deep); outline-offset: 2px; }
+:where(.studio, .room-portfolio) .swatches :focus-visible + .swatch { outline: 3px solid var(--ink); outline-offset: 2px; }
+:where(.studio, .room-portfolio) .current-design { width: min(100%, 18rem); margin-block: .625rem; }
+:where(.studio, .room-portfolio) .current-design img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: var(--r); background: var(--line); }
+:where(.studio, .room-portfolio) .current-design p { margin-top: .5rem; }
+:where(.studio, .room-portfolio) .design-chooser { display: grid; gap: .75rem; }
+:where(.studio, .room-portfolio) .worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10rem, 44%), 1fr)); gap: 1rem .75rem; font-weight: 550; font-size: .9375rem; }
+:where(.studio, .room-portfolio) .worlds label { position: relative; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+:where(.studio, .room-portfolio) .worlds :is(img, .personal-preview) { display: block; width: 100%; height: auto; margin-bottom: .375rem; aspect-ratio: 16 / 10; border-radius: 6px; background: var(--line); }
+:where(.studio, .room-portfolio) .worlds label:hover :is(img, .personal-preview) { box-shadow: 0 0 0 2px var(--ink); }
+:where(.studio, .room-portfolio) .worlds :checked + :is(img, .personal-preview) { outline: 3px solid var(--orange-deep); outline-offset: 2px; }
+:where(.studio, .room-portfolio) .worlds :focus-visible + :is(img, .personal-preview) { outline: 3px solid var(--ink); outline-offset: 2px; }
+:where(.studio, .room-portfolio) .website-source { display: grid; gap: .5rem; margin-block: .875rem 1.125rem; padding-block: 0 .75rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+:where(.studio, .room-portfolio) .website-source .btn { padding-inline: .75rem; }
+:where(.studio, .room-portfolio) .source-examples { gap: .5rem 1rem; }
+:where(.studio, .room-portfolio) .source-examples .link { min-height: 2.75rem; }
+:where(.studio, .room-portfolio) .source-examples [aria-pressed=true] { text-decoration-color: currentColor; }
+:where(.studio, .room-portfolio) .website-existing { display: grid; gap: .375rem; }
+:where(.studio, .room-portfolio) .stand-source-note { width: 100%; }
+@media (min-width: 64rem) { :where(.studio, .room-portfolio) .stand-source-note { display: none; } }
+:where(.studio, .room-portfolio) .personal-preview { position: relative; overflow: hidden; }
+:where(.studio, .room-portfolio) .personal-preview iframe { display: block; width: 1200px; height: 750px; border: 0; transform-origin: top left; pointer-events: none; }
+.room-portfolio .rack-other a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+:where(.studio, .room-portfolio) .rack-other { margin-top: 2rem; }
+:where(.studio, .room-portfolio) .rack .saved { padding-block: 1.5rem .5rem; } :where(.studio, .room-portfolio) .rack .saved h2 { font-size: 1.125rem; } :where(.studio, .room-portfolio) .rack .saved ul { margin-top: .25rem; }
 
 /* The chosen design, working */
-.live { position: relative; display: grid; place-items: start center; min-height: 0; overflow: hidden; }
-.live-page { overflow: hidden; border-radius: 8px; background: var(--paper); box-shadow: 0 0 0 1px #1c232c1f, var(--shadow); animation: set-down .45s var(--ease) both; transform-origin: 50% 100%; }
-.live.is-phone { place-items: center; }
-.live.is-phone .live-page { border-radius: 18px; }
-.live iframe { display: block; border: 0; transform-origin: 0 0; background: var(--paper); }
-.live-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .75rem; font-weight: 550; text-align: center; }
-p.live-wait { inset: auto auto 1rem 50%; translate: -50%; padding: .5rem 1rem; border-radius: var(--r); background: var(--paper); box-shadow: var(--shadow); }
-.stand-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
-.dots { display: flex; gap: .5rem; }
-.dots label { position: relative; cursor: pointer; }
-.dots span { display: flex; width: 3.25rem; height: 2.25rem; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #1c232c40; } .dots i { flex: 1; }
-.dots :checked + span { outline: 3px solid var(--orange-deep); outline-offset: 2px; }
-.dots :focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
-.modes { display: flex; padding: 3px; border-radius: var(--r); background: var(--steel); }
-.modes button { min-height: 2.5rem; padding-inline: .875rem; border: 0; border-radius: 7px; background: none; font-weight: 600; color: var(--graphite); }
-.modes [aria-pressed=true] { background: var(--paper); color: var(--ink); }
-.fill { width: min(100% - 2rem, 44rem); margin: auto; padding: 1.25rem 1.5rem 1.5rem; border: 0; border-radius: var(--r); color: var(--ink); box-shadow: var(--shadow); }
-.fill::backdrop { background: #1c232c8c; }
-.fill header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } .fill h2 { font-size: 1.5rem; }
-.photo-row { display: flex; flex-wrap: wrap; gap: .625rem; align-items: center; }
-.photo-row img { width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: var(--r); }
-.parts li { display: flex; align-items: center; }
-.parts .tick { flex: 1; min-width: 0; }
-.parts small { color: var(--soft); }
-.folio-home { min-height: 100dvh; background: radial-gradient(120% 90% at 22% 0%, #eef0f2 0%, var(--ground) 42%, #d3d7db 100%); }
-.folio-home main { padding-block: 2.5rem 5rem; }
-.folio-home h1 { max-width: 12em; font-size: clamp(2.375rem, 1.5rem + 3.4vw, 4.25rem); line-height: 1; letter-spacing: -.04em; }
-.folio-home section { margin-top: 2.75rem; }
-.folio-home h2 { font-size: 1.5rem; }
-.sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .75rem; margin: 1rem 0; }
-.sources button { display: grid; gap: .125rem; width: 100%; height: 100%; padding: 1.125rem 1.25rem; text-align: left; border: 1.5px solid var(--edge); border-radius: var(--r); background: var(--paper); transition: border-color .16s, background-color .16s; }
-.sources button:hover { border-color: var(--ink); background: var(--tint); }
-.sources b { font-size: 1.125rem; font-weight: 600; }
-.sources span { color: var(--soft); }
+:where(.studio, .room-portfolio) .live { position: relative; display: grid; place-items: start center; min-height: 0; overflow: hidden; }
+:where(.studio, .room-portfolio) .live-page { overflow: hidden; border-radius: 8px; background: var(--paper); box-shadow: 0 0 0 1px #1c232c1f, var(--shadow); animation: set-down .45s var(--ease) both; transform-origin: 50% 100%; }
+:where(.studio, .room-portfolio) .live.is-phone { place-items: center; }
+:where(.studio, .room-portfolio) .live.is-phone .live-page { border-radius: 18px; }
+:where(.studio, .room-portfolio) .live iframe { display: block; border: 0; transform-origin: 0 0; background: var(--paper); }
+:where(.studio, .room-portfolio) .live-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .75rem; font-weight: 550; text-align: center; }
+:where(.studio, .room-portfolio) p.live-wait { inset: auto auto 1rem 50%; translate: -50%; padding: .5rem 1rem; border-radius: var(--r); background: var(--paper); box-shadow: var(--shadow); }
+:where(.studio, .room-portfolio) .stand-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+:where(.studio, .room-portfolio) .dots { display: flex; gap: .5rem; }
+:where(.studio, .room-portfolio) .dots label { position: relative; cursor: pointer; }
+:where(.studio, .room-portfolio) .dots span { display: flex; width: 3.25rem; height: 2.25rem; border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 1px #1c232c40; } :where(.studio, .room-portfolio) .dots i { flex: 1; }
+:where(.studio, .room-portfolio) .dots :checked + span { outline: 3px solid var(--orange-deep); outline-offset: 2px; }
+:where(.studio, .room-portfolio) .dots :focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+:where(.studio, .room-portfolio) .fill { width: min(100% - 2rem, 44rem); margin: auto; padding: 1.25rem 1.5rem 1.5rem; border: 0; border-radius: var(--r); color: var(--ink); box-shadow: var(--shadow); }
+:where(.studio, .room-portfolio) .fill::backdrop { background: #1c232c8c; }
+:where(.studio, .room-portfolio) .fill header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; } :where(.studio, .room-portfolio) .fill h2 { font-size: 1.5rem; }
+:where(.studio, .room-portfolio) .photo-row { display: flex; flex-wrap: wrap; gap: .625rem; align-items: center; }
+:where(.studio, .room-portfolio) .photo-row img { width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: var(--r); }
+:where(.studio, .room-portfolio) .parts li { display: flex; align-items: center; }
+:where(.studio, .room-portfolio) .parts .tick { flex: 1; min-width: 0; }
+:where(.studio, .room-portfolio) .parts small { color: var(--soft); }
+:where(.studio, .room-portfolio) .sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .75rem; margin: 1rem 0; }
+:where(.studio, .room-portfolio) .sources button { display: grid; gap: .125rem; width: 100%; height: 100%; padding: 1.125rem 1.25rem; text-align: left; border: 1.5px solid var(--edge); border-radius: var(--r); background: var(--paper); transition: border-color .16s, background-color .16s; }
+:where(.studio, .room-portfolio) .sources button:hover { border-color: var(--ink); background: var(--tint); }
+:where(.studio, .room-portfolio) .sources b { font-size: 1.125rem; font-weight: 600; }
+:where(.studio, .room-portfolio) .sources span { color: var(--soft); }
 @media (max-width: 63.99rem) {
-  .stage-frame { height: 68dvh; position: sticky; top: 3.75rem; z-index: 2; }
-  .panel { position: relative; z-index: 1; }
+  .studio .stage-frame { height: clamp(10rem, 33dvh, 23rem); }
+  .studio.previewing .stage-frame { height: calc(100dvh - 3.75rem); }
+  .studio.previewing .panel { display: none; }
+  .studio .panel { gap: 1.25rem; padding-top: 1rem; }
+  .studio .panel .modes { top: 3.75rem; box-shadow: 0 0 0 .5rem var(--paper); }
+  .studio .panel .field { scroll-margin-top: 4.5rem; }
+  .room-portfolio .dots label { display: grid; min-height: 2.75rem; align-items: center; }
+  :where(.studio, .room-portfolio) .panel { position: relative; z-index: 1; }
 }
 @media (max-width: 39.99rem) {
   .studio .bar-name { display: none; }
   .studio .bar .btn { padding-inline: .75rem; font-size: .9375rem; }
   .studio .bar .btn:not(.primary) { margin-left: auto; }
-  .stage-frame { position: relative; top: 0; height: calc(100dvh - 7.5rem); }
 }
 @media (min-width: 64rem) {
   .studio { display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) 20rem; height: 100dvh; overflow: clip; }
   .studio > .banner { grid-row: 2; }
-  .stage-frame, .panel { grid-row: 3; min-height: 0; }
-  .panel { overflow-y: auto; border-left: 1px solid var(--line); }
+  :where(.studio, .room-portfolio) .stage-frame, :where(.studio, .room-portfolio) .panel { grid-row: 3; min-height: 0; }
+  :where(.studio, .room-portfolio) .panel { overflow-y: auto; border-left: 1px solid var(--line); }
 }

@@ -26,6 +26,24 @@ const everything = async (bytes: Uint8Array) => {
   return doc.context.enumerateIndirectObjects().map(([, o]) => (o instanceof PDFRawStream ? (() => { try { return latin(decodePDFRawStream(o).decode()); } catch { return ''; } })() : o.toString())).join('\n');
 };
 
+it('waits for fonts that arrive after the PDF drawing instructions', async () => {
+  const bytes = new Uint8Array(await readFile('tests/files/browser.pdf'));
+  const task = js.getDocument({ data: bytes.slice(), verbosity: 0, fontExtraProperties: true });
+  const page = await (await task.promise).getPage(1);
+  const get = page.commonObjs.get.bind(page.commonObjs);
+  // Firefox may deliver the font after getOperatorList has already resolved.
+  const delayed = vi.spyOn(page.commonObjs, 'get').mockImplementation((id, ready, failed) => {
+    if (!ready) throw Error('Font is still loading');
+    return get(id, (font: unknown) => queueMicrotask(() => ready(font)), failed);
+  });
+  const api = { ...js, getDocument: () => ({
+    promise: Promise.resolve({ getPage: async () => page }), destroy: () => task.destroy(),
+  }) } as unknown as typeof js;
+  const result = await readPage(bytes, api);
+  expect(delayed).toHaveBeenCalled();
+  expect(result.fonts.size).toBeGreaterThan(0);
+});
+
 describe('our own PDFs', () => {
   it('open again as a new resume that prints the same', async () => {
     const id = Object.keys(SAMPLES)[0], r = { ...SAMPLES[id], template: id }, fonts = await fontsFor(templateById(id)), pdf = await makePdf(r, layout(r, templateById(id), fonts), fonts);

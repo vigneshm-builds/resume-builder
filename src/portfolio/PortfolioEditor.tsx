@@ -29,7 +29,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const frame = useRef<HTMLIFrameElement>(null), place = useRef(0), focus = useRef(''), file = useRef<HTMLInputElement>(null), pictureFor = useRef('');
   const design = designById(p.design);
   const { html, failed, retry } = useSite(shown, editing);
-  const [tab, setTab] = useState<'design' | 'details' | 'parts'>('design');
+  const [tab, setTab] = useState<'design' | 'details' | 'parts'>(matchMedia('(max-width: 63.99rem)').matches ? 'details' : 'design');
 
   const save = useCallback(async () => {
     const now = latest.current, ok = await portfolios.save(now);
@@ -67,7 +67,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
     if (at) { at.focus({ preventScroll: true }); at.scrollIntoView({ block: 'center', behavior: 'instant' }); }
     focus.current = '';
   };
-  const look = (edit: boolean) => { place.current = frame.current?.contentWindow?.scrollY ?? 0; setShown(latest.current); setEditing(edit); };
+  const look = (edit: boolean) => { place.current = frame.current?.contentWindow?.scrollY ?? 0; setShown(latest.current); setEditing(edit); if (!edit) window.scrollTo({ top: 0, behavior: 'instant' }); };
 
   const takePicture = async (f: File) => {
     const id = pictureFor.current;
@@ -89,28 +89,32 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const resume = p.resume ? store.get(p.resume) : null;
 
   return (
-    <div className="studio">
+    <div className={editing ? 'studio' : 'studio previewing'}>
       <header className="bar">
         <a className="tool" href="#/portfolio" aria-label="All portfolios"><Icon name="back" /></a>
         <p className="bar-name">{p.name || 'My portfolio'}</p>
         <p className="bar-saved" role="status">{saved === 'saved' ? 'Saved on this device' : saved === 'saving' ? 'Saving changes…' : 'Kept in this tab'}</p>
-        <button type="button" className="btn" aria-pressed={!editing} onClick={() => look(!editing)}>{editing ? 'Preview' : 'Back to editing'}</button>
+        <button type="button" className="btn" aria-pressed={!editing} onClick={() => look(!editing)}>{editing ? 'Preview' : 'Edit'}</button>
         <button type="button" className="btn primary" disabled={busy} onClick={() => void download()}><Icon name="download" />{busy ? 'Packing…' : 'Download website'}</button>
       </header>
       {saved === 'kept' && <div className="banner storage-warning"><p role="alert">Your browser could not save this portfolio. It is kept in this tab for now, so download the website before you close it.</p><button type="button" className="btn light" onClick={() => void save()}>Try saving again</button></div>}
       <main className="stage-frame">
         <h1 className="sr">Your portfolio</h1>
         {html ? <iframe ref={frame} title={editing ? 'Your portfolio. Click any text to change it.' : 'Preview of your portfolio'} srcDoc={html} onLoad={ready} />
-          : failed ? <div className="note" role="alert"><p>This design did not load.</p><button type="button" className="btn" onClick={retry}>Try again</button></div>
+          : failed ? <div className="studio-note" role="alert"><p>This design did not load.</p><button type="button" className="btn" onClick={retry}>Try again</button></div>
           : <p className="wait" role="status">Opening this design…</p>}
-        {(message || undo) && <div className="note" role="status">
+        {(message || undo) && <div className="studio-note" role="status">
           <p className={message?.bad ? 'error' : undefined}>{message?.text ?? undo!.text}</p>
           {undo && !message && <button type="button" className="btn" onClick={() => change(undo.before)}>Undo</button>}
           <button type="button" className="tool" aria-label="Close this message" onClick={() => { setMessage(null); setUndo(null); }}><Icon name="close" /></button>
         </div>}
       </main>
       <aside className="panel" data-scroll-place="panel" aria-label="Change your portfolio">
-        <div className="modes" role="group" aria-label="What to change">{([['design', 'Design'], ['details', 'Photo and links'], ['parts', 'Parts']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}</div>
+        <div className="modes" role="group" aria-label="What to change">{([['design', 'Design'], ['details', 'Details'], ['parts', 'Parts']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}</div>
+        {tab === 'details' && <section onBlur={() => { if (shown !== latest.current) change(latest.current); }}>
+          <Field label="Name" value={p.name} onChange={name => change({ ...latest.current, name }, { draw: false })} />
+          <Field label="Role" value={p.role} onChange={role => change({ ...latest.current, role }, { draw: false })} />
+        </section>}
         <p className="hint">Click any words in the page to change them.</p>
         {tab === 'design' && <><section><h2>Design</h2>
           <CurrentDesignChooser design={design} onSelect={next => change(changeDesign(latest.current, next.id, next.colours[0].id))} />

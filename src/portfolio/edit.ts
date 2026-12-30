@@ -35,7 +35,12 @@ export function makeEditable(doc: Document, { onText, onAction }: Handlers) {
       const value = el.textContent ?? '';
       // Browsers leave a line break behind, which would hide the hint
       if (!value.trim()) el.textContent = '';
-      onText(el.dataset.edit!, value);
+      const path = el.dataset.edit!;
+      // Navigation can repeat an editable heading in the same document.
+      for (const other of doc.querySelectorAll<HTMLElement>('[data-edit="' + CSS.escape(path) + '"]')) {
+        if (other !== el) other.textContent = value;
+      }
+      onText(path, value);
     });
     el.addEventListener('keydown', e => {
       if (e.key !== 'Enter' || e.isComposing) return;
@@ -72,6 +77,7 @@ export function keepInside(doc: Document) {
   doc.addEventListener('click', e => {
     const a = (e.target as Element).closest('a');
     if (!a) return;
+    if ((e.target as Element).closest('[data-edit]')) { e.preventDefault(); return; }
     const href = a.getAttribute('href') ?? '';
     e.preventDefault();
     if (href.startsWith('#')) doc.getElementById(href.slice(1))?.scrollIntoView();

@@ -147,11 +147,11 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
             ))}
           </div>
         </section>}
-        <div className="foot">
-          {canBack && <button type="button" className="btn" onClick={backward}><Icon name="back" />Back</button>}
-          {!last && <button type="button" className="btn primary" onClick={onward}>{A.nextLabel ?? (more ? 'Next' : `Next: ${STEPS[step + 1].name}`)}<Icon name="next" /></button>}
-        </div>
       </main>
+      <div className="foot">
+        {canBack && <button type="button" className="btn" onClick={backward}><Icon name="back" />Back</button>}
+        {!last && <button type="button" className="btn primary" onClick={onward}>{A.nextLabel ?? (more ? 'Next' : `Next: ${STEPS[step + 1].name}`)}<Icon name="next" /></button>}
+      </div>
 
       <div className="undo-area">{undo && <p className="undo"><span role="status">Deleted {undo.name}</span><button type="button" onClick={() => { stage({ ...undo.before, updatedAt: Date.now() }); setUndo(null); }}>Undo</button></p>}</div>
 

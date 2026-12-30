@@ -1,0 +1,54 @@
+{
+  "name": "Outlines",
+  "description": "A monospaced introduction above white panels with offset outlines and oversized section names.",
+  "kind": "light",
+  "author": "Open Source Software PH",
+  "repo": "https://github.com/OSSPhilippines/freefolio",
+  "revision": "40c32f8d765a67b177f8bd5b901fb4352fcb9759",
+  "order": [
+    "skills",
+    "projects",
+    "experience",
+    "education",
+    "awards"
+  ],
+  "colours": [
+    {
+      "id": "slate",
+      "name": "Slate",
+      "set": {
+        "ink": "#2c3333",
+        "key": "#395b64",
+        "card": "#ffffff",
+        "sky": "#ffffff",
+        "second": "#a5c9ca",
+        "onkey": "#e7f6f2"
+      }
+    },
+    {
+      "id": "denim",
+      "name": "Denim",
+      "set": {
+        "ink": "#202f4b",
+        "key": "#314971",
+        "card": "#ffffff",
+        "sky": "#ffffff",
+        "second": "#a5c4f1",
+        "onkey": "#e9f2fc"
+      }
+    },
+    {
+      "id": "plum",
+      "name": "Plum",
+      "set": {
+        "ink": "#39283f",
+        "key": "#6b4678",
+        "card": "#ffffff",
+        "sky": "#ffffff",
+        "second": "#d2addb",
+        "onkey": "#fbeeff"
+      }
+    }
+  ],
+  "fonts": []
+}

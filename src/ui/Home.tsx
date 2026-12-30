@@ -5,14 +5,16 @@ import { store } from '../data/store';
 import { TEMPLATES, templateById } from '../engine/templates';
 import { Field } from './fields';
 import { Hero } from './Hero';
-import { SavedFiles, Upload } from './Upload';
+import { Upload } from './Upload';
 import { Icon } from './icons';
 import { Later, TemplateThumb } from './PagePreview';
 import { DesignPreview } from '../portfolio/DesignPreview';
 import { DESIGNS, designById } from '../portfolio/designs';
 import { websiteRoom } from '../portfolio/resumeSource';
 import { sampleOf } from './samplePage';
-import { SavedPortfolios } from './SavedPortfolios';
+import { files, type SavedFile } from '../data/files';
+import { portfolios } from '../portfolio/store';
+import type { Portfolio } from '../portfolio/model';
 import { start } from './start';
 import { Foot, Top } from './Top';
 
@@ -40,32 +42,54 @@ function Try() {
   );
 }
 
-function Saved({ list, refresh }: { list: Resume[]; refresh: () => void }) {
-  const [asking, setAsking] = useState('');
-  const copy = (r: Resume) => { store.save({ ...r, id: uid(), updatedAt: Date.now() }); refresh(); };
-  return (
-    <section className="saved" aria-labelledby="saved-h">
-      <h2 id="saved-h">Your resumes</h2>
-      <ul>
-        {list.map(r => (
-          <li key={r.id}>
-            <a href={`#/edit/${r.id}/${clean(r.basics.name) ? 8 : 1}`}><span className="mini"><TemplateThumb resume={r} template={r.template} /></span>
-              <span><b>{clean(r.basics.name) || 'Unnamed resume'}</b><small>{templateById(r.template).name}, edited {new Date(r.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small></span></a>
-            {asking === r.id
-              ? <div className="actions"><button type="button" className="btn danger" onClick={() => { store.remove(r.id); setAsking(''); refresh(); }}>Delete for good</button><button type="button" className="btn" onClick={() => setAsking('')}>Keep it</button></div>
-              : <div className="actions"><a className="btn" href={websiteRoom('resume', r.id)}>Make a website</a><button type="button" className="tool" onClick={() => copy(r)} aria-label={`Make a copy of ${clean(r.basics.name) || 'this resume'}`} title="Make a copy"><Icon name="copy" /></button><button type="button" className="tool" onClick={() => setAsking(r.id)} aria-label={`Delete ${clean(r.basics.name) || 'this resume'}`} title="Delete"><Icon name="trash" /></button></div>}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+function Saved() {
+  const [list, setList] = useState(store.list), [pdfs, setPdfs] = useState<SavedFile[]>([]), [sites, setSites] = useState<Portfolio[]>([]);
+  const [all, showAll] = useState(false), [menu, setMenu] = useState(''), [asking, ask] = useState(false);
+  const refresh = () => {
+    setList(store.list());
+    void files.list().then(setPdfs);
+    void portfolios.list().then(setSites);
+  };
+  useEffect(() => {
+    refresh();
+    // An editor may still be finishing its last save as Home opens.
+    const timer = setTimeout(refresh, 400);
+    return () => clearTimeout(timer);
+  }, []);
+  const work = [
+    ...list.map(r => ({ type: 'Resume', name: clean(r.basics.name) || 'Unnamed resume', updatedAt: r.updatedAt,
+      href: '#/edit/' + r.id + (clean(r.basics.name) ? '/8' : '/1'), site: websiteRoom('resume', r.id),
+      copy: () => { store.save({ ...r, id: uid(), updatedAt: Date.now() }); setMenu(''); refresh(); }, remove: () => store.remove(r.id) })),
+    ...pdfs.map(f => ({ type: 'PDF', name: f.name, updatedAt: f.updatedAt, href: '#/file/' + f.id,
+      site: websiteRoom('pdf', f.id), copy: null, remove: () => files.remove(f.id) })),
+    ...sites.map(p => ({ type: 'Portfolio', name: p.name || 'Unnamed portfolio', updatedAt: p.updatedAt,
+      href: '#/portfolio/' + p.id, site: '', copy: null, remove: () => portfolios.remove(p.id) })),
+  ].sort((a, b) => b.updatedAt - a.updatedAt);
+  if (!work.length) return null;
+  return <section className="saved" aria-labelledby="saved-h">
+    <div className="saved-head"><h2 id="saved-h">Your work</h2>
+      {work.length > 3 && <button type="button" className="link" aria-expanded={all} onClick={() => showAll(!all)}>{all ? 'Show less' : 'Show all ' + work.length}</button>}
+    </div>
+    <ul>{work.slice(0, all ? work.length : 3).map(w => (
+      <li key={w.href}>
+        <a href={w.href}><b>{w.name}</b><small>{w.type} · {new Date(w.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small></a>
+        {w.site && <a className="link" href={w.site} aria-label={'Make a website from ' + w.name}>Make a website</a>}
+        <button className="tool" type="button" aria-label={'Actions for ' + w.name} aria-expanded={menu === w.href} onClick={() => { ask(false); setMenu(menu === w.href ? '' : w.href); }}>•••</button>
+        {menu === w.href && <div className="actions">{asking ? <>
+          <button type="button" className="btn danger" onClick={async () => { await w.remove(); setMenu(''); refresh(); }}>Delete for good</button>
+          <button type="button" className="btn" onClick={() => ask(false)}>Keep it</button>
+        </> : <>
+          {w.copy && <button type="button" className="tool" onClick={w.copy} aria-label={'Make a copy of ' + w.name}><Icon name="copy" /></button>}
+          <button type="button" className="tool" onClick={() => ask(true)} aria-label={'Delete ' + w.name}><Icon name="trash" /></button>
+        </>}</div>}
+      </li>
+    ))}</ul>
+  </section>;
 }
 
 interface InstallEvent extends Event { prompt(): Promise<void> }
 export function Home() {
-  const [list, setList] = useState(store.list), [install, setInstall] = useState<InstallEvent | null>(null);
-  // The editor saves its last words as it closes, just after this page first draws
-  useEffect(() => setList(store.list()), []);
+  const [install, setInstall] = useState<InstallEvent | null>(null);
   useEffect(() => {
     document.title = 'Free one-page resume builder for students';
     const on = (e: Event) => { e.preventDefault(); setInstall(e as InstallEvent); };
@@ -81,14 +105,10 @@ export function Home() {
           <h1>Everything lines up around you</h1>
           <p>Answer short questions about your marks, projects and internships. The app writes the lines and balances them on a one-page resume.</p>
           <div className="actions"><button type="button" className="btn primary big" onClick={() => start()}>Make my resume</button><Upload /></div>
+          <Saved />
           <p className="fact">Free, with no account. Your details stay on this device.</p>
         </main>
       </Hero>
-      <div className="mine wrap">
-        {list.length > 0 && <Saved list={list} refresh={() => setList(store.list())} />}
-        <SavedFiles />
-        <SavedPortfolios />
-      </div>
 
       <section className="shelf-section" aria-labelledby="templates-h">
         <div className="wrap shelf-head"><h2 id="templates-h">{TEMPLATES.length} templates made for freshers</h2>

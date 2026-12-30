@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { files, type SavedFile } from '../data/files';
+import { useRef, useState } from 'react';
+import { files } from '../data/files';
 import { uid } from '../data/model';
 import { keepStorage, store } from '../data/store';
 import type { CannotEdit, Problem } from '../pdf/read';
-import { Icon } from './icons';
 import { useUpdateHold } from './fields';
 
 const WHY: Record<Problem, string> = {
@@ -48,25 +47,5 @@ export function Upload() {
       <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void take(f); }} />
       <p className="error upload-error" role="alert">{error}</p>
     </>
-  );
-}
-
-export function SavedFiles() {
-  const [list, setList] = useState<SavedFile[]>([]), [asking, setAsking] = useState(''), refresh = () => { void files.list().then(setList); };
-  // The editor may still be saving as this page opens
-  useEffect(() => { refresh(); const t = setTimeout(refresh, 400); return () => clearTimeout(t); }, []);
-  if (!list.length) return null;
-  return (
-    <section className="saved" aria-labelledby="files-h">
-      <h2 id="files-h">Your uploaded PDFs</h2>
-      <ul>{list.map(f => (
-        <li key={f.id}>
-          <a href={`#/file/${f.id}`}><span className="mini file-mini"><Icon name="page" /></span><span><b>{f.name}</b><small>Edited {new Date(f.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small></span></a>
-          {asking === f.id
-            ? <div className="actions"><button type="button" className="btn danger" onClick={() => { void files.remove(f.id).then(refresh); }}>Delete for good</button><button type="button" className="btn" onClick={() => setAsking('')}>Keep it</button></div>
-            : <div className="actions"><button type="button" className="tool" onClick={() => setAsking(f.id)} aria-label={`Delete ${f.name}`} title="Delete"><Icon name="trash" /></button></div>}
-        </li>
-      ))}</ul>
-    </section>
   );
 }

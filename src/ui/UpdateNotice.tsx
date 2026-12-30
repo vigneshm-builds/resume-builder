@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { files } from '../data/files';
-import { activate, heldBack, quietScreen, saveEverything, wasCutShort } from '../data/fresh';
+import { activate, heldBack, quietScreen, replacesController, saveEverything, wasCutShort } from '../data/fresh';
 import { SAVE_FORM } from '../data/storage';
 import { store } from '../data/store';
 
@@ -21,23 +21,23 @@ export function UpdateNotice() {
   useEffect(() => {
     if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
     const container = navigator.serviceWorker;
-    let mounted = true, hadController = !!container.controller;
+    let mounted = true, previous = container.controller;
     const onControl = () => {
-      if (hadController) setAvailable(true);
-      hadController = !!container.controller;
+      if (replacesController(container.controller, previous)) setAvailable(true);
+      previous = container.controller;
     };
     const watch = () => {
       const worker = registration.current?.installing;
       if (!worker) return;
       worker.addEventListener('statechange', () => {
-        if (mounted && worker.state === 'installed' && container.controller) setAvailable(true);
+        if (mounted && worker.state === 'installed' && replacesController(worker, container.controller)) setAvailable(true);
       });
     };
     container.addEventListener('controllerchange', onControl);
     void container.register(`${import.meta.env.BASE_URL}sw.js`).then(reg => {
       if (!mounted) return;
       registration.current = reg;
-      if (reg.waiting && container.controller) setAvailable(true);
+      if (replacesController(reg.waiting, container.controller)) setAvailable(true);
       reg.addEventListener('updatefound', watch);
       watch();
     }).catch(() => undefined);

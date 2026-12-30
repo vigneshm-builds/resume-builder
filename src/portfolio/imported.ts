@@ -33,7 +33,7 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
     ? ` data-edit="${esc(path)}" data-hint="${esc(hint)}"`
     : value ? '' : ' hidden';
   const link = (href: string, label: string, fragment = 'link', value = label) =>
-    fill(fragment, { HREF: esc(href), LABEL: esc(label), VALUE: esc(value), ICON: hasContactIcons && fragment === 'contact-link' ? icon(href) : '' });
+    fill(fragment, { HREF: esc(href), LABEL: esc(label), VALUE: esc(value), ADDRESS: esc(href.replace(/^(https?:\/\/|mailto:|tel:)/, '')), ICON: hasContactIcons && fragment === 'contact-link' ? icon(href) : '' });
   const contacts: [string, string, string?][] = [];
   const email = /^[^\s@<>"']+@[^\s@<>"']+$/.test(p.email) ? p.email : '';
   if (email) contacts.push([`mailto:${email}`, 'Email me', email]);
@@ -113,7 +113,9 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
     ...(showContact ? [{ id: 'contact', label: 'Contact' }] : []),
   ];
   const navigation = (fragment: string) => navSections.map(({ id, label }, n) =>
-    fill(id === 'about' && fragment === 'nav' && fragments.has('nav-about') ? 'nav-about' : fragment, { ID: id, HREF: `#${id}`, LABEL: esc(label), N: numbered(n + 1) })).join('');
+    fill(id === 'about' && fragment === 'nav' && fragments.has('nav-about') ? 'nav-about' : fragment, { ID: id, HREF: '#' + id, LABEL: esc(label), N: numbered(n + 1),
+      NAV_LABEL: esc(id === 'contact' ? p.closing || label : label),
+      NAV_FIELD: field(id === 'contact' ? 'closing' : id === 'about' ? 'aboutTitle' : 'titles.' + id, label, 'Navigation label') })).join('');
   /** Section names a design puts in its side column, listed in its own `side` fragment */
   const side = (fragments.get('side') ?? '').split(/\s+/);
   const column = (inSide: boolean) => body.filter(({ s }) => s !== 'projects' && side.includes(s) === inSide).map(({ markup }) => markup).join('');

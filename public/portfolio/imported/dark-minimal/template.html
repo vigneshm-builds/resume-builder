@@ -1,0 +1,91 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{TITLE}}</title>
+  <meta name="description" content="{{SUMMARY}}">
+  <link rel="stylesheet" href="{{CSS}}">
+</head>
+<body>
+  <nav aria-label="Sections">{{NAV}}</nav>
+  <main id="main">
+    <header id="about">
+      {{PHOTO}}
+      <p class="welcome"><span{{INTRO_FIELD}}>{{INTRO}}</span> <span{{NAME_FIELD}}>{{NAME}}</span></p>
+      <div class="lead">
+        <h1{{ROLE_FIELD}}>{{ROLE}}</h1>
+        <p{{ABOUT_FIELD}}>{{ABOUT}}</p>
+      </div>
+      <div class="social">{{LINKS}}</div>
+    </header>
+    {{SECTIONS}}
+    <footer id="contact"{{CONTACT_HIDDEN}}>
+      <h2{{CLOSING_FIELD}}>{{CLOSING}}</h2>{{LINKS}}
+    </footer>
+  </main>
+</body>
+</html>
+</template>
+<template id="default-intro">Hi, I'm</template>
+<template id="skills">
+<section id="{{ID}}">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="stack">
+    <div>{{ITEMS}}{{ADD}}</div>
+    <div class="glyphs" aria-hidden="true"></div>
+  </div>
+</section>
+</template>
+<template id="skill">
+<details{{ITEM}}>
+  <summary><span{{TITLE_FIELD}}>{{TITLE}}</span></summary>
+  <ul{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+</details>
+</template>
+<template id="projects">
+<section id="{{ID}}">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="work">{{ITEMS}}</div>{{ADD}}
+</section>
+</template>
+<template id="project">
+<article{{ITEM}}>
+  {{PICTURE}}
+  <div class="entry">
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p{{WHEN_FIELD}}>{{WHEN}}</p>
+    <p{{ORG_FIELD}}>{{ORG}}</p>
+    <p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+    <ul{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+    {{GO}}
+  </div>
+</article>
+</template>
+<template id="section">
+<section id="{{ID}}">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  {{ITEMS}}{{ADD}}
+</section>
+</template>
+<template id="item">
+<article{{ITEM}}>
+  <div class="entry">
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <p{{WHEN_FIELD}}>{{WHEN}}</p>
+    <p{{ORG_FIELD}}>{{ORG}}</p>
+    <p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+    <ul{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <p{{LINK_FIELD}}>{{LINK}}</p>
+    {{GO}}
+  </div>
+</article>
+</template>
+<template id="nav"><a href="{{HREF}}"><span{{NAV_FIELD}}>{{NAV_LABEL}}</span></a></template>
+<template id="photo"><img class="portrait" src="{{SRC}}" alt="{{ALT}}"></template>
+<template id="project-photo"><img class="shot" src="{{SRC}}" alt="{{ALT}}"></template>
+<template id="point"><li{{FIELD}}>{{VALUE}}</li></template>
+<template id="link"><a href="{{HREF}}" aria-label="{{LABEL}}">↗</a></template>
+<template id="contact-link"><a href="{{HREF}}" aria-label="{{LABEL}}">{{ICON}}<span>{{ADDRESS}}</span></a></template>

@@ -1,19 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { TEMPLATES, templateById } from '../engine/templates';
 import { Later, TemplateThumb } from './PagePreview';
-import { Room, Steps, useLook, useWide } from './Room';
+import { Room, Steps, useLook, useRackState } from './Room';
 import { sampleOf } from './samplePage';
 import { start } from './start';
 import { GROUPS, groupOf, type Group } from './templateGroups';
 
 export function TemplateRoom({ look: asked }: { look?: string }) {
-  const [group, setGroup] = useState<Group | 'all'>('all'), [single, setSingle] = useState(false), [search, setSearch] = useState('');
-  const wide = useWide(), [limit, setLimit] = useState(12);
+  const [group, setGroup] = useRackState<Group | 'all'>('group', 'all'), [single, setSingle] = useRackState('single', false);
+  const [search, setSearch] = useRackState('search', ''), [all, setAll] = useRackState('all', false);
   const { look, close } = useLook('#/templates'), known = TEMPLATES.some(t => t.id === asked), t = templateById(known ? asked! : TEMPLATES[0].id);
   const needle = search.trim().toLowerCase();
   const shown = useMemo(() => TEMPLATES.filter(x => (group === 'all' || groupOf(x.id) === group) && !(single && x.columns) && `${x.name} ${x.who}`.toLowerCase().includes(needle)), [group, single, needle]);
-  const visible = wide ? shown : shown.slice(0, limit);
-  useEffect(() => setLimit(12), [group, single, needle]);
+  const visible = all || needle || group !== 'all' || single ? shown : shown.slice(0, 8);
   useEffect(() => { document.title = 'Resume templates | Resume Builder'; }, []);
   const ids = (shown.some(x => x.id === t.id) ? shown : TEMPLATES).map(x => x.id);
   return (
@@ -29,7 +28,7 @@ export function TemplateRoom({ look: asked }: { look?: string }) {
         <ul className="sheets">{visible.map(x => (
           <li key={x.id}><button type="button" aria-pressed={x.id === t.id} aria-label={`Look at ${x.name}`} onClick={() => look(x.id)}><Later><TemplateThumb resume={sampleOf(x.id)} template={x.id} /></Later></button><b>{x.name}</b>{x.columns && <small>Two columns</small>}</li>
         ))}</ul>
-        {visible.length < shown.length && <button type="button" className="btn show-more" onClick={() => setLimit(n => n + 12)}>Show more</button>}
+        {visible.length < shown.length && <button type="button" className="btn show-more" onClick={() => setAll(true)}>Show all {shown.length}</button>}
       </>}
       stand={<>
         <div className="stand-page" key={t.id}><TemplateThumb resume={sampleOf(t.id)} template={t.id} /></div>

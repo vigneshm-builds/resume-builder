@@ -1,0 +1,54 @@
+{
+  "name": "Dark Minimal",
+  "description": "A split introduction, expandable skills and a violet field of type on charcoal.",
+  "author": "Oscar Hernandez",
+  "kind": "dark",
+  "repo": "https://github.com/Gothsec/dark-minimal",
+  "revision": "6dcad43d85d1be78c310e5ce3b5f088349ae0da2",
+  "order": [
+    "skills",
+    "projects",
+    "experience",
+    "education",
+    "awards"
+  ],
+  "colours": [
+    {
+      "id": "violet",
+      "name": "Violet",
+      "set": {
+        "ink": "#dfdfdf",
+        "sky": "#101010",
+        "card": "#141414",
+        "key": "#a476ff",
+        "onkey": "#101010",
+        "second": "#a0a0a0"
+      }
+    },
+    {
+      "id": "ice",
+      "name": "Ice",
+      "set": {
+        "ink": "#dfdfdf",
+        "sky": "#101010",
+        "card": "#141414",
+        "key": "#79ccff",
+        "onkey": "#101010",
+        "second": "#a0a0a0"
+      }
+    },
+    {
+      "id": "rose",
+      "name": "Rose",
+      "set": {
+        "ink": "#dfdfdf",
+        "sky": "#101010",
+        "card": "#141414",
+        "key": "#ff92ad",
+        "onkey": "#101010",
+        "second": "#a0a0a0"
+      }
+    }
+  ],
+  "fonts": []
+}

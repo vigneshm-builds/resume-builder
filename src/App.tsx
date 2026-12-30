@@ -36,19 +36,32 @@ export function App() {
     const saved = scrollPlaces.get(key);
     if (!saved && roomOf(from.hash) === roomOf(hash) && !hash.startsWith('#/edit/')) return;
     const restore = () => {
-      window.scrollTo({ top: saved?.window ?? 0, behavior: 'instant' });
-      for (const element of innerPlaces()) element.scrollTop = saved?.inner[element.dataset.scrollPlace!] ?? 0;
-    };
-    restore();
-    if (!saved || innerPlaces().length || !(saved.window || Object.keys(saved.inner).length)) return;
-    // Lazy screens can finish opening after App's layout effect.
-    const observer = new MutationObserver(() => {
-      if (!document.querySelector('.opening-screen') && (!Object.keys(saved.inner).length || innerPlaces().length)) {
-        restore(); observer.disconnect();
+      const top = saved?.window ?? 0;
+      window.scrollTo({ top, behavior: 'instant' });
+      const panels = innerPlaces();
+      let reached = Math.abs(scrollY - top) < 1;
+      for (const panel of panels) {
+        const y = saved?.inner[panel.dataset.scrollPlace!] ?? 0;
+        panel.scrollTop = y;
+        if (Math.abs(panel.scrollTop - y) >= 1) reached = false;
       }
-    });
+      return reached && !document.querySelector('.opening-screen') &&
+        Object.keys(saved?.inner ?? {}).every(place => panels.some(p => p.dataset.scrollPlace === place));
+    };
+    // Saved work can arrive after the gallery. While the page is too short the
+    // browser clamps scrollTop, so retry on content changes until it fits.
+    if (restore() || !saved) return;
+    const observer = new MutationObserver(() => { if (restore()) stop(); });
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    const stop = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      for (const event of events) window.removeEventListener(event, stop, true);
+    };
+    const timer = setTimeout(stop, 3000);
+    for (const event of events) window.addEventListener(event, stop, { capture: true, passive: true });
     observer.observe(document.getElementById('root')!, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    return stop;
   }, [visit, hash, key]);
 
   const current = useRef(visit);

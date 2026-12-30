@@ -2,6 +2,10 @@ import { files } from './files';
 import { BEFORE_UPDATE, SAVE_FORM, type UpdateRequest } from './storage';
 import { store } from './store';
 
+/** WebKit can expose the first worker as the controller while it is still installing. */
+export const replacesController = (worker: ServiceWorker | null, controller: ServiceWorker | null) =>
+  !!worker && !!controller && worker !== controller;
+
 /** Wait for the new worker to control this page before requesting a refresh. */
 export function activate(worker: ServiceWorker, container: ServiceWorkerContainer) {
   return new Promise<boolean>(resolve => {

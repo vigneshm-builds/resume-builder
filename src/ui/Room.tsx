@@ -1,6 +1,17 @@
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Icon } from './icons';
 import { Top } from './Top';
+
+/** Store the gallery controls alongside App's scroll key on this history entry. */
+export function useRackState<T>(name: string, initial: T, remember = true) {
+  const [value, setValue] = useState<T>(() => remember ? history.state?.rack?.[name] ?? initial : initial);
+  useLayoutEffect(() => {
+    if (remember && history.state?.rack?.[name] !== value) {
+      history.replaceState({ ...history.state, rack: { ...history.state?.rack, [name]: value } }, '');
+    }
+  });
+  return [value, setValue] as const;
+}
 
 const wide = matchMedia('(min-width: 64rem)');
 export const useWide = () => useSyncExternalStore(on => { wide.addEventListener('change', on); return () => wide.removeEventListener('change', on); }, () => wide.matches);
@@ -19,7 +30,17 @@ export function useLook(base: string) {
 
 export function Room({ here, kind, rack, stand, open, name, onClose }: { here: 'templates' | 'portfolio'; kind: string; rack: ReactNode; stand: ReactNode; open: boolean; /** what is on the stand */ name: string; onClose: () => void }) {
   const isWide = useWide(), dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { const d = dialog.current; if (d && open && !d.open) d.showModal(); }, [open, isWide]);
+  const opener = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const d = dialog.current;
+    if (d && open && !d.open) {
+      opener.current = document.querySelector<HTMLElement>('.rack :focus');
+      d.showModal();
+    } else if (!open && opener.current) {
+      opener.current.focus({ preventScroll: true });
+      opener.current = null;
+    }
+  }, [open, isWide]);
   return (
     <div className={`room-page room-${kind}`}>
       <Top here={here} />

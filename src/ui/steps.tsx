@@ -26,10 +26,21 @@ function Study({ r, set }: StepProps) {
   const [q, setQ] = useState(''), words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const hit = BRANCHES.filter(b => { const t = `${b.name} ${b.degrees.join(' ')}`.toLowerCase().replace(/\./g, ''); return words.every(w => t.includes(w.replace(/\./g, ''))); });
   const groups = [...new Set(hit.map(b => b.group))];
+  const [expanded, expand] = useState<string | null>(null);
   return <>
-    <Field label="Find your course" value={q} onChange={setQ} placeholder="Try B.Com or robotics" />
-    {groups.map(g => <Choices key={g} name="branch" legend={g} columns value={r.branch} onChange={branch => set({ branch })} options={hit.filter(b => b.group === g).map(b => ({ value: b.id, label: b.name }))} />)}
-    {!hit.length && <p className="note">No course matches “{q}”. <button type="button" className="link" onClick={() => { set({ branch: 'other' }); setQ(''); }}>Use general questions</button></p>}
+    <div className="course-search">
+      <Field label="Find your course" value={q} onChange={v => { setQ(v); expand(null); }} placeholder="Try B.Com or robotics" />
+      {r.branch && <p role="status">Chosen: <b>{branchById(r.branch).name}</b></p>}
+    </div>
+    {groups.length > 0 && <div>{groups.map(g => {
+      const options = hit.filter(b => b.group === g).map(b => ({ value: b.id, label: b.name }));
+      const open = expanded === null ? words.length > 0 : expanded === g;
+      return <section key={g} className="finish-part">
+        <h2><button type="button" aria-expanded={open} onClick={() => expand(open ? '' : g)}>{g} ({options.length})<span aria-hidden="true">{open ? '−' : '+'}</span></button></h2>
+        {open && <Choices name="branch" legend={g} quiet columns value={r.branch} onChange={branch => set({ branch })} options={options} />}
+      </section>;
+    })}</div>}
+    {!hit.length && <p className="note">No course matches “{q}”. <button type="button" className="link" onClick={() => { set({ branch: 'other' }); setQ(''); document.querySelector<HTMLInputElement>('.course-search input')?.focus(); }}>Use general questions</button></p>}
   </>;
 }
 const Goal = ({ r, set }: StepProps) => <Choices legend="What is this resume for?" quiet value={r.goal} onChange={goal => set({ goal })} options={[

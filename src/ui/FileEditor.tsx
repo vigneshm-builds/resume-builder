@@ -142,6 +142,7 @@ export function FileEditor({ id }: { id: string }) {
     return () => { void files.flush(id); removeEventListener('pagehide', save); document.removeEventListener('visibilitychange', save); };
   }, [id]);
 
+  const [part, setPart] = useState('original-0');
   const rows = useMemo(() => (page ? sections(page) : []), [page]);
 
   if (problem) return <div className="lost"><h1>This PDF cannot be opened</h1><p>{problem}</p><a className="btn primary" href="#/">Back to start</a></div>;
@@ -149,6 +150,8 @@ export function FileEditor({ id }: { id: string }) {
 
   const pick = (key: string) => {
     dialog.current?.close(); setActive(key);
+    const section = document.querySelector(`[id^="f-${key}-"]`)?.closest<HTMLElement>('[data-pdf-part]');
+    if (section) setPart(section.dataset.pdfPart!);
     requestAnimationFrame(() => { const el = document.querySelector<HTMLTextAreaElement>(`[id^="f-${key}-"]`); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   };
   const setText = (b: Block, v: string) => { const text = { ...edits.text }; if (v === b.text) delete text[b.id]; else text[b.id] = v; change({ ...edits, text }); };
@@ -188,7 +191,8 @@ export function FileEditor({ id }: { id: string }) {
   );
   const setEntry = (n: NewEntry) => change({ ...edits, entries: edits.entries.map(x => (x.id === n.id ? n : x)) });
   const start = (n: Omit<NewEntry, 'id' | 'texts' | 'bullets'>, clean = edits) => {
-    const id = uid(); change({ ...clean, entries: [...clean.entries, { ...n, id, texts: {}, bullets: [''] }] });
+    const id = uid(); if (n.head) setPart(id);
+    change({ ...clean, entries: [...clean.entries, { ...n, id, texts: {}, bullets: [''] }] });
     setTimeout(() => document.getElementById(`f-${id}`)?.querySelector('textarea')?.focus(), 40);
   };
   const like = (s: Section) => model(s.entries) ?? modelFor(rows, s.kind);
@@ -259,6 +263,15 @@ export function FileEditor({ id }: { id: string }) {
       {out.missing.length > 0 && <p className="hint">These characters cannot be printed and were left out: {out.missing.slice(0, 12).join(' ')}</p>}
     </div>
   );
+  // Keep fields mounted so closing a section preserves drafts and the job description.
+  const fold = (key: string, title: string, children: React.ReactNode) => (
+    <section key={key} className="finish-part" data-pdf-part={key}>
+      <h2><button type="button" aria-expanded={part === key} aria-controls={'pdf-' + key} onClick={() => setPart(part === key ? '' : key)}>
+        {title}<span aria-hidden="true">{part === key ? '−' : '+'}</span>
+      </button></h2>
+      <div id={'pdf-' + key} hidden={part !== key}>{children}</div>
+    </section>
+  );
   const sheet = out ? <Sheet page={page} out={out} active={active} onPick={pick} /> : <div className="page page-wait" />;
 
   return (
@@ -268,6 +281,7 @@ export function FileEditor({ id }: { id: string }) {
         <p className="bar-name">{file.name}</p>
         <p className="bar-saved" role="status">{saveStatus === 'saved' ? 'Saved on this device' : saveStatus === 'saving' ? 'Saving changes…' : 'Kept in this tab'}</p>
         <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" /><span className="see-small">See page</span><span className="see-wide">Enlarge page</span></button>
+        <button type="button" className="btn primary" disabled={!out || !current} onClick={() => make(false)}><Icon name="download" /><span>Download<span className="bar-pdf"> PDF</span></span></button>
       </header>
       {(saveStatus === 'full' || saveStatus === 'blocked') && <StorageWarning failure={saveStatus} retry={() => void flush()} />}
       {lost > 0 && <p className="banner" role="alert">{lost} earlier {lost > 1 ? 'changes' : 'change'} could not be matched to this page. Check your text before you download.</p>}
@@ -276,7 +290,7 @@ export function FileEditor({ id }: { id: string }) {
           <h1 ref={heading} tabIndex={-1}>Edit your PDF</h1>
           <p className="lead">Change any words. The design stays the same and the lines below move to make room.</p>
           <div className="actions pdf-site"><a className="btn" href={websiteRoom('pdf', id)} onClick={() => void flush()}>Make a website</a></div>
-          {rows.map((g, i) => (
+          {rows.map((g, i) => fold('original-' + i, g.head ? edits.text[g.head.id] || plain(g.head) : i ? 'Section ' + (i + 1) : 'Contact details',
             <section className="pdf-lines" key={g.head?.id ?? `t${i}`}>
               {g.head && <div className="pdf-head">{edits.gone.includes(g.head.id) ? null : one(g.head)}</div>}
               {(g.entries.some(whole) ? g.entries : [{ id: -1, rows: g.rows, last: g.rows.at(-1)?.[0] as Block }]).map(entry => {
@@ -296,17 +310,17 @@ export function FileEditor({ id }: { id: string }) {
               {g.entries.some(whole) && <button type="button" className="btn add-entry" onClick={() => start({ after: g.entries.at(-1)!.last.id, like: like(g)!.id })}><Icon name="plus" />Add {/^[aeiou]/.test(nameOf(g.kind)) ? 'an' : 'a'} {nameOf(g.kind)}</button>}
             </section>
           ))}
-          {edits.entries.filter(n => n.head).map(n => <section className="pdf-lines" key={n.id}>{fresh(n)}{edits.entries.filter(x => x.within === n.id).map(fresh)}{!LISTS.includes(n.head!.text) && <button type="button" className="btn add-entry" onClick={() => start({ after: n.after, like: n.like, within: n.id })}><Icon name="plus" />Add another</button>}</section>)}
-          {newSections.length > 0 && <section className="pdf-lines"><h2 className="more-head">Add a new section</h2><div className="chips">{newSections.map(s => <button type="button" className="chip" key={s.name} onClick={() => start({ after: place(s.kind), like: (modelFor(rows, s.kind) ?? sample)!.id, head: { like: flow[0].head!.id, text: s.name } })}><Icon name="plus" />{s.name}</button>)}</div></section>}
+          {edits.entries.filter(n => n.head).map(n => fold(n.id, n.head!.text, <section className="pdf-lines" key={n.id}>{fresh(n)}{edits.entries.filter(x => x.within === n.id).map(fresh)}{!LISTS.includes(n.head!.text) && <button type="button" className="btn add-entry" onClick={() => start({ after: n.after, like: n.like, within: n.id })}><Icon name="plus" />Add another</button>}</section>))}
+          {newSections.length > 0 && fold('new', 'Add a new section', <section className="pdf-lines"><div className="chips">{newSections.map(s => <button type="button" className="chip" key={s.name} onClick={() => start({ after: place(s.kind), like: (modelFor(rows, s.kind) ?? sample)!.id, head: { like: flow[0].head!.id, text: s.name } })}><Icon name="plus" />{s.name}</button>)}</div></section>)}
         </div>
         <section className="finish">
+          {fold('score', 'Resume Strength and job match', <>
+            <p className="hint" role="status" hidden={!scoreStatus}>{scoreStatus}</p>
+            <FileScorePanel page={scored?.page ?? page} overflowLines={scored?.overflow} />
+          </>)}
+          {/* Font and fit notices arrive after typing. Keep them below the section buttons. */}
           <div className="fit-inline">{status}</div>
-          <p className="hint" role="status" hidden={!scoreStatus}>{scoreStatus}</p>
-          <FileScorePanel page={scored?.page ?? page} overflowLines={scored?.overflow} />
-          <div className="actions">
-            <button type="button" className="btn primary big" disabled={!out || !current} onClick={() => make(false)}><Icon name="download" />Download PDF</button>
-            {canShare && <button type="button" className="btn big" disabled={!out || !current} onClick={() => make(true)}><Icon name="share" />Share</button>}
-          </div>
+          {canShare && <div className="actions"><button type="button" className="btn big" disabled={!out || !current} onClick={() => make(true)}><Icon name="share" />Share</button></div>}
           {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}{message.bad && <> <button type="button" className="link" onClick={() => setTick(tick + 1)}>Try again</button></>}</p>}
           <p className="hint">Your PDF stays on this device. The file you uploaded is not changed.</p>
         </section>

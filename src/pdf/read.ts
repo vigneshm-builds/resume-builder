@@ -93,15 +93,16 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
   try {
     const p = await (await task.promise).getPage(1), list = await p.getOperatorList(), O = js.OPS;
     let depth = 0, font = ''; const kept: string[] = [];
-    list.fnArray.forEach((fn, i) => {
+    for (const [i, fn] of list.fnArray.entries()) {
       const a = list.argsArray[i];
       if (fn === O.paintFormXObjectBegin) depth++; if (fn === O.paintFormXObjectEnd) depth--;
-      if (depth) return;
+      if (depth) continue;
       if (fn === O.save) kept.push(font); if (fn === O.restore) font = kept.pop() ?? font;
       if (fn === O.setFont) {
         font = a[0];
         if (!fonts.has(font)) {
-          const f = p.commonObjs.get(font) as JsFont | null;
+          // In Firefox the drawing instructions can arrive before the font itself.
+          const f = await new Promise<JsFont | null>((resolve, reject) => p.commonObjs.get(font, resolve, reject));
           const name = String(f?.name ?? ''), type3 = !!(f?.isType3Font || f?.type === 'Type3');
           if (f?.vertical) throw new CannotEdit('unusual');
           if (type3) {
@@ -118,7 +119,7 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
         if (type3) for (const g of glyphs) if (typeof g !== 'number') marks.set(g, type3Mark(g, type3, O.setCharWidthAndBounds));
         shown.push(glyphs); fontAt.push(font);
       }
-    });
+    }
   } finally { void task.destroy(); }
   if (!shown.some(s => s.length)) throw new CannotEdit('scan');
 

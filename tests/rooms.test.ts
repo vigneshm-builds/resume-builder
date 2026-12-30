@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { arrange } from '../src/code/arrange';
 import { gather, type CodeFile } from '../src/code/project';
 import { scan } from '../src/code/scan';
-import { heldBack, mainScript, quietScreen } from '../src/data/fresh';
+import { heldBack, mainScript, quietScreen, replacesController } from '../src/data/fresh';
 import { BEFORE_UPDATE } from '../src/data/storage';
 import { TEMPLATES } from '../src/engine/templates';
 import { GROUPS, groupOf } from '../src/ui/templateGroups';
@@ -57,6 +57,14 @@ describe('the list beside a website', () => {
 
 describe('moving to a new version', () => {
   afterEach(() => vi.unstubAllGlobals());
+  it('ignores the first worker even when WebKit already reports it as the controller', () => {
+    const first = {} as ServiceWorker, next = {} as ServiceWorker;
+    expect(replacesController(first, null)).toBe(false);
+    expect(replacesController(first, first)).toBe(false);
+    expect(replacesController(null, first)).toBe(false);
+    expect(replacesController(next, first)).toBe(true);
+  });
+
   it('only refreshes by itself where nothing is half done', () => {
     for (const h of ['', '#/', '#/templates', '#/templates/jake', '#/portfolio', '#/portfolio?resume=abc', '#/portfolio/look/code-editor?pdf=abc', '#/licences']) expect(quietScreen(h), h).toBe(true);
     for (const h of ['#/edit/abc/1', '#/portfolio/abc123', '#/file/abc', '#/code', '#/portfolio?source=upload', '#/portfolio/look/code-editor?source=upload']) expect(quietScreen(h), h).toBe(false);
