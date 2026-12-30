@@ -53,6 +53,7 @@ export function ScoreView({ input, text, onFix, draft, advert = '', source = 'bu
           <button type="button" className="link" onClick={() => onFix(input, 'example')}>Start with one thing you did in class or while volunteering. What did you make or find out?</button>}
         {input.lines.some(line => line.kind === 'bullet') &&
           <p className="hint">A real number can help, but a clear result in words counts too. Never guess a figure.</p>}
+        {result.hints.map(hint => <p className="hint" key={hint}>{hint}</p>)}
         <dl className="rb-score__categories">
           {result.categories.map(category => (
             <div key={category.id}>

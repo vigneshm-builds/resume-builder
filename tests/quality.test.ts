@@ -93,3 +93,38 @@ it('does not ask for proof of spoken languages', () => {
   input.skills = ['English', 'Tamil (native)', 'Hindi'];
   expect(scoreResume(input).fixes.filter(f => f.message.startsWith('Skills lists'))).toEqual([]);
 });
+
+// Ordered before changing the rules. Give every case the same documented tool.
+const trustCases = [
+  ['asdf qwer zxcv 5 things', 'lorem ipsum dolor sit amet 10 items'],
+  ['Increased revenue by 500% by synergising innovative solutions', 'Spearheaded dynamic results-driven initiatives across the organisation'],
+  ['Good at Excel', 'Hardworking and honest'],
+  ['Trained two juniors to record sales correctly', 'Checked sales records against receipts'],
+  ['Created a checklist so that trainees could verify orders', 'Sorted receipts by date to help auditors'],
+  ['Grouped orders by date which let staff find duplicates', 'Recorded deliveries for the warehouse team'],
+];
+function trustInput(lines: string[]) {
+  return { ...fixture(['Commerce', 'Excel', ...lines]), tools: ['Excel'] };
+}
+it('ranks honest work above placeholders, jargon and personal qualities', () => {
+  const results = trustCases.map(lines => scoreResume(trustInput(lines)));
+  const scores = results.map(r => r.score);
+  console.log('Ordered scores', scores);
+  expect(Math.max(...scores.slice(0, 3))).toBeLessThan(Math.min(...scores.slice(3)));
+  expect(scores).toEqual([70, 70, 70, 100, 100, 100]);
+  for (const result of results) expect(result.fixes.reduce((n, fix) => n + fix.points, result.score)).toBe(100);
+});
+
+it('offers guidance without charging for soft skills or unusually large percentages', () => {
+  const input = trustInput(['Reduced waiting times for patients', 'Increased bookings by 500% using a new form']);
+  input.skills = [...input.skills, 'Teamwork', 'Communication'];
+  const result = scoreResume(input);
+  expect(result.score).toBe(100);
+  expect(result.hints).toEqual([expect.stringContaining('explain'), expect.stringContaining('people skill')]);
+});
+it('leaves unfamiliar names, tools and languages alone', () => {
+  for (const name of ['Aswin', 'Tiruchirappalli', 'NaHCO3', 'XeLaTeX', 'தமிழ்', 'വിദ്യ', 'नमस्ते']) {
+    const result = scoreResume(trustInput(['Recorded notes about ' + name + ' for classmates', 'Reviewed the notes with students']));
+    expect(result.fixes).toEqual([]);
+  }
+});

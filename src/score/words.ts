@@ -2,7 +2,7 @@ import { ACTIONS, RESULTS } from '../data/bullets';
 
 const EXTRA_ACTIONS = `added adjusted advised analysed analyzed applied audited balanced calculated catalogued carried checked
   cleaned collected compiled completed composed computed configured converted corrected counselled counseled crafted cut debated delivered
-  demonstrated deployed documented drafted drew evaluated examined filed filmed found gathered graded grew handled identified implemented
+  demonstrated deployed documented drafted drew evaluated examined filed filmed found gathered graded grew grouped handled identified implemented
   increased indexed interpreted interviewed introduced investigated launched learned learnt mapped marketed mentored migrated modelled modeled
   monitored negotiated obtained observed packed performed photographed piloted presented processed programmed proofread proposed published
   raised read recommended reconciled recorded recruited reduced released reported represented resolved reviewed revised sampled screened
