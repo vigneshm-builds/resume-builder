@@ -1,0 +1,73 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title><meta name="description" content="{{SUMMARY}}">
+<link href="{{CSS}}" rel="stylesheet">
+</head>
+<body>
+<main id="main">
+  <section class="intro">
+    <header>
+      <h1{{NAME_FIELD}}>{{NAME}}</h1>
+      <p{{ROLE_FIELD}}>{{ROLE}}</p>
+      <a tabindex="0" class="arrow" href="{{HERO_HREF}}" aria-label="{{HERO_LABEL}}"{{HERO_LINK_HIDDEN}}></a>
+    </header>
+    <div class="art">{{PHOTO}}</div>
+  </section>
+  <section id="about"{{ABOUT_HIDDEN}}>
+    <header><h2{{ABOUT_TITLE_FIELD}}>{{ABOUT_TITLE}}</h2></header>
+    <div class="content"><p{{ABOUT_FIELD}}>{{ABOUT}}</p></div>
+  </section>
+  {{SECTIONS}}
+  <section id="contact"{{CONTACT_HIDDEN}}>
+    <header><h2{{CLOSING_FIELD}}>{{CLOSING}}</h2></header>
+    <div class="content links">{{LINKS}}</div>
+  </section>
+</main>
+<footer><a tabindex="0" href="https://html5up.net/paradigm-shift">{{CREDIT}}</a></footer>
+</body>
+</html>
+</template>
+
+<template id="nav"><a tabindex="0" href="{{HREF}}">{{NAV_LABEL}}</a></template>
+<template id="contact-link"><a tabindex="0" href="{{HREF}}">{{ICON}} {{ADDRESS}}</a></template>
+<template id="link"><a tabindex="0" href="{{HREF}}">{{ADDRESS}}</a></template>
+<template id="photo"><img class="portrait" src="{{SRC}}" alt="{{ALT}}"></template>
+<template id="project-photo"><img class="picture" src="{{SRC}}" alt="{{ALT}}"></template>
+<template id="point"><li{{FIELD}}>{{VALUE}}</li></template>
+
+<template id="projects">
+<section id="{{ID}}">
+  <header><h2{{TITLE_FIELD}}>{{TITLE}}</h2></header>
+  <div class="content projects">{{ITEMS}}{{ADD}}</div>
+</section>
+</template>
+<template id="section">
+<section id="{{ID}}">
+  <header><h2{{TITLE_FIELD}}>{{TITLE}}</h2></header>
+  <div class="content">{{ITEMS}}{{ADD}}</div>
+</section>
+</template>
+<template id="project">
+<article{{ITEM}}>
+  {{PICTURE}}
+  <p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+<h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<ul{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<p{{LINK_FIELD}}>{{LINK}}</p>{{GO}}
+</article>
+</template>
+<template id="item">
+<article{{ITEM}}>
+  <p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+<h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<ul{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<p{{LINK_FIELD}}>{{LINK}}</p>{{GO}}
+</article>
+</template>

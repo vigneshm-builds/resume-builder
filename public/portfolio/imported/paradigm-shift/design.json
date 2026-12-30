@@ -1,0 +1,47 @@
+{
+  "name": "Paradigm Shift",
+  "description": "Bold headings on a ruled colour panel, with space for drawings, project photos and field notes.",
+  "author": "HTML5 UP",
+  "repo": "https://html5up.net/paradigm-shift",
+  "revision": "SHA-256 781c7a8413ff7f6ed45b8349fcbd142d8777cecd80ef02dba9b0b2144e9e51ed",
+  "kind": "light",
+  "fonts": [],
+  "colours": [
+    {
+      "id": "aqua",
+      "name": "Aqua",
+      "set": {
+        "ink": "#101616",
+        "card": "#ffffff",
+        "key": "#005b52",
+        "onkey": "#ffffff",
+        "sky": "#49fcd4",
+        "other": "#c5d1d7"
+      }
+    },
+    {
+      "id": "ice",
+      "name": "Ice",
+      "set": {
+        "ink": "#14233f",
+        "card": "#ffffff",
+        "key": "#234988",
+        "onkey": "#ffffff",
+        "sky": "#aecfff",
+        "other": "#ccd2ea"
+      }
+    },
+    {
+      "id": "melon",
+      "name": "Melon",
+      "set": {
+        "ink": "#321d22",
+        "card": "#ffffff",
+        "key": "#8f2939",
+        "onkey": "#ffffff",
+        "sky": "#ffaf9c",
+        "other": "#e0c7bc"
+      }
+    }
+  ]
+}
