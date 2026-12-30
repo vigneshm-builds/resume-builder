@@ -33,7 +33,8 @@
     document.documentElement.dataset.loadFailed = '';
     const retry = attempt => {
       url.searchParams.set(key, String(attempt));
-      location.replace(url.href);
+      // The same address with a # part would only scroll.
+      if (url.href === location.href) location.reload(); else location.replace(url.href);
     };
     if (navigator.onLine && Number.isInteger(count) && count >= 0 && count < wait.length) {
       setTimeout(() => retry(count + 1), wait[count]);

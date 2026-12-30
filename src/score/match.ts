@@ -126,7 +126,7 @@ const degrees = new Set<string>(qualifications.map(([word]) => word));
 const cue = /\b(required|essential|must(?: have)?|mandatory|preferred|desirable|optional|nice[ -]to[ -]have|a plus)\b/i;
 
 const duty = /^(?:must |should |to )*(?:be|build|write|take|prepare|maintain|handle|assist|ensure|develop|manage|create|coordinate|conduct|perform|provide|help|lead|participate|collaborate|join|willing|able|ability|work (?:with|on|in|as|under|closely))\b/i;
-const terms = /\b(?:degree|diploma|graduates?|salary|lpa|ctc|shifts?|years?|location|batch|freshers?|apply|immediate(?:ly)?)\b/i;
+const terms = /\b(?:insurance|lunch|bonus|allowance|accommodation|perks|incentives?|degree|diploma|graduates?|salary|lpa|ctc|shifts?|years?|location|batch|freshers?|apply|immediate(?:ly)?)\b/i;
 
 export function assessJob(resume: string, description: string, education: string) {
   const skills = new Map<string, { found: boolean; priority: number }>();
@@ -147,7 +147,10 @@ export function assessJob(resume: string, description: string, education: string
     const { matched, missing } = compare(resume, line, spans);
     groups.push(...alternatives(normalise(line), spans));
     for (const word of [...matched, ...missing]) {
-      if (titles.has(word)) roles.add(word);
+      // "Contact HR" is who to call. Illustrator beside other design tools is the software.
+      if (word === 'HR' && /\b(?:contact|call|whats ?app|email|mail|send|to|our|with) (?:the )?HR\b/i.test(line)) continue;
+      const software = word === 'Illustrator' && /\b(?:adobe|photoshop|indesign|figma|canva|corel ?draw)\b/i.test(line);
+      if (titles.has(word) && !software) roles.add(word);
       else if (degrees.has(word)) credentials.add(word);
       else if (!skills.has(word) || priority < skills.get(word)!.priority) {
         skills.set(word, { found: matched.includes(word), priority });
@@ -156,7 +159,7 @@ export function assessJob(resume: string, description: string, education: string
     const named = line.match(/(?:experience (?:with|in)|knowledge of)\s+((?:[^.;]|\.(?!\s|$))+)/i)?.[1];
     const point = line.match(/^\s*[-*•]\s*((?:[^.;]|\.(?!\s|$))+)/)?.[1];
     // A bullet that starts with a verb is a duty, and its pieces are not skills.
-    const list = line.replace(/^\s*(?:(?:required|preferred|key|technical)\s+)?(?:skills?|tools?|requirements?|required|preferred)\s*:\s*/i, '').trim();
+    const list = line.replace(/^\s*(?:(?:required|preferred|key|technical)\s+)?(?:skills?|tools?|requirements?|required|preferred)\s*(?::|\s[-–])\s*/i, '').trim();
     const plain = list.includes(',') && !duty.test(list) && !spans.length &&
       (matched.length + missing.length > 0 || /^(?:skills|tools)\s*:/i.test(line) || list.split(',').length >= 3);
     const candidate = named ?? (point && !duty.test(point) ? point : plain ? list : undefined);

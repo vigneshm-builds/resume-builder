@@ -132,3 +132,13 @@ for (const [name, rows] of Object.entries({ first, late })) {
     expect(extra).toBeLessThanOrEqual(name === 'first' ? 0 : 2);
   });
 }
+
+it('reads software, contacts and perks for what they are', () => {
+  const design = assessJob('', 'Graphic Design Intern. Photoshop, Illustrator, Figma', '');
+  expect(design.missing).toContain('Illustrator');
+  expect(design.roles).not.toContain('Illustrator');
+  expect(assessJob('', 'Illustrator wanted for a children’s magazine', '').roles).toEqual(['Illustrator']);
+  expect(assessJob('', 'Contact HR on the number below', '').missing).toEqual([]);
+  expect(assessJob('', 'Skills - patient handling, IV line, crash cart', '').other).toEqual(['patient handling', 'IV line', 'crash cart']);
+  expect(assessJob('', 'Perks: free lunch, health insurance, gym', '').other).toEqual([]);
+});

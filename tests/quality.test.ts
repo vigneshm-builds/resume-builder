@@ -128,3 +128,21 @@ it('leaves unfamiliar names, tools and languages alone', () => {
     expect(result.fixes).toEqual([]);
   }
 });
+
+it('gives empty lines no credit, whatever the wording', () => {
+  for (const line of ['kjhkjh sdfsdf dsfsdf 3 sdfsdf', 'aaaa bbbb cccc 10 dddd', 'test test test 5 test', 'xyz abc def 10 items',
+    'Team player with good communication skills', 'Leveraged cutting-edge paradigms to maximise holistic value',
+    'Drove impactful transformation through strategic excellence', 'Gained good knowledge and experience']) {
+    expect(scoreResume(fixture(['Computing', 'Excel', line, 'Checked components with a ruler'])).fixes.some(f => f.points === 15), line).toBe(true);
+  }
+});
+
+it('accepts the verbs and names of every trade', () => {
+  for (const line of ['Titrated KMnO4 against FeSO4 to find its strength', 'Cooked sambar and rasam for 200 guests',
+    'Tested HTML and CSS pages for broken links', 'Drafted BBS and BOQ sheets for a G+2 house',
+    'Designed a dynamic load rig for the innovative materials lab', 'Honest Tea stall survey with 40 students']) {
+    const own = scoreResume(fixture(['Computing', 'Excel', line, 'Checked components with a ruler'])).fixes.filter(f => f.category === 'bullets');
+    expect(own.every(f => f.points <= 5), line).toBe(true);
+    if (!line.startsWith('Honest')) expect(own, line).toEqual([]);
+  }
+});
