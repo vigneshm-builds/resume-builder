@@ -7,6 +7,7 @@ import { Room, Steps, useLook } from '../ui/Room';
 import { SavedPortfolios } from '../ui/SavedPortfolios';
 import { pdfProblem } from '../ui/Upload';
 import { DesignChooser } from './DesignChooser';
+import { rack } from './designRack';
 import { DESIGNS, designById, swatch } from './designs';
 import { LivePreview, type Size } from './LivePreview';
 import { fromResume, type Portfolio } from './model';
@@ -155,7 +156,7 @@ export function PortfolioHome({ look: asked, resumeId = '', pdfId = '', sourceMo
       stand={<>
         <div className="stand-bar">
           <div className="stand-name"><h2>{design.name}</h2><p>{design.about}</p></div>
-          <Steps ids={DESIGNS.map(d => d.id)} at={design.id} what="design" onStep={id => look(id, true)} />
+          <Steps ids={rack.map(d => d.id)} at={design.id} what="design" onStep={id => look(id, true)} />
           <button type="button" className="btn primary" disabled={checking || busy || saving || invalid || !!(existing && !another)} onClick={() => void startDesign()}>{saving ? 'Opening…' : 'Use this design'}</button>
         </div>
         <LivePreview p={p} size={size} name={design.name} />

@@ -1,0 +1,54 @@
+{
+  "name": "Strata",
+  "description": "A dark portrait column beside a quiet white page for your work, qualifications and project gallery.",
+  "author": "HTML5 UP",
+  "repo": "https://html5up.net/strata",
+  "revision": "SHA-256 2aaca119437d3b342f36b87192172f878ee9a87982b293375b3eb3a3f59b7422",
+  "kind": "simple",
+  "fonts": [],
+  "order": [
+    "projects",
+    "experience",
+    "education",
+    "skills",
+    "awards"
+  ],
+  "colours": [
+    {
+      "id": "dusk",
+      "name": "Dusk",
+      "set": {
+        "ink": "#515155",
+        "card": "#ffffff",
+        "key": "#146653",
+        "onkey": "#ffffff",
+        "sky": "#354452",
+        "other": "#251f1b"
+      }
+    },
+    {
+      "id": "denim",
+      "name": "Denim",
+      "set": {
+        "ink": "#303948",
+        "card": "#ffffff",
+        "key": "#214c80",
+        "onkey": "#ffffff",
+        "sky": "#243447",
+        "other": "#233653"
+      }
+    },
+    {
+      "id": "plum",
+      "name": "Plum",
+      "set": {
+        "ink": "#443648",
+        "card": "#ffffff",
+        "key": "#76346b",
+        "onkey": "#ffffff",
+        "sky": "#473452",
+        "other": "#312436"
+      }
+    }
+  ]
+}

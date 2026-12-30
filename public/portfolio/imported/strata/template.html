@@ -1,0 +1,73 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title><meta name="description" content="{{SUMMARY}}">
+<link href="{{CSS}}" rel="stylesheet">
+</head>
+<body>
+<header class="profile">
+  <div>
+    <div class="avatar">{{PHOTO}}<span aria-hidden="true">{{INITIALS}}</span></div>
+    <h1{{NAME_FIELD}}>{{NAME}}</h1>
+    <p{{ROLE_FIELD}}>{{ROLE}}</p>
+  </div>
+  <footer><a tabindex="0" href="https://html5up.net/strata">{{CREDIT}}</a></footer>
+</header>
+<main id="main">
+  <section id="about"{{ABOUT_HIDDEN}}>
+    <h2{{ABOUT_TITLE_FIELD}}>{{ABOUT_TITLE}}</h2>
+    <p{{ABOUT_FIELD}}>{{ABOUT}}</p>
+    {{WORK_LINK}}
+  </section>
+  {{SECTIONS}}
+  <section id="contact"{{CONTACT_HIDDEN}}>
+    <h2{{CLOSING_FIELD}}>{{CLOSING}}</h2>
+    <div class="links">{{LINKS}}</div>
+  </section>
+</main>
+</body>
+</html>
+</template>
+
+<template id="nav"><a tabindex="0" href="{{HREF}}">{{NAV_LABEL}}</a></template>
+<template id="contact-link"><a tabindex="0" href="{{HREF}}">{{ICON}} {{ADDRESS}}</a></template>
+<template id="link"><a tabindex="0" href="{{HREF}}">{{ADDRESS}}</a></template>
+<template id="photo"><img class="portrait" src="{{SRC}}" alt="{{ALT}}"></template>
+<template id="project-photo"><img class="picture" src="{{SRC}}" alt="{{ALT}}"></template>
+<template id="point"><li{{FIELD}}>{{VALUE}}</li></template>
+<template id="work-link"><a tabindex="0" class="button" href="#projects"><span{{FIELD}}>{{LABEL}}</span></a></template>
+<template id="projects">
+<section id="{{ID}}">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="gallery">{{ITEMS}}</div>{{ADD}}
+</section>
+</template>
+<template id="project">
+<article class="work"{{ITEM}}>
+  {{PICTURE}}
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p{{ORG_FIELD}}>{{ORG}}</p>
+  <p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+  <ul{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <p{{TOOLS_FIELD}}>{{TOOLS}}</p>
+  <p{{LINK_FIELD}}>{{LINK}}</p>{{GO}}
+</article>
+</template>
+<template id="section">
+<section id="{{ID}}">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  {{ITEMS}}{{ADD}}
+</section>
+</template>
+<template id="item">
+<article class="record"{{ITEM}}>
+  <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+  <p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+  <p{{ORG_FIELD}}>{{ORG}}</p>
+  <ul{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+  <p{{TOOLS_FIELD}}>{{TOOLS}}</p>
+  <p{{LINK_FIELD}}>{{LINK}}</p>{{GO}}
+</article>
+</template>

@@ -1,0 +1,47 @@
+{
+  "name": "Forty",
+  "description": "A wide introduction and alternating colour panels for project collections, case studies and placements.",
+  "author": "HTML5 UP",
+  "repo": "https://html5up.net/forty",
+  "revision": "SHA-256 ee11c65936eb9cfd14ebb46d7ad69bcea34b73f85e74b5b45ac2c9aacd99e24f",
+  "kind": "dark",
+  "fonts": [],
+  "colours": [
+    {
+      "id": "midnight",
+      "name": "Midnight",
+      "set": {
+        "ink": "#ffffff",
+        "card": "#2a2f4a",
+        "key": "#236881",
+        "onkey": "#ffffff",
+        "sky": "#242943",
+        "other": "#65558d"
+      }
+    },
+    {
+      "id": "port",
+      "name": "Port",
+      "set": {
+        "ink": "#ffffff",
+        "card": "#452a41",
+        "key": "#933b50",
+        "onkey": "#ffffff",
+        "sky": "#311e32",
+        "other": "#65457d"
+      }
+    },
+    {
+      "id": "slate",
+      "name": "Slate",
+      "set": {
+        "ink": "#ffffff",
+        "card": "#233147",
+        "key": "#38597e",
+        "onkey": "#ffffff",
+        "sky": "#1b2535",
+        "other": "#365f68"
+      }
+    }
+  ]
+}

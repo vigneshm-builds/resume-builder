@@ -1,0 +1,54 @@
+{
+  "name": "Stellar",
+  "description": "A soft gradient, a circular portrait and a centred introduction above a white page of placements and study.",
+  "author": "HTML5 UP",
+  "repo": "https://html5up.net/stellar",
+  "revision": "SHA-256 4934fe819da48e6104014cc76b6bfdcdc4b8570f01e4cf4b2cf682b51ec16438",
+  "kind": "light",
+  "fonts": [],
+  "order": [
+    "experience",
+    "education",
+    "projects",
+    "skills",
+    "awards"
+  ],
+  "colours": [
+    {
+      "id": "violet",
+      "name": "Violet",
+      "set": {
+        "ink": "#41404a",
+        "card": "#ffffff",
+        "key": "#5f4d93",
+        "onkey": "#ffffff",
+        "sky": "#5f4d93",
+        "other": "#e37682"
+      }
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "set": {
+        "ink": "#163539",
+        "card": "#ffffff",
+        "key": "#1e5364",
+        "onkey": "#ffffff",
+        "sky": "#204459",
+        "other": "#63a8c0"
+      }
+    },
+    {
+      "id": "berry",
+      "name": "Berry",
+      "set": {
+        "ink": "#3d2734",
+        "card": "#ffffff",
+        "key": "#77325a",
+        "onkey": "#ffffff",
+        "sky": "#65284c",
+        "other": "#cf797b"
+      }
+    }
+  ]
+}
