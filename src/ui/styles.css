@@ -532,3 +532,27 @@ fieldset:disabled { opacity: .5; }
   .room-page .finder input, .room-page .design-search input { min-width: 0; }
   .room-page .sheets li { min-width: 0; }
 }
+
+.job-items li > div { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.job-items .tick { overflow-wrap: anywhere; min-width: 0; margin-block: .5rem; }
+.job-items .job-items { margin-left: 1rem; padding-left: .5rem; border-left: 1px solid var(--line); }
+.work-finish .finish-part h2 button { min-height: 2.75rem; padding-block: .375rem; }
+.work-finish .finish { margin-top: .75rem; }
+
+.home .shelf-section { padding-block: .875rem; }
+.home .saved small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 30rem) {
+  .room-page .sheets { row-gap: .875rem; }
+  .room-portfolio .worlds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem .625rem; }
+  .work-finish .todo-finish { margin-top: .625rem; padding-block: .5rem .125rem; }
+}
+@media (max-width: 22rem) {
+  .home .wrap { width: calc(100% - 1.5rem); }
+  .home .stage { width: 45%; }
+  .home .screens { width: 55%; }
+  .home .shelf li { width: 6rem; }
+  .home .shelf { padding-block: .5rem; }
+  .home :is(.sites > .wrap, .write-in, .faq, .close .wrap) { padding-block: .75rem; }
+  .home :is(.hero h1, h2) { font-size: 1.625rem; }
+  .home :is(.hero h1 + p, .sub, .close p) { font-size: 1rem; line-height: 1.4; }
+}

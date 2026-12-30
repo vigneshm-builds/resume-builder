@@ -8,5 +8,5 @@ import { ScoreView, type FixAction } from './ScoreView';
 export function ScorePanel({ onFix, resume, layout }: { onFix: FixAction; resume: Resume; layout?: Layout | null }) {
   const input = useMemo(() => fromResume(resume, layout), [resume, layout]);
   const text = useMemo(() => layout ? plainTextFromLayout(layout) : input.text, [input.text, layout]);
-  return <ScoreView onFix={onFix} input={input} text={text} />;
+  return <ScoreView advert={resume.job?.advert} onFix={onFix} input={input} text={text} />;
 }

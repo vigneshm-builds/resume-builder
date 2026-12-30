@@ -7,6 +7,7 @@ import type { SaveStatus } from '../data/storage';
 import { Icon } from './icons';
 import { Pages, useLayout } from './PagePreview';
 import type { FixAction } from './ScoreView';
+import { JobVersion } from './JobVersion';
 import { ScorePanel } from './ScorePanel';
 import { FinishFields, STEPS, type Update } from './steps';
 import { websiteRoom } from '../portfolio/resumeSource';
@@ -14,7 +15,7 @@ import { StorageWarning } from './StorageWarning';
 
 const fileName = (r: Resume) => `${clean(r.basics.name).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'My'}_Resume.pdf`;
 
-const finishParts = new Map<string, 'template' | 'score' | 'notes' | ''>();
+const finishParts = new Map<string, 'version' | 'template' | 'score' | 'notes' | ''>();
 
 export function Editor({ initial, step, ask }: { initial: Resume; step: number; ask: string }) {
   const [r, setR] = useState(initial), [saveStatus, setSaveStatus] = useState<SaveStatus>(() => store.failure(initial.id) ?? 'saved'), [busy, setBusy] = useState(false), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null);
@@ -169,7 +170,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
       <main className={last ? 'work work-finish' : 'work'} data-scroll-place="work">
         <div className="turn" key={S.name + A.id} onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.form && !last) { e.preventDefault(); onward(); } }}>
           {asks.length > 1 && <p className="where">{S.name}, {q + 1} of {asks.length}</p>}
-          <h1 ref={heading} tabIndex={-1}>{A.title}</h1>
+          <h1 ref={heading} tabIndex={-1}>{last && r.job ? r.job.name : A.title}</h1>
           {A.help && <p className="lead">{A.help}</p>}
           {!last && <div className="step-body">{A.body({ r, set, go: id => go(step, id) })}</div>}
         </div>
@@ -184,14 +185,14 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
         {last && todo.length > 0 && <div className="todo todo-finish"><p>Before you send it</p><ul>{todo.map(t => <li key={t.text}><button type="button" className="link" onClick={() => go(t.step)}>{t.text}</button></li>)}</ul></div>}
         {last && <section className="finish" aria-label="Finish options">
           <div className="finish-options">
-            {([['template', 'Template'], ['score', 'Resume Strength and job match'], ['notes', 'Notes and section order']] as const).map(([id, label]) => (
+            {([['template', 'Template'], ['score', 'Resume Strength and job match'], ['notes', 'Notes and section order'], ['version', 'Make a version for a job']] as const).map(([id, label]) => (
               <section key={id} className="finish-part">
                 <h2><button type="button" aria-expanded={part === id} aria-controls={`finish-${id}`} onClick={() => {
                   const next = part === id ? '' : id;
                   finishParts.set(r.id, next); setPart(next);
                 }}>{label}<span aria-hidden="true">{part === id ? '−' : '+'}</span></button></h2>
                 <div id={`finish-${id}`} className="finish-content" hidden={part !== id}>
-                  {id === 'score' ? <ScorePanel onFix={fix} resume={r} layout={layout} /> : <FinishFields r={r} set={set} part={id} />}
+                  {id === 'version' ? <JobVersion resume={r} /> : id === 'score' ? <ScorePanel onFix={fix} resume={r} layout={layout} /> : <FinishFields r={r} set={set} part={id} />}
                   {id === 'notes' && <>
                     <div className="fit-inline">{fit}</div>
                     <p className="hint">Your resume is saved only in this browser. Clearing your browsing data deletes it, so keep the PDF.</p>

@@ -149,3 +149,18 @@ describe('saved resumes', () => {
     expect([r.education, r.certifications, r.order]).toEqual([[], ['NPTEL'], null]);
   });
 });
+
+it('keeps the advert out of PDF data and wraps a long link at a separator', async () => {
+  const style = TEMPLATES.find(t => t.id === 'classic')!;
+  const fonts = await fontsFor(style);
+  const site = 'example.org/' + 'course-portfolio/'.repeat(12) + 'work';
+  const r = { ...nameOnly, template: style.id, basics: { ...nameOnly.basics, site },
+    job: { name: 'Private title', advert: 'Private advert' } };
+  const drawing = layout(r, style, fonts);
+  const pieces = drawing.pages.flatMap(p => p.ops).flatMap(op => op.t === 'text' && op.text.includes('course') ? [op.text] : []);
+  expect(pieces.length).toBeGreaterThan(1);
+  expect(pieces[0]).toMatch(/[/-]$/);
+  const bytes = await makePdf(r, drawing, fonts);
+  expect(await readPdfData(bytes)).toEqual(printable(r));
+  expect((await extract(bytes)).text).not.toContain('Private');
+});

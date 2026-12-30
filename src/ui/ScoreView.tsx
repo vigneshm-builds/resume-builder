@@ -18,12 +18,12 @@ function KeywordList({ title, words, empty }: { title: string; words: string[]; 
 
 export type FixAction = (input: ScoreInput, target: ScoreInput['lines'][number] | string) => void;
 
-export function ScoreView({ input, text, onFix, source = 'builder' }: { input: ScoreInput; onFix: FixAction; text: string; source?: 'builder' | 'pdf' }) {
+export function ScoreView({ input, text, onFix, advert = '', source = 'builder' }: { input: ScoreInput; onFix: FixAction; advert?: string; text: string; source?: 'builder' | 'pdf' }) {
   const id = useId();
   const result = useMemo(() => scoreResume(input, source), [input, source]);
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(advert);
   const [checked, setChecked] = useState('');
-  useUpdateHold(description.trim() ? 'Copy and clear the job description before you try the update again.' : undefined);
+  useUpdateHold(description.trim() && description !== advert ? 'Copy and clear the job description before you try the update again.' : undefined);
   const [matcher, setMatcher] = useState<Matcher>();
   const [loadError, setLoadError] = useState(false);
   const [hidden, setHidden] = useState<string[]>([]);
