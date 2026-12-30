@@ -17,3 +17,13 @@ it('gives every course its own examples, and none from another field', () => {
   }
   if (process.env.SHOW_EXAMPLES) writeFileSync(process.env.SHOW_EXAMPLES, out.join('\n'));
 });
+
+it.each(BRANCHES)('writes three complete practice lines for $name', b => {
+  const lines = workKinds(b.id).filter(k => ['made', 'checked', 'learned'].includes(k.id)).map(k => {
+    const drafts = draftBullets({ ...emptyAnswers(), action: k.action, what: k.what[1], purpose: k.purpose[1], link: k.purpose[2] });
+    return drafts[1][0];
+  });
+  expect(lines).toEqual([expect.stringMatching(/^Created .+ for .+/), expect.stringMatching(/^Checked .+ for .+/), expect.stringMatching(/^Studied .+ to .+/)]);
+  expect(lines.join(' ')).not.toMatch(/\b(?:a a|an a|a the|to to|for for|undefined)\b/);
+  if (process.env.SHOW_COURSES) writeFileSync(process.env.SHOW_COURSES, [b.id, ...lines].join(' | ') + '\n', { flag: 'a' });
+});
