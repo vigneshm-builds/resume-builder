@@ -36,7 +36,7 @@ export function ScoreView({ input, text, onFix, draft, advert = '', source = 'bu
   const job = useMemo(() => checked && matcher ? matcher.assessJob(input.text, checked,
     input.education.map(e => e.degree).join('\n')) : null, [input, checked, matcher]);
   const missing = job?.missing.filter(word => !hidden.includes(word)) ?? [];
-  const hasKeywords = job && job.matched.length + job.missing.length + job.roles.length + job.qualifications.length + job.other.length > 0;
+  const hasKeywords = job && job.matched.length + job.missing.length + job.roles.length + job.educationChecks.length + job.other.length > 0;
   const priority = (word: string) => job?.required.includes(word) ? ' · Required' : job?.optional.includes(word) ? ' · Nice to have' : '';
 
   return (
@@ -111,7 +111,7 @@ export function ScoreView({ input, text, onFix, draft, advert = '', source = 'bu
                 </details>)}
                 {hidden.length > 0 && <button type="button" className="link" onClick={() => setHidden([])}>Show {hidden.length} hidden</button>}
               </div>
-              {job.qualifications.length > 0 && <KeywordList title="Qualifications" empty="" words={job.qualifications.map(q => q.word + (q.found ? ' · In Education' : ' · Check Education'))} />}
+              {job.educationChecks.length > 0 && <KeywordList title="Qualifications" empty="" words={job.educationChecks.map(q => q.word + (q.found ? ' · In Education' : ' · Check Education'))} />}
               {job.roles.length > 0 && <KeywordList title="Job title" words={job.roles} empty="" />}
               {job.other.length > 0 && <KeywordList title="Also mentioned" words={job.other} empty="" />}
             </div>

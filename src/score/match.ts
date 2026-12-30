@@ -11,11 +11,24 @@ function variantPattern(variant: string) {
   return new RegExp(`${short}${prefix}(?<!${WORD_EDGE})${phrase}(?!${WORD_EDGE})${suffix}`, CASE_SENSITIVE_TERMS.has(variant) ? 'gu' : 'giu');
 }
 
+const token = /[\p{L}\p{N}\p{M}_+#]+/gu;
+function lazyPattern(name: string) {
+  let compiled: RegExp | undefined;
+  return () => compiled ??= variantPattern(name);
+}
 const patterns = KEYWORDS.map(([word, ...variants]) => ({
   word, variants: [word, ...variants].map(name => ({
-    name, first: name.split(/[\s\p{Pd}]+/u)[0].toLowerCase(), pattern: variantPattern(name),
+    name, first: name.toLowerCase().match(token)![0], pattern: lazyPattern(name),
   })),
 }));
+
+type Entry = typeof patterns[number];
+const index = new Map<string, (Entry & { variant: Entry['variants'][number] })[]>();
+for (const { word, variants } of patterns) for (const variant of variants) {
+  const bucket = index.get(variant.first) ?? [];
+  bucket.push({ word, variants, variant });
+  index.set(variant.first, bucket);
+}
 
 const technicalCue = /\b(?:skills?|languages?|tools?|software|programming|proficiency|experience|competency|knowledge|grasp|develop\w*|code\w*|familiar\w*|train\w*|reports?|spreadsheets?|documents?|analysis|data)\b|\b(?:using|worked with|know|must know)$/i;
 const shortContext = /\b(?:vitamin|grade|section|plan|option|form|category|type|class|schedule|phase|level|figure|part|group|project|Annexure)\s*$/i;
@@ -53,9 +66,9 @@ function meansSkill(variant: string, text: string, start: number, end: number) {
     || /\b(?:Excel|Word|PowerPoint|Outlook|Microsoft Office)\b/i.test(left + ' ' + right);
 }
 
-function hits(text: string, variant: { name: string; pattern: RegExp }) {
+function hits(text: string, variant: { name: string; pattern: () => RegExp }) {
   // matchAll uses its own search position, so repeating the same comparison gives the same result.
-  return [...text.matchAll(variant.pattern)].filter(match => meansSkill(variant.name, text, match.index, match.index + match[0].length));
+  return [...text.matchAll(variant.pattern())].filter(match => meansSkill(variant.name, text, match.index, match.index + match[0].length));
 }
 
 function normalise(text: string) {
@@ -63,12 +76,11 @@ function normalise(text: string) {
 }
 
 /** Compare the job description against the resume text using a fixed keyword list. */
-export function matchJob(resumeText: string, description: string): { matched: string[]; missing: string[] } {
+function compare(resumeText: string, description: string, spans: Span[] = []): { matched: string[]; missing: string[] } {
   const job = normalise(description), resume = normalise(resumeText);
-  const lower = job.toLowerCase();
-  // Avoid compiling hundreds of Unicode expressions for terms absent from a short advert.
-  const mentions = patterns.flatMap(entry => entry.variants.filter(v => lower.includes(v.first)).flatMap(variant =>
-    hits(job, variant).map(m => ({ entry, start: m.index, end: m.index + m[0].length })),
+  const tokens = new Set(job.toLowerCase().match(token));
+  const mentions = [...tokens].flatMap(key => (index.get(key) ?? []).flatMap(entry =>
+    hits(job, entry.variant).map(m => ({ entry, start: m.index, end: m.index + m[0].length })),
   ));
   mentions.sort((a, b) => a.start - b.start || b.end - a.end);
   const matched: string[] = [], missing: string[] = [], seen = new Set<string>();
@@ -77,12 +89,28 @@ export function matchJob(resumeText: string, description: string): { matched: st
     if (mention.start < end) continue;
     end = mention.end;
     const { word, variants } = mention.entry;
+    if (degrees.has(word)) spans.push({ word, start: mention.start, end });
     if (seen.has(word)) continue;
     seen.add(word);
     const found = variants.some(variant => hits(resume, variant).length > 0);
     (found ? matched : missing).push(word);
   }
   return { matched, missing };
+}
+
+export function matchJob(resume: string, description: string) {
+  return compare(resume, description);
+}
+
+type Span = { word: string; start: number; end: number };
+function alternatives(line: string, spans: Span[]) {
+  const groups: string[][] = [];
+  spans.forEach(({ word, start }, i) => {
+    const gap = i ? line.slice(spans[i - 1].end, start) : '';
+    if (!i || !/^\s*\.?\s*(?:\/|or)\s*$/i.test(gap)) groups.push([]);
+    groups[groups.length - 1].push(word);
+  });
+  return groups;
 }
 
 const degrees = new Set<string>(qualifications.map(([word]) => word));
@@ -94,6 +122,7 @@ const terms = /\b(?:degree|diploma|graduates?|salary|lpa|ctc|shifts?|years?|loca
 export function assessJob(resume: string, description: string, education: string) {
   const skills = new Map<string, { found: boolean; priority: number }>();
   const roles = new Set<string>(), credentials = new Set<string>(), other = new Set<string>();
+  const groups: string[][] = [];
   let section = 1;
   const parts = description.split(/\n|;|,?\s+(?=(?:required|essential|preferred|optional|nice[ -]to[ -]have)\s*:)/i)
     // One "must" speaks for its own sentence. "Required:" speaks for the rest of its line.
@@ -105,7 +134,9 @@ export function assessJob(resume: string, description: string, education: string
     const priority = !marker ? current : /preferred|desirable|optional|nice|plus/i.test(marker[0]) ? 2 : 0;
     if (marker && /^\s*:/.test(line.slice(marker.index! + marker[0].length))) current = priority;
     if (marker && /^\s*:?\s*$/.test(line.replace(cue, ''))) section = priority;
-    const { matched, missing } = matchJob(resume, line);
+    const spans: Span[] = [];
+    const { matched, missing } = compare(resume, line, spans);
+    groups.push(...alternatives(normalise(line), spans));
     for (const word of [...matched, ...missing]) {
       if (titles.has(word)) roles.add(word);
       else if (degrees.has(word)) credentials.add(word);
@@ -116,18 +147,27 @@ export function assessJob(resume: string, description: string, education: string
     const named = line.match(/(?:experience (?:with|in)|knowledge of)\s+((?:[^.;]|\.(?!\s|$))+)/i)?.[1];
     const point = line.match(/^\s*[-*•]\s*((?:[^.;]|\.(?!\s|$))+)/)?.[1];
     // A bullet that starts with a verb is a duty, and its pieces are not skills.
-    const candidate = named ?? (point && !duty.test(point) ? point : undefined);
+    const list = line.replace(/^\s*(?:(?:required|preferred|key|technical)\s+)?(?:skills?|tools?|requirements?|required|preferred)\s*:\s*/i, '').trim();
+    const plain = list.includes(',') && !duty.test(list) && !spans.length &&
+      (matched.length + missing.length > 0 || /^(?:skills|tools)\s*:/i.test(line) || list.split(',').length >= 3);
+    const candidate = named ?? (point && !duty.test(point) ? point : plain ? list : undefined);
     for (const phrase of candidate?.split(/,|\band\b/i) ?? []) {
-      const value = phrase.replace(cue, '').trim();
-      if (value.length > 3 && value.length <= 70 && !terms.test(value) && !matchJob('', value).missing.length) other.add(value);
+      const value = phrase.replace(cue, '').trim().replace(/\.$/, '').trim();
+      if (duty.test(value) || /\b(?:with|of|or|in|on|from|for|the|to|at|by|per|must|should|able|join|remote|hybrid|onsite|office based|work from home|full[ -]time|part[ -]time|contract basis|permanent|rotational|week|notice period|experience|salary|benefits|hiring|vacancy|available|near|across|flexible|working|preferred|excellent|good|strong|interested|send|call|visit|support the|report to|update|perform|willing|responsible|apply|plus|etc|weekends?|relocate|travel|days?|months?|hours?|pay|stipend|INR|USD|based|only|preferred|Chennai|Pune|Mumbai|Bangalore|Bengaluru|Delhi|Noida|Hyderabad|Kochi|India|Coimbatore|Kolkata|Jaipur|Indore|Ahmedabad|Trichy|Madurai|Tamil Nadu|Kerala|Karnataka|Gurgaon|Gurugram)\b|[₹$:@=]|\d{3}|^\d|[^\p{L}\p{N}+. #&/()-]/iu.test(value)
+        || value.split(/\s+/).length > 5 || (plain && !named && !point && !/\s|[a-z][A-Z]|^[A-Z]{2,}|\d|(?:ing|ics|ware|tion|metry|graphy|js|CAD)$/u.test(value))) continue;
+      if (value.length > 2 && value.length <= 70 && !terms.test(value) && !matchJob('', value).missing.length) other.add(value);
     }
   }
   const ordered = [...skills].sort((a, b) => a[1].priority - b[1].priority);
   const select = (found: boolean) => ordered.filter(([, item]) => item.found === found).map(([word]) => word);
+  const qualifications = [...credentials].map(word => ({ word, found: matchJob(education, word).matched.includes(word) }));
+  const satisfied = new Set(qualifications.filter(q => q.found).map(q => q.word));
+  const educationChecks = qualifications.filter(q => q.found ||
+    groups.some(group => group.includes(q.word) && !group.some(word => satisfied.has(word))));
   return {
     matched: select(true), missing: select(false), roles: [...roles], other: [...other],
     required: ordered.filter(([, item]) => item.priority === 0).map(([word]) => word),
     optional: ordered.filter(([, item]) => item.priority === 2).map(([word]) => word),
-    qualifications: [...credentials].map(word => ({ word, found: matchJob(education, word).matched.includes(word) })),
+    qualifications, educationChecks,
   };
 }
