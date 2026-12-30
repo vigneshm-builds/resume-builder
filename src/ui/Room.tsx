@@ -30,6 +30,13 @@ export function useLook(base: string) {
 
 export function Room({ here, kind, rack, stand, open, name, onClose }: { here: 'templates' | 'portfolio'; kind: string; rack: ReactNode; stand: ReactNode; open: boolean; /** what is on the stand */ name: string; onClose: () => void }) {
   const isWide = useWide(), dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const title = document.querySelector<HTMLElement>('.rack h1');
+    if (title && document.activeElement === document.body) {
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+    }
+  }, []);
   const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const d = dialog.current;

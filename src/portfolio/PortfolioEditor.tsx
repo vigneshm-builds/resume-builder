@@ -47,7 +47,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
   useEffect(() => { if (p === initial) return; const t = setTimeout(save, 350); return () => clearTimeout(t); }, [p]);
   useLeave(() => { if (latest.current !== initial) void portfolios.save(latest.current); });
   useUpdateHold(saved === 'saving' ? 'Your portfolio is still saving. Try the update again in a moment.' : undefined);
-  useEffect(() => { document.title = 'Your portfolio | Resume Builder'; greeting.text = ''; }, []);
+  useEffect(() => { document.title = 'Your portfolio | Resume Builder'; greeting.text = ''; document.querySelector<HTMLElement>('.studio h1')?.focus({ preventScroll: true }); }, []);
 
   const act = useRef<(a: Action) => void>(() => undefined);
   act.current = ({ do: what, section: s, id }) => {
@@ -101,7 +101,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
       </header>
       {saved === 'kept' && <div className="banner storage-warning"><p role="alert">Your browser could not save this portfolio. It is kept in this tab for now, so download the website before you close it.</p><button type="button" className="btn light" onClick={() => void save()}>Try saving again</button></div>}
       <main className="stage-frame">
-        <h1 className="sr">Your portfolio</h1>
+        <h1 className="sr" tabIndex={-1}>Your portfolio</h1>
         {html ? <iframe ref={frame} title={editing ? 'Your portfolio. Click any text to change it.' : 'Preview of your portfolio'} srcDoc={html} onLoad={ready} />
           : failed ? <div className="studio-note" role="alert"><p>This design did not load.</p><button type="button" className="btn" onClick={retry}>Try again</button></div>
           : <p className="wait" role="status">Opening this design…</p>}

@@ -177,7 +177,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
         </div>
         {last && <div className="finish-actions">
           <div className="actions">
-            <a className="btn" href={websiteRoom('resume', r.id)} onClick={() => flush()}>Make a website</a>
+            <a className="btn" tabIndex={0} href={websiteRoom('resume', r.id)} onClick={() => flush()}>Make a website</a>
             {canShare && <button type="button" className="btn" disabled={!layout || updating || busy} onClick={() => make(true)}><Icon name="share" />Share</button>}
           </div>
           {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}</p>}

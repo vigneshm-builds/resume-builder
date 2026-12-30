@@ -40,7 +40,7 @@ export function Field({ label, hint, value, onChange, placeholder, type = 'text'
       {area ? <textarea {...common} rows={rows} onChange={e => onChange(e.target.value)} />
         : <input {...common} type={type === 'url' ? 'text' : type} inputMode={type === 'url' ? 'url' : undefined} autoCapitalize={type === 'url' || type === 'email' ? 'none' : undefined} onChange={e => onChange(e.target.value)} />}
       {!!suggest?.length && <div className="chips small">{suggest.map(x => <button type="button" className="chip" key={x} onClick={() => onChange(x)}>{x}</button>)}</div>}
-      {error && <p className="error" id={`${id}-e`}>{error}</p>}
+      {error && <p className="error" role="status" id={`${id}-e`}>{error}</p>}
     </div>
   );
 }

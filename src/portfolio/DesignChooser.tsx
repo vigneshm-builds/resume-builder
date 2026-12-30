@@ -32,7 +32,14 @@ export function DesignChooser({ selected, onSelect, words, always = false }: Cho
         {visible.map(design => (
           <label key={design.id}>
             <input type="radio" name={name} className="sr" aria-label={design.name}
-              checked={selected === design.id} onChange={() => onSelect(design)} onClick={() => { if (always && selected === design.id) onSelect(design); }} />
+              checked={selected === design.id}
+              onKeyDown={event => {
+                if (always && selected === design.id && (event.key === ' ' || event.key === 'Enter')) {
+                  event.preventDefault();
+                  onSelect(design);
+                }
+              }}
+              onChange={() => onSelect(design)} onClick={() => { if (always && selected === design.id) onSelect(design); }} />
             {words && design.kind ? <PersonalDesignPreview design={design} words={words} /> : <DesignPreview design={design} />}
             {design.name}
           </label>

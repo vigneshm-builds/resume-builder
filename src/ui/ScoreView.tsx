@@ -105,10 +105,17 @@ export function ScoreView({ input, text, onFix, draft, advert = '', source = 'bu
               <KeywordList title={source === 'pdf' ? 'Found in your PDF' : 'In your resume'} words={job.matched.map(word => word + priority(word))} empty="None found yet." />
               <div className="rb-score__keywords">
                 <h3>{source === 'pdf' ? 'Could not find in your PDF' : 'Missing from your resume'}</h3>
-                {missing.map(word => <details key={word} name={id + '-skill'}>
+                {missing.map((word, index) => <details key={word} name={id + '-skill'}>
                   <summary>{word}{priority(word)}</summary>
-                  <button className="btn" type="button" onClick={() => onFix(input, 'skill:' + word)}>I have this</button>
-                  <button className="btn" type="button" onClick={() => setHidden(old => [...old, word])}>I don't have this</button>
+                  <button className="btn" type="button" aria-label={'I have this skill: ' + word} onClick={() => onFix(input, 'skill:' + word)}>I have this</button>
+                  <button className="btn" type="button" aria-label={"I don't have this skill: " + word} onClick={event => {
+                    const list = event.currentTarget.closest('.rb-score__keywords');
+                    setHidden(old => [...old, word]);
+                    requestAnimationFrame(() => {
+                      const next = list?.querySelectorAll('summary');
+                      (next?.[index] ?? next?.[index - 1] ?? list?.querySelector('button'))?.focus();
+                    });
+                  }}>I don't have this</button>
                 </details>)}
                 {hidden.length > 0 && <button type="button" className="link" onClick={() => setHidden([])}>Show {hidden.length} hidden</button>}
               </div>

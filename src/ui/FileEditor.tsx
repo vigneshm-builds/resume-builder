@@ -308,7 +308,7 @@ export function FileEditor({ id }: { id: string }) {
         <div className="turn">
           <h1 ref={heading} tabIndex={-1}>Edit your PDF</h1>
           <p className="lead">Change any words. The design stays the same and the lines below move to make room.</p>
-          <div className="actions pdf-site"><a className="btn" href={websiteRoom('pdf', id)} onClick={() => void flush()}>Make a website</a></div>
+          <div className="actions pdf-site"><a className="btn" tabIndex={0} href={websiteRoom('pdf', id)} onClick={() => void flush()}>Make a website</a></div>
           {rows.map((g, i) => fold('original-' + i, g.head ? edits.text[g.head.id] || plain(g.head) : i ? 'Section ' + (i + 1) : 'Contact details',
             <section className="pdf-lines" key={g.head?.id ?? `t${i}`}>
               {g.head && <div className="pdf-head">{edits.gone.includes(g.head.id) ? null : one(g.head)}</div>}
