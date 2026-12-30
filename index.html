@@ -18,9 +18,55 @@
 <meta name="theme-color" content="#e3e6e8">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
+<script>
+(() => {
+  // Runs before the production module and CSS, even on a first visit.
+  const url = new URL(location.href);
+  const key = 'rbRetry';
+  const count = Number(url.searchParams.get(key));
+  const wait = [600, 1500, 3500];
+  function failed(event) {
+    const asset = event.target;
+    if (asset.parentNode !== document.head ||
+        !asset.matches('script[type="module"][src],link[rel="stylesheet"]')) return;
+    removeEventListener('error', failed, true);
+    document.documentElement.dataset.loadFailed = '';
+    const retry = attempt => {
+      url.searchParams.set(key, String(attempt));
+      location.replace(url.href);
+    };
+    if (navigator.onLine && Number.isInteger(count) && count >= 0 && count < wait.length) {
+      setTimeout(() => retry(count + 1), wait[count]);
+      return;
+    }
+    function help() {
+      const message = document.getElementById('load-help');
+      message.hidden = false;
+      const button = message.querySelector('button');
+      button.onclick = () => retry(0);
+      button.focus();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', help);
+    else help();
+  }
+  addEventListener('error', failed, true);
+  document.addEventListener('DOMContentLoaded', () => {
+    removeEventListener('error', failed, true);
+    if (url.searchParams.has(key) && !('loadFailed' in document.documentElement.dataset)) {
+      const current = new URL(location.href);
+      current.searchParams.delete(key);
+      history.replaceState(history.state, '', current);
+    }
+  });
+})();
+</script>
 </head>
 <body>
 <div id="root"></div>
+<main hidden id="load-help" style="padding:1rem;font:16px system-ui;color:#1c232c;background:white">
+  <p>Resume Builder could not load. Check your connection and try again.</p>
+  <button style="min-height:44px;padding:0 1rem;border:0;border-radius:10px;background:#1c232c;color:white;font:inherit">Try again</button>
+</main>
 <noscript>This resume builder needs JavaScript, because everything runs on your own device.</noscript>
 <script type="module" src="/src/main.tsx"></script>
 </body>

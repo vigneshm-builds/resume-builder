@@ -11,4 +11,4 @@ if (typeof FontFace === 'undefined' || !document.fonts) void import('./ui/fonts.
 // Any part of the app that can no longer be fetched
 addEventListener('vite:preloadError', () => { void recover(); });
 
-createRoot(document.getElementById('root')!).render(<><UpdateNotice /><App /></>);
+if (!('loadFailed' in document.documentElement.dataset)) createRoot(document.getElementById('root')!).render(<><UpdateNotice /><App /></>);
