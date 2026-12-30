@@ -62,6 +62,13 @@ export function clean(s: string): string {
 
 export const cleanList = (a: string[]) => a.map(clean).filter(Boolean);
 
+/** A bare number becomes a CGPA or a percentage. Anything else stays as typed. */
+export const formatScore = (s: string) => {
+  const v = clean(s);
+  const n = parseFloat(v);
+  return /^\d+(\.\d+)?$/.test(v) ? (n <= 10 ? `CGPA: ${v}/10` : `${v}%`) : v;
+};
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 /** Dates are stored as "2026", "2026-04" or "present" */
 export function formatDate(d: string): string {

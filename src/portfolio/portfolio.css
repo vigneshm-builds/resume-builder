@@ -21,6 +21,7 @@
 :where(.studio, .room-portfolio) .design-chooser { display: grid; gap: .75rem; }
 :where(.studio, .room-portfolio) .design-chooser .chips { gap: .375rem; }
 :where(.studio, .room-portfolio) .design-chooser .chips button { flex: 1 0 auto; padding-inline: .625rem; }
+:where(.studio, .room-portfolio) .design-chooser .chips button:last-child { flex-grow: 0; }
 @media (max-width: 23rem) {
   :where(.studio, .room-portfolio) .design-chooser .chips button { font-size: .875rem; padding-inline: .375rem; }
 }

@@ -91,3 +91,8 @@ describe.each(designs)('%s portfolio', id => {
     }
   });
 });
+
+it('writes a college score the way the resume does', () => {
+  const scores = ['8.4', '82', '9.1 CGPA'].map(score => fromResume({ ...students.lots, education: [{ ...students.lots.education[0], score }] }).education[0].points[0]);
+  expect(scores).toEqual(['CGPA: 8.4/10', '82%', '9.1 CGPA']);
+});

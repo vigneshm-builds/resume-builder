@@ -1,4 +1,4 @@
-import { clean, formatRange, printable, showUrl, toHref, type Resume, type SectionId } from '../data/model';
+import { clean, formatRange, formatScore as score, printable, showUrl, toHref, type Resume, type SectionId } from '../data/model';
 import { isTechnical } from '../data/branches';
 import type { Style } from './templates';
 
@@ -26,12 +26,6 @@ export function sectionOrder(r: Resume, style: Style): SectionId[] {
   }
   return order;
 }
-
-const score = (s: string) => {
-  const v = clean(s);
-  const n = parseFloat(v);
-  return /^\d+(\.\d+)?$/.test(v) ? (n <= 10 ? `CGPA: ${v}/10` : `${v}%`) : v;
-};
 
 /** Turn the resume into sections in print order. Empty sections are left out. */
 export function buildSections(resume: Resume, style: Style): Section[] {
