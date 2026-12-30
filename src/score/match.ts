@@ -1,4 +1,4 @@
-import { CASE_SENSITIVE_TERMS, KEYWORDS } from './keywords';
+import { CASE_SENSITIVE_TERMS, KEYWORDS, qualifications, titles } from './keywords';
 
 const WORD_EDGE = String.raw`[\p{L}\p{N}\p{M}_+#]`;
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -12,7 +12,9 @@ function variantPattern(variant: string) {
 }
 
 const patterns = KEYWORDS.map(([word, ...variants]) => ({
-  word, variants: [word, ...variants].map(name => ({ name, pattern: variantPattern(name) })),
+  word, variants: [word, ...variants].map(name => ({
+    name, first: name.split(/[\s\p{Pd}]+/u)[0].toLowerCase(), pattern: variantPattern(name),
+  })),
 }));
 
 const technicalCue = /\b(?:skills?|languages?|tools?|software|programming|proficiency|experience|competency|knowledge|grasp|develop\w*|code\w*|familiar\w*|train\w*|reports?|spreadsheets?|documents?|analysis|data)\b|\b(?:using|worked with|know|must know)$/i;
@@ -63,7 +65,9 @@ function normalise(text: string) {
 /** Compare the job description against the resume text using a fixed keyword list. */
 export function matchJob(resumeText: string, description: string): { matched: string[]; missing: string[] } {
   const job = normalise(description), resume = normalise(resumeText);
-  const mentions = patterns.flatMap(entry => entry.variants.flatMap(variant =>
+  const lower = job.toLowerCase();
+  // Avoid compiling hundreds of Unicode expressions for terms absent from a short advert.
+  const mentions = patterns.flatMap(entry => entry.variants.filter(v => lower.includes(v.first)).flatMap(variant =>
     hits(job, variant).map(m => ({ entry, start: m.index, end: m.index + m[0].length })),
   ));
   mentions.sort((a, b) => a.start - b.start || b.end - a.end);
@@ -79,4 +83,39 @@ export function matchJob(resumeText: string, description: string): { matched: st
     (found ? matched : missing).push(word);
   }
   return { matched, missing };
+}
+
+const degrees = new Set<string>(qualifications.map(([word]) => word));
+const cue = /\b(required|essential|must(?: have)?|mandatory|preferred|desirable|optional|nice[ -]to[ -]have|a plus)\b/i;
+
+export function assessJob(resume: string, description: string, education: string) {
+  const skills = new Map<string, { found: boolean; priority: number }>();
+  const roles = new Set<string>(), credentials = new Set<string>(), other = new Set<string>();
+  let section = 1;
+  for (const line of description.split(/\n|;/)) {
+    const marker = line.match(cue);
+    const priority = !marker ? section : /preferred|desirable|optional|nice|plus/i.test(marker[0]) ? 2 : 0;
+    if (marker && /^\s*:?\s*$/.test(line.replace(cue, ''))) section = priority;
+    const { matched, missing } = matchJob(resume, line);
+    for (const word of [...matched, ...missing]) {
+      if (titles.has(word)) roles.add(word);
+      else if (degrees.has(word)) credentials.add(word);
+      else if (!skills.has(word) || priority < skills.get(word)!.priority) {
+        skills.set(word, { found: matched.includes(word), priority });
+      }
+    }
+    const candidate = line.match(/(?:experience (?:with|in)|knowledge of|^\s*[-*•])\s*([^.;]+)/i)?.[1];
+    for (const phrase of candidate?.split(/,|\band\b/i) ?? []) {
+      const value = phrase.replace(cue, '').trim();
+      if (value && value.length <= 70 && !matchJob('', value).missing.length) other.add(value);
+    }
+  }
+  const ordered = [...skills].sort((a, b) => a[1].priority - b[1].priority);
+  const select = (found: boolean) => ordered.filter(([, item]) => item.found === found).map(([word]) => word);
+  return {
+    matched: select(true), missing: select(false), roles: [...roles], other: [...other],
+    required: ordered.filter(([, item]) => item.priority === 0).map(([word]) => word),
+    optional: ordered.filter(([, item]) => item.priority === 2).map(([word]) => word),
+    qualifications: [...credentials].map(word => ({ word, found: matchJob(education, word).matched.includes(word) })),
+  };
 }

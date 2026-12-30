@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { ScoreInput } from '../score/input';
-import { matchJob } from '../score/match';
+type Matcher = typeof import('../score/match');
 import { scoreResume } from '../score/strength';
 import { useUpdateHold } from './fields';
 import './score.css';
@@ -24,8 +24,14 @@ export function ScoreView({ input, text, onFix, source = 'builder' }: { input: S
   const [description, setDescription] = useState('');
   const [checked, setChecked] = useState('');
   useUpdateHold(description.trim() ? 'Copy and clear the job description before you try the update again.' : undefined);
-  const job = useMemo(() => checked ? matchJob(input.text, checked) : null, [input.text, checked]);
-  const hasKeywords = job && job.matched.length + job.missing.length > 0;
+  const [matcher, setMatcher] = useState<Matcher>();
+  const [loadError, setLoadError] = useState(false);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const job = useMemo(() => checked && matcher ? matcher.assessJob(input.text, checked,
+    input.education.map(e => e.degree).join('\n')) : null, [input, checked, matcher]);
+  const missing = job?.missing.filter(word => !hidden.includes(word)) ?? [];
+  const hasKeywords = job && job.matched.length + job.missing.length + job.roles.length + job.qualifications.length + job.other.length > 0;
+  const priority = (word: string) => job?.required.includes(word) ? ' · Required' : job?.optional.includes(word) ? ' · Nice to have' : '';
 
   return (
     <div className="rb-score" data-source={source}>
@@ -64,26 +70,44 @@ export function ScoreView({ input, text, onFix, source = 'builder' }: { input: S
 
       <section className="rb-score__section" aria-labelledby={`${id}-match`}>
         <h2 id={`${id}-match`}>Job match</h2>
-        <p id={`${id}-job-help`} className="hint">Check for common skills and keywords. The text stays on this device.</p>
-        <form className="rb-score__form" onSubmit={event => { event.preventDefault(); setChecked(description.trim()); }}>
+        <p id={`${id}-job-help`} className="hint">Only skills and tools count. Check qualifications against Education. The text stays on this device.</p>
+        <form className="rb-score__form" onSubmit={event => {
+          event.preventDefault();
+          setChecked(description.trim());
+          setLoadError(false);
+          if (!matcher) void import('../score/match').then(setMatcher).catch(() => setLoadError(true));
+        }}>
           <div className="field">
             <label htmlFor={`${id}-job`}>Job description</label>
-            <textarea id={`${id}-job`} aria-describedby={`${id}-job-help`} rows={4} value={description} onChange={event => { setDescription(event.target.value); setChecked(''); }} />
+            <textarea id={`${id}-job`} aria-describedby={`${id}-job-help`} rows={4} value={description} onChange={event => { setDescription(event.target.value); setChecked(''); setHidden([]); }} />
           </div>
           <button type="submit" className="btn" disabled={!description.trim()}>Check job match</button>
         </form>
         <div className="rb-score__status hint" role="status">
+          {loadError && 'The checklist could not load. Try again when connected.'}
+          {checked && !matcher && !loadError && 'Loading the checklist…'}
           {job && (hasKeywords
-            ? source === 'pdf' ? `${job.matched.length} found, ${job.missing.length} not found in your PDF.` : `${job.matched.length} found in your resume, ${job.missing.length} missing.`
+            ? source === 'pdf' ? `${job.matched.length} found, ${missing.length} not found in your PDF.` : `${job.matched.length} found in your resume, ${missing.length} missing.`
             : 'No words from the checklist were found in this job description.')}
         </div>
         {hasKeywords && (
           <>
             <div className="rb-score__results">
-              <KeywordList title={source === 'pdf' ? 'Found in your PDF' : 'In your resume'} words={job.matched} empty="None found yet." />
-              <KeywordList title={source === 'pdf' ? 'Could not find in your PDF' : 'Missing from your resume'} words={job.missing} empty="All the words found in the job description are present." />
+              <KeywordList title={source === 'pdf' ? 'Found in your PDF' : 'In your resume'} words={job.matched.map(word => word + priority(word))} empty="None found yet." />
+              <div className="rb-score__keywords">
+                <h3>{source === 'pdf' ? 'Could not find in your PDF' : 'Missing from your resume'}</h3>
+                {missing.map(word => <details key={word} name={id + '-skill'}>
+                  <summary>{word}{priority(word)}</summary>
+                  <button className="btn" type="button" onClick={() => onFix(input, 'skill:' + word)}>I have this</button>
+                  <button className="btn" type="button" onClick={() => setHidden(old => [...old, word])}>I don't have this</button>
+                </details>)}
+                {hidden.length > 0 && <button type="button" className="link" onClick={() => setHidden([])}>Show {hidden.length} hidden</button>}
+              </div>
+              {job.qualifications.length > 0 && <KeywordList title="Qualifications" empty="" words={job.qualifications.map(q => q.word + (q.found ? ' · In Education' : ' · Check Education'))} />}
+              {job.roles.length > 0 && <KeywordList title="Job title" words={job.roles} empty="" />}
+              {job.other.length > 0 && <KeywordList title="Also mentioned" words={job.other} empty="" />}
             </div>
-            {job.missing.length > 0 && <p className="hint">Only add a missing skill if you really have it. Use an example you can explain.</p>}
+            {missing.length > 0 && <p className="hint">Only add a missing skill if you really have it. Use an example you can explain.</p>}
           </>
         )}
       </section>

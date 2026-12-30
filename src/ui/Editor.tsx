@@ -1,3 +1,4 @@
+import { branchById } from '../data/branches';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fitAdvice, missingBasics } from '../data/advice';
 import { clean, type Resume } from '../data/model';
@@ -107,7 +108,8 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
       return open(r.projects.some(w => w.id === id) ? 5 : 4, id + '-a', 'select[aria-label^="Started"]');
     }
     if (target.startsWith('skill')) {
-      const label = r.skills.find(g => g.items.includes(target.slice(6)))?.label;
+      const word = target.slice(6);
+      const label = r.skills.find(g => g.items.includes(word))?.label ?? Object.entries(branchById(r.branch).skills).find(([, words]) => words.includes(word))?.[0];
       return open(3, label?.replace(/\W/g, ''), 'input');
     }
     const item = input.periods?.find(p => p.group !== 'education');
