@@ -19,6 +19,11 @@
 :where(.studio, .room-portfolio) .current-design img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; border-radius: var(--r); background: var(--line); }
 :where(.studio, .room-portfolio) .current-design p { margin-top: .5rem; }
 :where(.studio, .room-portfolio) .design-chooser { display: grid; gap: .75rem; }
+:where(.studio, .room-portfolio) .design-chooser .chips { gap: .375rem; }
+:where(.studio, .room-portfolio) .design-chooser .chips button { flex: 1 0 auto; padding-inline: .625rem; }
+@media (max-width: 23rem) {
+  :where(.studio, .room-portfolio) .design-chooser .chips button { font-size: .875rem; padding-inline: .375rem; }
+}
 :where(.studio, .room-portfolio) .worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10rem, 44%), 1fr)); gap: 1rem .75rem; font-weight: 550; font-size: .9375rem; }
 :where(.studio, .room-portfolio) .worlds label { position: relative; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
 :where(.studio, .room-portfolio) .worlds :is(img, .personal-preview) { display: block; width: 100%; height: auto; margin-bottom: .375rem; aspect-ratio: 16 / 10; border-radius: 6px; background: var(--line); }
