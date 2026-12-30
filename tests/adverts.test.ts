@@ -75,3 +75,9 @@ it('separates credentials, titles and unlisted phrases from ranked skills', () =
   expect(job.matched).toEqual(['Python']);
   expect(job.missing).toEqual(['Patient care']);
 });
+
+it('recognises two priority groups on a single line', () => {
+  const job = assessJob('', 'Required: Excel. Nice to have: Python', '');
+  expect(job.required).toEqual(['Excel']);
+  expect(job.optional).toEqual(['Python']);
+});

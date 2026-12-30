@@ -544,6 +544,8 @@ fieldset:disabled { opacity: .5; }
 @media (max-width: 30rem) {
   .room-page .sheets { row-gap: .875rem; }
   .room-portfolio .worlds { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem .625rem; }
+  .work.work-finish { padding-block: 1rem calc(5.75rem + env(safe-area-inset-bottom)); }
+  .work-finish .finish-actions { margin-top: .5rem; }
   .work-finish .todo-finish { margin-top: .625rem; padding-block: .5rem .125rem; }
 }
 @media (max-width: 22rem) {

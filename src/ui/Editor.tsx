@@ -6,7 +6,7 @@ import { keepStorage, store } from '../data/store';
 import type { SaveStatus } from '../data/storage';
 import { Icon } from './icons';
 import { Pages, useLayout } from './PagePreview';
-import type { FixAction } from './ScoreView';
+import type { AdvertDraft, FixAction } from './ScoreView';
 import { JobVersion } from './JobVersion';
 import { ScorePanel } from './ScorePanel';
 import { FinishFields, STEPS, type Update } from './steps';
@@ -26,6 +26,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
   const begin = useMemo(() => S.start?.(latest.current), [step, ask]);
   const asks = S.asks(r), q = Math.max(0, asks.findIndex(x => x.id === (ask || begin))), A = asks[q];
 
+  const draft = useRef<AdvertDraft>({ description: initial.job?.advert ?? '', checked: '', hidden: [] }).current;
   const pending = useRef<(() => void) | null>(null);
   const [undo, setUndo] = useState<{ name: string; before: Resume } | null>(null);
   function stage(next: Resume) {
@@ -176,7 +177,6 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
         </div>
         {last && <div className="finish-actions">
           <div className="actions">
-            <button type="button" className="btn primary" disabled={!layout || updating || busy} onClick={() => make(false)}><Icon name="download" />{busy ? 'Making your PDF…' : layout?.state === 'over' ? `Download PDF (${layout.pages.length} pages)` : 'Download PDF'}</button>
             <a className="btn" href={websiteRoom('resume', r.id)} onClick={() => flush()}>Make a website</a>
             {canShare && <button type="button" className="btn" disabled={!layout || updating || busy} onClick={() => make(true)}><Icon name="share" />Share</button>}
           </div>
@@ -192,7 +192,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
                   finishParts.set(r.id, next); setPart(next);
                 }}>{label}<span aria-hidden="true">{part === id ? '−' : '+'}</span></button></h2>
                 <div id={`finish-${id}`} className="finish-content" hidden={part !== id}>
-                  {id === 'version' ? <JobVersion resume={r} /> : id === 'score' ? <ScorePanel onFix={fix} resume={r} layout={layout} /> : <FinishFields r={r} set={set} part={id} />}
+                  {id === 'version' ? <JobVersion resume={r} /> : id === 'score' ? <ScorePanel draft={draft} onFix={fix} resume={r} layout={layout} /> : <FinishFields r={r} set={set} part={id} />}
                   {id === 'notes' && <>
                     <div className="fit-inline">{fit}</div>
                     <p className="hint">Your resume is saved only in this browser. Clearing your browsing data deletes it, so keep the PDF.</p>
@@ -205,6 +205,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
       </main>
       <div className="foot">
         {canBack && <button type="button" className="btn" onClick={backward}><Icon name="back" />Back</button>}
+        {last && <button type="button" className="btn primary" disabled={!layout || updating || busy} onClick={() => make(false)}><Icon name="download" />{busy ? 'Making your PDF…' : layout?.state === 'over' ? `Download PDF (${layout.pages.length} pages)` : 'Download PDF'}</button>}
         {!last && <button type="button" className="btn primary" onClick={onward}>{A.nextLabel ?? (more ? 'Next' : `Next: ${STEPS[step + 1].name}`)}<Icon name="next" /></button>}
       </div>
 

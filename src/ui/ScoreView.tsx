@@ -1,9 +1,11 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import type { ScoreInput } from '../score/input';
-type Matcher = typeof import('../score/match');
 import { scoreResume } from '../score/strength';
 import { useUpdateHold } from './fields';
 import './score.css';
+
+type Matcher = typeof import('../score/match');
+export type AdvertDraft = { description: string; checked: string; hidden: string[]; matcher?: Matcher };
 
 function KeywordList({ title, words, empty }: { title: string; words: string[]; empty: string }) {
   return (
@@ -18,15 +20,19 @@ function KeywordList({ title, words, empty }: { title: string; words: string[]; 
 
 export type FixAction = (input: ScoreInput, target: ScoreInput['lines'][number] | string) => void;
 
-export function ScoreView({ input, text, onFix, advert = '', source = 'builder' }: { input: ScoreInput; onFix: FixAction; advert?: string; text: string; source?: 'builder' | 'pdf' }) {
+export function ScoreView({ input, text, onFix, draft, advert = '', source = 'builder' }: { input: ScoreInput; onFix: FixAction; draft?: AdvertDraft; advert?: string; text: string; source?: 'builder' | 'pdf' }) {
   const id = useId();
   const result = useMemo(() => scoreResume(input, source), [input, source]);
-  const [description, setDescription] = useState(advert);
-  const [checked, setChecked] = useState('');
+  const [description, setDescription] = useState(draft?.description ?? advert);
+  const [checked, setChecked] = useState(draft?.checked ?? '');
   useUpdateHold(description.trim() && description !== advert ? 'Copy and clear the job description before you try the update again.' : undefined);
-  const [matcher, setMatcher] = useState<Matcher>();
+  const [matcher, setMatcher] = useState<Matcher | undefined>(draft?.matcher);
   const [loadError, setLoadError] = useState(false);
-  const [hidden, setHidden] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<string[]>(draft?.hidden ?? []);
+  // Keep a temporary advert in this editor while a fix takes the student to another step.
+  useEffect(() => {
+    if (draft) Object.assign(draft, { description, checked, matcher, hidden });
+  }, [draft, description, checked, matcher, hidden]);
   const job = useMemo(() => checked && matcher ? matcher.assessJob(input.text, checked,
     input.education.map(e => e.degree).join('\n')) : null, [input, checked, matcher]);
   const missing = job?.missing.filter(word => !hidden.includes(word)) ?? [];
@@ -45,6 +51,8 @@ export function ScoreView({ input, text, onFix, advert = '', source = 'builder' 
         </header>
         {!input.lines.some(line => line.kind === 'bullet') &&
           <button type="button" className="link" onClick={() => onFix(input, 'example')}>Start with one thing you did in class or while volunteering. What did you make or find out?</button>}
+        {input.lines.some(line => line.kind === 'bullet') &&
+          <p className="hint">A real number can help, but a clear result in words counts too. Never guess a figure.</p>}
         <dl className="rb-score__categories">
           {result.categories.map(category => (
             <div key={category.id}>

@@ -157,13 +157,18 @@ export function FileEditor({ id }: { id: string }) {
   const fix: import('./ScoreView').FixAction = (input, target) => {
     const fields = Array.from(document.querySelectorAll<HTMLTextAreaElement>('.pdf-lines textarea'));
     const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
-    const needle = typeof target === 'string' ? target.split(':')[1] : target.text;
+    const needle = typeof target !== 'string' ? target.text
+      : target.startsWith('date:') ? target.slice(5).match(/(?:19|20)\d{2}.*(?:19|20)\d{2}/)?.[0]
+      : target.split(':')[1];
     const matches = needle ? fields.filter(f => normalize(f.value).includes(normalize(needle))) : [];
     const occurrence = typeof target === 'string' ? 0 : input.lines.slice(0, input.lines.indexOf(target)).filter(l => l.text === target.text).length;
     const section = typeof target !== 'string' || target === 'example' ? /project|experience|internship/i
       : target.startsWith('skill') ? /skill/i : /school|degree|template/.test(target) ? /education/i : /contact/i;
     const group = Array.from(document.querySelectorAll<HTMLElement>('[data-pdf-part]')).find(g => section.test(g.querySelector('h2')?.textContent ?? ''));
-    const field = matches[occurrence] ?? matches[0] ?? group?.querySelector<HTMLTextAreaElement>('.line-set textarea,.entry textarea');
+    const nearby = fields.filter(f => group?.contains(f) && !f.closest('.pdf-head'));
+    const localMatch = matches.find(f => nearby.includes(f));
+    const contact = target === 'email' || target === 'phone' ? nearby.find(f => /@|\d{3}/.test(f.value)) ?? nearby[1] : undefined;
+    const field = (typeof target === 'string' ? localMatch : matches[occurrence]) ?? matches[0] ?? contact ?? nearby[0];
     const part = field?.closest<HTMLElement>('[data-pdf-part]')?.dataset.pdfPart ?? (newSections.length ? 'new' : 'original-0');
     setPart(part);
     requestAnimationFrame(() => (field ?? document.getElementById('pdf-' + part)?.querySelector<HTMLElement>('button,textarea'))?.focus());

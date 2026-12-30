@@ -26,7 +26,7 @@ function assessBullet(line: ScoreLine) {
   const detail = work && (measurement.test(text) || OUTCOME_PHRASES.test(text)
     || (detailPhrase !== null && useful(text.slice(detailPhrase.index)).length >= 1));
   const tokens = words(text.toLowerCase());
-  return { line, action, work, detail, tokens, opening: tokens[0] ?? '', count: Number(action) + Number(work) + Number(detail) };
+  return { line, action, work, detail, tokens, terms: new Set(tokens), opening: start?.[1].toLowerCase() ?? '', count: Number(action) + Number(work) + Number(detail) };
 }
 
 function estimatedOverflow(text: string) {
@@ -86,9 +86,9 @@ export function scoreResume(input: ScoreInput, source: 'builder' | 'pdf' = 'buil
   const distinct: typeof bullets = [];
   const repeats: typeof bullets = [];
   for (const bullet of bullets) {
-    const terms = new Set(bullet.tokens);
+    const terms = bullet.terms;
     const duplicate = distinct.some(other => {
-      const previous = new Set(other.tokens);
+      const previous = other.terms;
       const shared = [...previous].filter(word => terms.has(word)).length;
       return shared >= .8 * Math.max(terms.size, previous.size);
     });
@@ -126,7 +126,13 @@ export function scoreResume(input: ScoreInput, source: 'builder' | 'pdf' = 'buil
 
   const evidence = [...distinct.map(b => b.line.text), ...(input.tools ?? [])].join('\n').toLowerCase();
   if (distinct.length) {
-    const unsupported = input.skills.filter(skill => skill.trim() && !evidence.includes(skill.trim().toLowerCase()));
+    // A letter inside another word does not demonstrate C or R.
+    const unsupported = input.skills.filter(skill => {
+      const term = skill.trim().toLowerCase();
+      if (!term) return false;
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return !new RegExp(`(?<![\\p{L}\\p{N}+#])${escaped}(?![\\p{L}\\p{N}+#])`, 'u').test(evidence);
+    });
     for (const skill of unsupported.slice(0, 3)) {
       lose('complete', 1, `Skills lists “${skill}”. Check the wording or show where you used it if you can.`, 'skill:' + skill);
     }

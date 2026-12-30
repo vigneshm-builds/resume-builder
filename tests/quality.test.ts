@@ -73,3 +73,11 @@ it('gives a first-year student a starting point', () => {
   expect(result.score).toBeLessThan(70);
   expect(result.fixes.some(f => f.message.includes('Class or volunteer work counts'))).toBe(true);
 });
+
+it('does not find short skill names inside longer words', () => {
+  const input = fixture(['Computing', 'C', 'Designed a steel chassis using CAD', 'Checked components with a ruler']);
+  input.skills = ['C', 'R', 'C++'];
+  expect(scoreResume(input).fixes.map(f => f.category)).toEqual(['complete', 'complete', 'complete']);
+  input.tools = ['C++, R'];
+  expect(scoreResume(input).fixes.map(f => f.message)).toEqual([expect.stringContaining('“C”')]);
+});

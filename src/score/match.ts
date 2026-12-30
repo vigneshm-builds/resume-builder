@@ -92,7 +92,7 @@ export function assessJob(resume: string, description: string, education: string
   const skills = new Map<string, { found: boolean; priority: number }>();
   const roles = new Set<string>(), credentials = new Set<string>(), other = new Set<string>();
   let section = 1;
-  for (const line of description.split(/\n|;/)) {
+  for (const line of description.split(/\n|;|,?\s+(?=(?:required|essential|preferred|optional|nice[ -]to[ -]have)\s*:)/i)) {
     const marker = line.match(cue);
     const priority = !marker ? section : /preferred|desirable|optional|nice|plus/i.test(marker[0]) ? 2 : 0;
     if (marker && /^\s*:?\s*$/.test(line.replace(cue, ''))) section = priority;
