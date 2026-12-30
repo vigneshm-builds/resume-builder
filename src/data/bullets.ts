@@ -4,7 +4,7 @@ import { clean } from './model';
 export const ACTION_GROUPS: [string, [string, string][]][] = [
   ['Made', [['Built', 'building'], ['Designed', 'designing'], ['Developed', 'developing'], ['Created', 'creating'], ['Assembled', 'assembling'], ['Installed', 'installing'], ['Trained', 'training'], ['Wrote', 'writing']]],
   ['Made better', [['Improved', 'improving'], ['Automated', 'automating'], ['Redesigned', 'redesigning'], ['Fixed', 'fixing'], ['Simplified', 'simplifying'], ['Updated', 'updating']]],
-  ['Studied or checked', [['Analysed', 'analysing'], ['Tested', 'testing'], ['Studied', 'studying'], ['Researched', 'researching'], ['Measured', 'measuring'], ['Inspected', 'inspecting'], ['Surveyed', 'surveying'], ['Compared', 'comparing']]],
+  ['Studied or checked', [['Analysed', 'analysing'], ['Tested', 'testing'], ['Checked', 'checking'], ['Studied', 'studying'], ['Researched', 'researching'], ['Measured', 'measuring'], ['Inspected', 'inspecting'], ['Surveyed', 'surveying'], ['Compared', 'comparing']]],
   ['Ran or led', [['Led', 'leading'], ['Organised', 'organising'], ['Managed', 'managing'], ['Planned', 'planning'], ['Conducted', 'conducting'], ['Supervised', 'supervising'], ['Coordinated', 'coordinating'], ['Operated', 'operating'], ['Maintained', 'maintaining']]],
   ['Helped or explained', [['Assisted', 'assisting'], ['Supported', 'supporting'], ['Taught', 'teaching'], ['Presented', 'presenting'], ['Prepared', 'preparing'], ['Edited', 'editing'], ['Translated', 'translating'], ['Promoted', 'promoting']]],
 ];
@@ -35,7 +35,7 @@ export const RESULTS: ResultType[] = [
 export interface Answers { action: string; what: string; link: string; purpose: string; tools: string; partAction: string; part: string; result: string; detail: string }
 export const emptyAnswers = (): Answers => ({ action: 'Built', what: '', link: 'that', purpose: '', tools: '', partAction: '', part: '', result: '', detail: '' });
 
-const UNCOUNTABLE = /\b(software|hardware|research|equipment|content|data|firmware|maths|mathematics|physics|chemistry|science|english|history|accounts|music|yoga|documentation|material|machinery|work|training)$/i;
+const UNCOUNTABLE = /\b(software|hardware|research|equipment|content|data|firmware|maths|mathematics|physics|chemistry|science|english|history|accounts|music|yoga|documentation|material|machinery|stock|work|training)$/i;
 /** These can also describe a thing ("automated attendance system"), so they only go when an article or number follows */
 const MAYBE = ['Automated', 'Fixed', 'Managed', 'Planned', 'Improved', 'Simplified', 'Updated', 'Trained', 'Tested', 'Installed', 'Measured', 'Supported', 'Assisted', 'Maintained', 'Supervised', 'Coordinated', 'Redesigned', 'Edited'];
 const SURE = ['made', 'analyzed', 'organized', ...ACTIONS.map(x => x[0]).filter(x => x !== 'Led' && !MAYBE.includes(x))];

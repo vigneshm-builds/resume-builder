@@ -6,6 +6,7 @@ export interface SkillGroup { id: string; label: string; items: string[] }
 export interface Work { id: string; title: string; org: string; place: string; start: string; end: string; tools: string; link: string; bullets: string[]; kind?: string }
 
 export interface Resume {
+  job?: { name: string; advert: string };
   version: 1;
   id: string;
   updatedAt: number;
@@ -83,8 +84,9 @@ export function toHref(u: string): string {
 const workFilled = (w: Work) => !!(clean(w.title) || clean(w.org) || cleanList(w.bullets).length);
 /** Only the content that is printed. This is also what travels inside the PDF. */
 export function printable(r: Resume): Resume {
+  const { job, ...publicFields } = r;
   return {
-    ...r,
+    ...publicFields,
     education: r.education.filter(e => clean(e.school) || clean(e.score) || e.end || (clean(e.degree) && !/^Class X(II)?$/.test(clean(e.degree)))),
     skills: r.skills.map(g => ({ ...g, items: cleanList(g.items) })).filter(g => g.items.length),
     experience: r.hasInternship === false ? [] : r.experience.filter(workFilled).map(w => ({ ...w, bullets: cleanList(w.bullets) })),

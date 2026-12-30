@@ -69,6 +69,10 @@ class Writer {
           let n = [...word.text].length;
           const chars = [...word.text];
           while (n > 1 && this.measure({ ...word, text: chars.slice(0, n).join('') }) > width) n--;
+          if (word.href || word.text.includes('@')) {
+            const split = chars.slice(0, n).findLastIndex(c => '/@.-_?&='.includes(c));
+            if (split >= 0) n = split + 1;
+          }
           lines.at(-1)!.push({ ...word, text: chars.slice(0, n).join('') }); lines.push([]);
           word = { ...word, text: chars.slice(n).join('') }; w = this.measure(word);
         }

@@ -18,6 +18,7 @@ const unique = <T>(values: T[]) => new Set(values).size === values.length;
 const distinct = (rows: { id: string }[]) => unique(rows.map(row => row.id));
 const work = record({ id, title: text, org: text, place: text, start: text, end: text, tools: text, link: text, bullets: words, kind: text.optional() });
 const resume = record({
+  job: record({ name: text, advert: text }).optional(),
   id, version, updatedAt: index, step: index, branch: text, goal: z.enum(['', 'campus', 'internship', 'online']),
   hasInternship: z.boolean().nullable(), template: text.refine(x => TEMPLATES.some(t => t.id === x)), templateChosen: z.boolean(),
   order: list(z.enum(['objective','education','skills','experience','projects','achievements','certifications','positions'])).refine(unique).nullable(),

@@ -27,7 +27,8 @@ export function fitAdvice(r: Resume, l: Layout): { title: string; tips: string[]
   }
   if (l.state === 'sparse') {
     const tips: string[] = [];
-    if (p.projects.length < 2) tips.push('Add another project. College mini-projects count.');
+    if (!p.projects.length) tips.push('Describe one task from class, a lab or a seminar.');
+    else if (p.projects.length < 2) tips.push('Add another project. College mini-projects count.');
     if ([...p.projects, ...p.experience].some(w => w.bullets.length < 2)) tips.push('Write 2 or 3 bullets for each project.');
     if (!p.achievements.length && !p.certifications.length) tips.push('Add a certificate, contest or achievement.');
     if (!p.positions.length) tips.push('Add a club, event or volunteer role.');
@@ -44,6 +45,8 @@ export function missingBasics(r: Resume): { text: string; step: number }[] {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(b.email))) out.push({ text: clean(b.email) ? 'Check your email address' : 'Add your email', step: 1 });
   if (clean(b.phone).replace(/\D/g, '').length < 10) out.push({ text: clean(b.phone) ? 'Check your phone number' : 'Add your phone number', step: 1 });
   if (!p.education.length) out.push({ text: 'Add your education', step: 2 });
-  if (!p.projects.length && !p.experience.length) out.push({ text: 'Add at least one project', step: 5 });
+  if (!p.projects.length && !p.experience.length && !p.positions.length && !p.achievements.length) {
+    out.push({ text: 'Describe a class task', step: 5 });
+  }
   return out;
 }

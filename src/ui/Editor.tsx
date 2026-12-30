@@ -1,3 +1,4 @@
+import { branchById } from '../data/branches';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fitAdvice, missingBasics } from '../data/advice';
 import { clean, type Resume } from '../data/model';
@@ -5,6 +6,8 @@ import { keepStorage, store } from '../data/store';
 import type { SaveStatus } from '../data/storage';
 import { Icon } from './icons';
 import { Pages, useLayout } from './PagePreview';
+import type { AdvertDraft, FixAction } from './ScoreView';
+import { JobVersion } from './JobVersion';
 import { ScorePanel } from './ScorePanel';
 import { FinishFields, STEPS, type Update } from './steps';
 import { websiteRoom } from '../portfolio/resumeSource';
@@ -12,7 +15,7 @@ import { StorageWarning } from './StorageWarning';
 
 const fileName = (r: Resume) => `${clean(r.basics.name).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'My'}_Resume.pdf`;
 
-const finishParts = new Map<string, 'template' | 'score' | 'notes' | ''>();
+const finishParts = new Map<string, 'version' | 'template' | 'score' | 'notes' | ''>();
 
 export function Editor({ initial, step, ask }: { initial: Resume; step: number; ask: string }) {
   const [r, setR] = useState(initial), [saveStatus, setSaveStatus] = useState<SaveStatus>(() => store.failure(initial.id) ?? 'saved'), [busy, setBusy] = useState(false), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null);
@@ -23,6 +26,8 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
   const begin = useMemo(() => S.start?.(latest.current), [step, ask]);
   const asks = S.asks(r), q = Math.max(0, asks.findIndex(x => x.id === (ask || begin))), A = asks[q];
 
+  const draft = useRef<AdvertDraft>({ description: initial.job?.advert ?? '', checked: '', hidden: [] }).current;
+  const pending = useRef<(() => void) | null>(null);
   const [undo, setUndo] = useState<{ name: string; before: Resume } | null>(null);
   function stage(next: Resume) {
     latest.current = next;
@@ -58,10 +63,61 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
   useEffect(() => {
     document.title = `${S.name} | Resume Builder`;
     if (first.current) { first.current = false; heading.current?.focus({ preventScroll: true }); return; }
-    setUndo(null); heading.current?.focus({ preventScroll: true });
+    setUndo(null);
+    if (pending.current) { pending.current(); pending.current = null; }
+    else heading.current?.focus({ preventScroll: true });
   }, [S, A.id]);
 
   const go = (n: number, to = '') => { location.hash = `#/edit/${r.id}/${n + 1}${to ? `/${to}` : ''}`; };
+  const fix: FixAction = (input, target) => {
+    function open(step: number, question = '', selector = 'input,textarea,button', index = 0) {
+      pending.current = () => {
+        const body = document.querySelector('.step-body');
+        const field = body?.querySelectorAll<HTMLElement>(selector)[index] ?? body?.querySelector<HTMLElement>('input,textarea,button');
+        field?.focus();
+      };
+      go(step, question);
+    }
+    if (typeof target !== 'string') {
+      const to = input.destinations?.get(target);
+      if (to) {
+        const field = to.section === 'projects' ? 'projects' : 'experience';
+        const lines = r[field].find(item => item.id === to.id)?.bullets ?? [];
+        const index = lines.flatMap((line, i) => clean(line) ? [i] : [])[to.index];
+        return open(field === 'projects' ? 5 : 4, to.id + '-b', '.lines textarea', index);
+      }
+      if (target.kind === 'bullet') {
+        const text = target.text;
+        const awards = /achievement|award/i.test(target.location);
+        const lines = awards ? r.achievements : r.positions;
+        return open(6, awards ? 'wins' : 'roles', '.lines textarea', lines.findIndex(t => clean(t) === text));
+      }
+      target = 'notes';
+    }
+    if (target === 'notes' || target === 'template') {
+      const panel = target;
+      finishParts.set(r.id, panel);
+      setPart(panel);
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('#finish-' + panel + ' :is(textarea,button,input)')?.focus());
+      return;
+    }
+    if (target === 'name') return open(1, 'name');
+    if (target === 'email' || target === 'phone') return open(1, 'reach', target === 'email' ? 'input[type=email]' : 'input[type=tel]');
+    if (target === 'school' || target === 'degree') return open(2, input.periods?.find(p => p.group === 'education')?.id ?? r.education[0]?.id, 'input', target === 'school' ? 1 : 0);
+    if (target.startsWith('date:')) {
+      const id = target.slice(5);
+      if (r.education.some(e => e.id === id)) return open(2, id, 'select');
+      return open(r.projects.some(w => w.id === id) ? 5 : 4, id + '-a', 'select[aria-label^="Started"]');
+    }
+    if (target.startsWith('skill')) {
+      const word = target.slice(6);
+      const label = r.skills.find(g => g.items.includes(word))?.label ?? Object.entries(branchById(r.branch).skills).find(([, words]) => words.includes(word))?.[0];
+      return open(3, label?.replace(/\W/g, ''), 'input');
+    }
+    const item = input.periods?.find(p => p.group !== 'education');
+    if (item) return open(item.group === 'projects' ? 5 : 4, item.id + '-b', '.actions button');
+    open(5, 'all', '.btn');
+  };
   // Going back into a step opens its last question, not its first
   const onward = () => (A.next ? go(step, A.next) : asks[q + 1] ? go(step, asks[q + 1].id) : go(step + 1));
   const backward = () => (A.back ? go(step, A.back) : A.id !== begin && asks[q - 1] ? go(step, asks[q - 1].id) : go(step - 1, STEPS[step - 1].asks(r).at(-1)!.id));
@@ -115,13 +171,12 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
       <main className={last ? 'work work-finish' : 'work'} data-scroll-place="work">
         <div className="turn" key={S.name + A.id} onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.form && !last) { e.preventDefault(); onward(); } }}>
           {asks.length > 1 && <p className="where">{S.name}, {q + 1} of {asks.length}</p>}
-          <h1 ref={heading} tabIndex={-1}>{A.title}</h1>
+          <h1 ref={heading} tabIndex={-1}>{last && r.job ? r.job.name : A.title}</h1>
           {A.help && <p className="lead">{A.help}</p>}
           {!last && <div className="step-body">{A.body({ r, set, go: id => go(step, id) })}</div>}
         </div>
         {last && <div className="finish-actions">
           <div className="actions">
-            <button type="button" className="btn primary" disabled={!layout || updating || busy} onClick={() => make(false)}><Icon name="download" />{busy ? 'Making your PDF…' : layout?.state === 'over' ? `Download PDF (${layout.pages.length} pages)` : 'Download PDF'}</button>
             <a className="btn" href={websiteRoom('resume', r.id)} onClick={() => flush()}>Make a website</a>
             {canShare && <button type="button" className="btn" disabled={!layout || updating || busy} onClick={() => make(true)}><Icon name="share" />Share</button>}
           </div>
@@ -130,14 +185,14 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
         {last && todo.length > 0 && <div className="todo todo-finish"><p>Before you send it</p><ul>{todo.map(t => <li key={t.text}><button type="button" className="link" onClick={() => go(t.step)}>{t.text}</button></li>)}</ul></div>}
         {last && <section className="finish" aria-label="Finish options">
           <div className="finish-options">
-            {([['template', 'Template'], ['score', 'Resume Strength and job match'], ['notes', 'Notes and section order']] as const).map(([id, label]) => (
+            {([['template', 'Template'], ['score', 'Resume Strength and job match'], ['notes', 'Notes and section order'], ['version', 'Make a version for a job']] as const).map(([id, label]) => (
               <section key={id} className="finish-part">
                 <h2><button type="button" aria-expanded={part === id} aria-controls={`finish-${id}`} onClick={() => {
                   const next = part === id ? '' : id;
                   finishParts.set(r.id, next); setPart(next);
                 }}>{label}<span aria-hidden="true">{part === id ? '−' : '+'}</span></button></h2>
                 <div id={`finish-${id}`} className="finish-content" hidden={part !== id}>
-                  {id === 'score' ? <ScorePanel resume={r} layout={layout} /> : <FinishFields r={r} set={set} part={id} />}
+                  {id === 'version' ? <JobVersion resume={r} /> : id === 'score' ? <ScorePanel draft={draft} onFix={fix} resume={r} layout={layout} /> : <FinishFields r={r} set={set} part={id} />}
                   {id === 'notes' && <>
                     <div className="fit-inline">{fit}</div>
                     <p className="hint">Your resume is saved only in this browser. Clearing your browsing data deletes it, so keep the PDF.</p>
@@ -150,6 +205,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
       </main>
       <div className="foot">
         {canBack && <button type="button" className="btn" onClick={backward}><Icon name="back" />Back</button>}
+        {last && <button type="button" className="btn primary" disabled={!layout || updating || busy} onClick={() => make(false)}><Icon name="download" />{busy ? 'Making your PDF…' : layout?.state === 'over' ? `Download PDF (${layout.pages.length} pages)` : 'Download PDF'}</button>}
         {!last && <button type="button" className="btn primary" onClick={onward}>{A.nextLabel ?? (more ? 'Next' : `Next: ${STEPS[step + 1].name}`)}<Icon name="next" /></button>}
       </div>
 

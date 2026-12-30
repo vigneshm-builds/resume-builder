@@ -58,7 +58,7 @@ function Saved() {
     return () => clearTimeout(timer);
   }, []);
   const work = [
-    ...list.map(r => ({ type: 'Resume', name: clean(r.basics.name) || 'Unnamed resume', updatedAt: r.updatedAt,
+    ...list.map(r => ({ type: 'Resume', job: r.job?.name, name: clean(r.basics.name) || 'Unnamed resume', updatedAt: r.updatedAt,
       href: '#/edit/' + r.id + (clean(r.basics.name) ? '/8' : '/1'), site: websiteRoom('resume', r.id),
       copy: () => { store.save({ ...r, id: uid(), updatedAt: Date.now() }); setMenu(''); refresh(); }, remove: () => store.remove(r.id) })),
     ...pdfs.map(f => ({ type: 'PDF', name: f.name, updatedAt: f.updatedAt, href: '#/file/' + f.id,
@@ -74,7 +74,7 @@ function Saved() {
     </div>
     <ul>{work.slice(0, all ? work.length : 3).map(w => (
       <li key={w.href}>
-        <a href={w.href}><b>{w.name}</b><small>{w.type} · {new Date(w.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small></a>
+        <a href={w.href}><b>{w.name}</b><small>{'job' in w && w.job ? w.job : w.type} · {new Date(w.updatedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</small></a>
         {w.site && <a className="link" href={w.site} aria-label={'Make a website from ' + w.name}>Make a website</a>}
         <button className="tool" type="button" aria-label={'Actions for ' + w.name} aria-expanded={menu === w.href} onClick={() => { ask(false); setMenu(menu === w.href ? '' : w.href); }}>•••</button>
         {menu === w.href && <div className="actions">{asking ? <>

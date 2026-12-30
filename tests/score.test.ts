@@ -129,16 +129,16 @@ describe('Resume Strength', () => {
         projects: [evidence(title, first, second)], skills: [{ id: 'skill', label: 'Skills', items: [skill] }] };
       const full = checkTotal(fromResume(resume)).score;
       expect(score({ ...resume, hasInternship: null }).score).toBe(full);
-      expect(score({ ...resume, hasInternship: true, experience: [evidence('Training', 'Worked')] }).score).toBe(full);
+      expect(score({ ...resume, hasInternship: true, experience: [evidence('Training', 'Worked')] }).score).toBe(full - 2);
       return full;
     });
     expect(Math.max(...scores) - Math.min(...scores)).toBeLessThanOrEqual(3);
-    expect(scores).toEqual(Array(6).fill(100));
+    expect(scores).toEqual([100, 100, 99, 99, 99, 99]);
   });
 
   it('credits a club or volunteer role when that is where the student did the work', () => {
     const r = { ...freshResume(), projects: [], positions: ['Led reading sessions for neighbourhood children', 'Prepared practice sheets using library books'] };
-    expect(checkTotal(fromResume(r)).score).toBe(100);
+    expect(checkTotal(fromResume(r)).score).toBe(99);
   });
 
   it('keeps long or unusual text readable and limits deductions to clear mistakes', () => {

@@ -40,3 +40,25 @@ it('refuses duplicate identifiers, unsupported designs and scriptable pictures',
   await expect(pack({ ...work, sites: [{ ...work.sites[0], photo: 'data:image/svg+xml;base64,YQ==' }] })).rejects.toThrow();
   await expect(pack({ ...work, sites: [{ ...work.sites[0], design: '../other' }] })).rejects.toThrow();
 });
+
+it('round trips private job context and selected content without altering the original', async () => {
+  const { jobVersion, relevance } = await import('../src/data/jobVersion');
+  const { newWork, printable } = await import('../src/data/model');
+  const r = newResume();
+  r.projects = [{ ...newWork(), title: 'A', bullets: ['First', 'Second', 'Third'] }, { ...newWork(), title: 'B' }];
+  r.skills = [{ id: 'tools', label: 'Tools', items: ['Python', 'SQL'] }];
+  const before = structuredClone(r);
+  const copy = jobVersion(r, 'Analyst', 'Private details about SQL', {
+    projects: { order: [1, 0], hidden: [1] },
+    ['projects' + r.projects[0].id]: { order: [2, 1, 0], hidden: [1] },
+    skillstools: { order: [1, 0], hidden: [0] },
+  });
+  expect(copy.id).not.toBe(r.id);
+  expect(copy.projects.map(p => p.bullets)).toEqual([['Third', 'First']]);
+  expect(copy.skills[0].items).toEqual(['SQL']);
+  expect(relevance('SQL', copy.job!.advert)).toBeGreaterThan(relevance('Python', copy.job!.advert));
+  expect(printable(copy)).not.toHaveProperty('job');
+  const work = { resumes: [r, copy], sites: [], pdfs: [] };
+  expect(await unpack(await pack(work))).toEqual(work);
+  expect(r).toEqual(before);
+});

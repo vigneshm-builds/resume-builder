@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { suggestTemplate } from '../data/advice';
 import { BRANCHES, branchById } from '../data/branches';
 import { clean, newEducation, newWork, printable, uid, type Resume, type SectionId, type Work } from '../data/model';
+import { withArticle } from '../data/bullets';
 import { degreeExample, extraKinds, objectiveExample, projectKinds, projectName, roleExample } from '../data/examples';
 import { BOARDS, type KindId } from '../data/prompts';
 import { buildSections, SECTION_NAMES, sectionOrder } from '../engine/sections';
@@ -120,8 +121,14 @@ function WorkList({ r, set, go, field }: StepProps & { field: WorkField }) {
       {i > 0 && <button type="button" className="tool" aria-label={`Move ${name} up`} onClick={() => { const l = [...list]; [l[i - 1], l[i]] = [l[i], l[i - 1]]; set({ [field]: l }); }}><Icon name="up" /></button>}
       <button type="button" className="tool" aria-label={`Delete ${name}`} onClick={() => set({ [field]: list.filter(x => x.id !== w.id) }, name)}><Icon name="trash" /></button>
     </li>; })}</ul>}
+    {!job && !list.length && <details>
+      <summary>No project yet?</summary>
+      <p>What did you try in class or a lab? Did you give a seminar or enter a competition?</p>
+      <p>Who did you help through volunteering, part-time work or a family business? What did you do for them?</p>
+      <p>Pick a kind below for coursework. For other work, use Internships or Extras. Skip this if nothing fits.</p>
+    </details>}
     {job ? <button type="button" className={list.length ? 'btn' : 'btn primary'} onClick={() => add()}><Icon name="plus" />{list.length ? 'Add another' : 'Add it'}</button>
-      : <fieldset className="field"><legend>{list.length ? 'Add another project' : 'Pick the closest kind'}</legend><div className="tiles">{kinds.map(k => <button type="button" className="tile" key={k.id} onClick={() => add(k.id)}><b>{k.label}</b><span>such as {/^(effect|cost) of/.test(k.what[1]) ? 'the' : /^[aeiou]/i.test(k.what[1]) ? 'an' : 'a'} {k.what[1]}</span></button>)}</div></fieldset>}
+      : <fieldset className="field"><legend>{list.length ? 'Add another project' : 'Pick the closest kind'}</legend><div className="tiles">{kinds.map(k => <button type="button" className="tile" key={k.id} onClick={() => add(k.id)}><b>{k.label}</b><span>such as {withArticle(k.what[1])}</span></button>)}</div></fieldset>}
   </>;
 }
 const Internship = (p: StepProps) => <>
@@ -213,10 +220,11 @@ export const STEPS: Step[] = [
   ] },
   { name: 'Contact', done: r => !!(clean(r.basics.name) && clean(r.basics.email) && clean(r.basics.phone)), asks: ({ basics: b, branch }) => [
     { id: 'name', title: 'What is your name?', help: 'Write it as it appears on your degree.', body: p => <Field label="Full name" value={b.name} onChange={basics(p)('name')} autoComplete="name" /> },
-    { id: 'reach', title: 'How can they reach you?', body: p => <><Field label="Phone" type="tel" value={b.phone} onChange={basics(p)('phone')} autoComplete="tel" placeholder="+91" /><Field label="Email" type="email" value={b.email} onChange={basics(p)('email')} autoComplete="email" hint="Use one with your name in it, not a nickname." error={badEmail(b.email) ? 'This does not look like an email address.' : undefined} /></> },
+    { id: 'reach', title: 'How can they reach you?', body: p => <><Field label="Phone" type="tel" value={b.phone} onChange={basics(p)('phone')} autoComplete="tel" placeholder="+91" /><Field label="Email" type="email" value={b.email} onChange={basics(p)('email')} autoComplete="email" hint={b.email.length > 50 ? 'This may wrap. If you have a shorter email address, consider using it.' : 'Use one with your name in it, not a nickname.'} error={badEmail(b.email) ? 'This does not look like an email address.' : undefined} /></> },
     { id: 'links', title: 'Any links to your work?', help: 'All optional. Add only pages you keep up to date.', body: p => <><Field label="LinkedIn" type="url" value={b.linkedin} onChange={basics(p)('linkedin')} placeholder="linkedin.com/in/yourname" />
       {(branchById(branch).technical || b.github) && <Field label="GitHub" type="url" value={b.github} onChange={basics(p)('github')} placeholder="github.com/yourname" />}
-      <Field label="Portfolio or other page" type="url" value={b.site} onChange={basics(p)('site')} placeholder="yourname.example" /></> },
+      <Field label="Portfolio or other page" type="url" value={b.site} onChange={basics(p)('site')} placeholder="yourname.example" />
+      {[b.site, b.linkedin, b.github].some(s => s.length > 55) && <p className="hint">Long links can wrap. Consider a shorter public address that opens the same page.</p>}</> },
   ] },
   { name: 'Education', done: r => printable(r).education.length > 0, start: r => (printable(r).education.length ? 'all' : r.education[0]?.id ?? 'all'), asks: r => [
     ...r.education.map((e): Ask => { const m = /^class (xii|x)\b/i.exec(e.degree)?.[1].toUpperCase(); return { id: e.id, title: m ? `Your Class ${m}` : 'Your college', help: m ? 'Leave this empty if you do not want it printed.' : undefined, body: p => <EducationForm key={e.id} {...p} id={e.id} /> }; }),

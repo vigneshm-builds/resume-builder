@@ -1,5 +1,19 @@
 import { BRANCHES } from '../data/branches';
 
+export const qualifications = [
+  ['B.Sc Nursing', 'B.Sc. Nursing', 'BSc Nursing', 'Bachelor of Science in Nursing', 'BSN'],
+  ['GNM', 'General Nursing and Midwifery'], ['BLS certification', 'Basic Life Support certificate', 'BLS', 'Basic Life Support'],
+  ['B.Ed.', 'B.Ed', 'BEd', 'Bachelor of Education'], ['LL.B.', 'LL.B', 'LLB', 'Bachelor of Laws'],
+  ['MSc', 'M.Sc.', 'M.Sc', 'Master of Science'], ['BCA', 'Bachelor of Computer Applications'],
+  ['MCA', 'Master of Computer Applications'], ['PGDM', 'Post Graduate Diploma in Management'],
+  ['B.Arch', 'Bachelor of Architecture'], ['B.Pharm', 'Bachelor of Pharmacy'], ['BA degree', 'Bachelor of Arts'],
+  ['BFA', 'Bachelor of Fine Arts'], ['BHM', 'Bachelor of Hotel Management'],
+  ['B.Des', 'Bachelor of Design'], ['M.Tech', 'Master of Technology'],
+  ['B.E.', 'BE degree', 'Bachelor of Engineering'], ['B.Tech', 'BTech', 'Bachelor of Technology'],
+  ['B.Com.', 'BCom', 'B.Com', 'Bachelor of Commerce'], ['BSc', 'B.Sc.', 'B.Sc', 'Bachelor of Science'],
+  ['BBA', 'Bachelor of Business Administration'], ['MBA', 'Master of Business Administration'],
+] as const;
+export const titles = new Set([...BRANCHES.flatMap(b => b.roles), 'Frontend Developer', 'Backend Developer', 'Laboratory technician', 'Teacher', 'Accounts Assistant']);
 const ALIASES: readonly (readonly [string, ...string[]])[] = [
   ['JavaScript', 'JS', 'ECMAScript'], ['TypeScript', 'TS'], ['Machine Learning', 'ML'], ['Artificial Intelligence', 'AI'],
   ['Go', 'Golang'], ['C', 'C language'], ['R', 'R language'], ['C++', 'CPP'], ['C#', 'C sharp'],
@@ -44,9 +58,24 @@ const ALIASES: readonly (readonly [string, ...string[]])[] = [
   ['Financial statements', 'Financial statement preparation'], ['MIS reporting', 'Management Information System reporting'],
   ['CRM', 'Customer Relationship Management'], ['HR', 'Human Resources'],
   ['Supply chain management', 'Supply chain', 'SCM'], ['SEM', 'Search Engine Marketing'],
-  ['B.E.', 'BE degree', 'Bachelor of Engineering'], ['B.Tech', 'BTech', 'Bachelor of Technology'],
-  ['B.Com.', 'BCom', 'B.Com', 'Bachelor of Commerce'], ['BSc', 'B.Sc.', 'B.Sc', 'Bachelor of Science'],
-  ['BBA', 'Bachelor of Business Administration'], ['MBA', 'Master of Business Administration'],
+  ...qualifications,
+  ['CI/CD', 'continuous integration and continuous delivery'], ['Model evaluation', 'model assessment'],
+  ['SIEM', 'security information and event management'], ['Signal processing', 'digital signal processing'],
+  ['Power distribution', 'electricity distribution'], ['Process control', 'industrial process control'],
+  ['Stress analysis', 'stress modelling'], ['Vehicle diagnostics', 'automotive diagnostics'],
+  ['Site supervision', 'construction supervision'], ['Space planning', 'spatial planning'],
+  ['Process optimisation', 'process optimization'], ['Medical imaging', 'diagnostic imaging'],
+  ['Crop management', 'crop husbandry'], ['Web development', 'web programming'],
+  ['Spectroscopy', 'spectrometric analysis'], ['Invoicing', 'invoice preparation'],
+  ['Sales forecasting', 'sales prediction'], ['Market research', 'market analysis'],
+  ['Archival research', 'archive research'], ['Proofreading', 'proof-reading'],
+  ['Video editing', 'video post-production'], ['User research', 'UX research'],
+  ['Pharmacovigilance', 'drug safety monitoring'], ['Patient care', 'bedside care'],
+  ['Ward management', 'ward administration'], ['Patient records', 'patient record keeping'],
+  ['Case briefs', 'case briefing', 'case brief'], ['Court filings', 'court filing'],
+  ['CBSE curriculum', 'CBSE syllabus'], ['Smart board', 'smart boards', 'interactive whiteboard'],
+  ['Parent communication', 'parent-teacher communication'], ['Guest relations', 'guest services'],
+  ['Data entry', 'data capture'],
 ];
 
 const EXTRA_KEYWORDS = [
@@ -82,7 +111,7 @@ const EXTRA_KEYWORDS = [
 
 const key = (s: string) => s.toLowerCase();
 const knownVariants = new Set(ALIASES.flat().map(key));
-const branchKeywords = BRANCHES.flatMap(branch => [...Object.values(branch.skills).flat(), ...branch.roles]);
+const branchKeywords = BRANCHES.flatMap(branch => [...Object.values(branch.skills).flat(), ...branch.roles]).concat([...titles]);
 
 export const KEYWORDS: readonly (readonly [string, ...string[]])[] = [
   ...ALIASES,
