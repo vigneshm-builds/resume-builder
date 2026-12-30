@@ -106,3 +106,14 @@
   .studio .panel .modes { position: static; }
   .studio .publish[open] { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Keep two choices per row, with room for focus outlines and larger text. */
+@media (max-width: 40rem) {
+  .room-portfolio .worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .625rem; }
+  .room-portfolio .worlds :is(img, .personal-preview) { margin-bottom: .125rem; }
+  .room-portfolio .website-source { gap: .25rem; margin-block: .5rem; padding-bottom: .375rem; }
+  .room-portfolio .design-chooser { gap: .5rem; }
+  .room-portfolio .rack-other, .room-portfolio .rack-end { margin-top: .5rem; }
+  .room-portfolio .rack { padding-bottom: .625rem; }
+  .room-portfolio .rack h1 { padding-top: .625rem; }
+}

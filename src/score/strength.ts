@@ -18,18 +18,57 @@ const measurement = /(?:[₹$€£]\s*\d|(?<![\p{L}\p{N}])\d+(?:[.,]\d+)*(?:\s*%
 // Nobody proves a spoken language in a project line.
 const spoken = /^(?:english|hindi|tamil|telugu|kannada|malayalam|marathi|bengali|bangla|gujarati|punjabi|urdu|odia|oriya|assamese|konkani|kashmiri|sindhi|nepali|manipuri|maithili|tulu|sanskrit|arabic|french|german|spanish|portuguese|italian|russian|japanese|korean|mandarin|chinese)(?![\p{L}\p{N}])/u;
 
+const soft = /^(?:team[ -]?work|team (?:leadership|coordination)|leadership|communication(?: skills)?|time management|problem solving|adaptability|collaboration|attention to detail|negotiation|interpersonal skills|working under pressure)$/i;
+const numberWords = /\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|million|crore)\s+\p{L}/iu;
+
+const set = (list: string) => new Set(list.trim().split(/\s+/));
+const TRAITS = set(`hard hardworking honest dedicated punctual motivated self sincere team player quick fast learner reliable passionate diligent
+  good great excellent strong positive attitude communication skills skill nature person ability confident creative smart working ethic
+  interpersonal leadership flexible adaptable responsible disciplined enthusiastic learning learn eager problem solving solver multitasking very`);
+const JARGON = set(`synergy synergies synergise synergize synergising synergizing synergised innovative innovation dynamic results-driven result-oriented
+  strategic impactful cutting-edge cutting edge world-class transformative high-impact paradigm paradigms holistic seamless robust proactive
+  transformation next-generation state-of-the-art game-changing best-in-class`);
+const FILLER = set(`spearheaded increased leveraged leveraging drove driving delivered achieved implemented enhanced optimised optimized maximise maximize
+  maximised maximized revenue growth solution solutions initiative initiatives result results driven impact organisation organization business value
+  success excellence efficiency new key multiple`);
+const VAGUE = set(`completed finished done did gained got learned learnt project projects task tasks work assignment assignments knowledge experience
+  successfully successful good great nice well many lot lots thing things new skills skill basic all given time real life valuable practical`);
+
+// Look for lines that say nothing about the work. An unknown word is never an error by itself.
+function emptyReason(text: string) {
+  if (/^lorem ipsum\b/i.test(text)) return 'Replace the placeholder text with something you did.';
+  const plain = text.match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'’-]*/gu) ?? [];
+  const letters = plain.filter(w => /\p{L}/u.test(w));
+  // Capitals are left alone because they are often names, units or short forms.
+  const mash = letters.filter(w => /^(?:asdf\w*|qwer\w*|zxcv\w*|abc|xyz|blah|(\p{Ll})\1{2,}|[b-df-hj-np-tv-xz]{5,})$/u.test(w));
+  if (mash.length > 1 && mash.length * 2 >= letters.length) return 'Replace the placeholder text with something you did.';
+  if (letters.length > 3 && new Set(letters.map(w => w.toLowerCase())).size * 2 <= letters.length && letters.length < 12)
+    return 'Replace the repeated words with something you did.';
+  const words = useful(text);
+  if (!words.length || /\d/.test(text) && !words.some(w => JARGON.has(w))) return;
+  if (/^(?:good at|proficient in|skilled in) [\w+#.-]+(?: [\w+#.-]+)?[.!]*$/i.test(text) || words.every(w => TRAITS.has(w) || w.split('-').every(part => TRAITS.has(part))))
+    return 'Describe a task where you used this strength.';
+  if (words.filter(w => JARGON.has(w)).length > 1 && words.every(w => JARGON.has(w) || FILLER.has(w)))
+    return 'Name the specific change you made and how it helped.';
+  if (words.length > 1 && words.every(w => VAGUE.has(w))) return 'Say what you made, found or learned.';
+}
+
+// Every trade has its own verbs, such as titrated or cooked. Trust a past tense that is not a description of the person.
+const pastVerb = /^(?!(?:dedicated|motivated|skilled|experienced|interested|advanced|need|talented|detailed|related|required|determined|focused|organi[sz]ed|disciplined|committed|qualified|certified|educated|red|speed|seed|feed|bed|shed|medical|unlimited|limited|assorted|varied|based|named|called|used)$)\p{L}{2,}ed$/iu;
+
 function assessBullet(line: ScoreLine) {
   // A spelling mistake costs a spelling point. It should not change the credit for the work described.
   const text = line.text.replace(/\b[a-z]+\b/g, token => TYPOS.get(token) ?? token);
+  const reason = emptyReason(text.trim());
   const start = /^\s*(?:I\s+)?(\p{L}+)/iu.exec(text);
-  const action = !/^(?:I )?(?:worked on|responsible for)\b/i.test(text) && start !== null && ACTION_WORDS.has(start[1].toLowerCase());
+  const action = !/^(?:I )?(?:worked on|responsible for)\b/i.test(text) && start !== null && (ACTION_WORDS.has(start[1].toLowerCase()) || pastVerb.test(start[1]));
   const task = action ? text.slice(start[0].length) : text;
   const work = useful(task).length >= 2;
   const detailPhrase = DETAIL_PHRASES.exec(text);
-  const detail = work && (measurement.test(text) || OUTCOME_PHRASES.test(text)
+  const detail = work && (measurement.test(text) || numberWords.test(text) || OUTCOME_PHRASES.test(text)
     || (detailPhrase !== null && useful(text.slice(detailPhrase.index)).length >= 1));
   const tokens = words(text.toLowerCase());
-  return { line, action, work, detail, tokens, terms: new Set(tokens), opening: start?.[1].toLowerCase() ?? '', count: Number(action) + Number(work) + Number(detail) };
+  return { line, reason, action, work, detail, tokens, terms: new Set(tokens), opening: start?.[1].toLowerCase() ?? '', count: reason ? 0 : Number(action) + Number(work) + Number(detail) };
 }
 
 function estimatedOverflow(text: string) {
@@ -46,6 +85,7 @@ function typosIn(text: string, ignore: ReadonlySet<string>) {
 }
 
 export function scoreResume(input: ScoreInput, source: 'builder' | 'pdf' = 'builder') {
+  const hints: string[] = [];
   const fixes: StrengthFix[] = [];
   const targets = new Map<StrengthFix, ScoreLine | string>();
   let remaining = 30;
@@ -85,6 +125,10 @@ export function scoreResume(input: ScoreInput, source: 'builder' | 'pdf' = 'buil
   }
 
   const bullets = input.lines.filter(l => l.kind === 'bullet' && l.text.trim()).map(assessBullet);
+  if (bullets.some(b => [...b.line.text.matchAll(/\b(\d+(?:\.\d+)?)\s*%/g)].some(m => Number(m[1]) >= 200)))
+    hints.push('Be ready to explain the large percentage, including the starting value and how you calculated the change.');
+  if (input.skills.some(skill => soft.test(skill.trim())))
+    hints.push('If you can, show a time you used a people skill. The exact wording does not cost points.');
   // Only distinct work earns credit. An extra copy cannot fill an empty slot.
   const distinct: typeof bullets = [];
   const repeats: typeof bullets = [];
@@ -98,7 +142,11 @@ export function scoreResume(input: ScoreInput, source: 'builder' | 'pdf' = 'buil
     (duplicate ? repeats : distinct).push(bullet);
   }
   const strongest = [...distinct].sort((a, b) => b.count - a.count).slice(0, 2);
-  for (const { line, action, work, detail } of strongest) {
+  for (const { line, action, work, detail, reason } of strongest) {
+    if (reason) {
+      lose('bullets', 15, line.location + ': ' + reason, line);
+      continue;
+    }
     if (!action) lose('bullets', 5, `Start ${line.location} with an action word that describes what you did.`, line);
     if (!work) lose('bullets', 5, `In ${line.location}, name the specific task or thing you worked on.`, line);
     if (!detail) lose('bullets', 5, `In ${line.location}, add a real detail about how you did the work, who it was for, or what came out of it.`, line);
@@ -117,6 +165,10 @@ export function scoreResume(input: ScoreInput, source: 'builder' | 'pdf' = 'buil
   const openings = new Map<string, number>();
   for (const item of distinct) {
     const { line, opening, tokens, detail, action } = item;
+    if (item.reason) {
+      if (!strongest.includes(item)) lose('bullets', 2, line.location + ': ' + item.reason, line);
+      continue;
+    }
     const uses = (openings.get(opening) ?? 0) + 1;
     openings.set(opening, uses);
     if (action && uses > 2) lose('bullets', 1, `You often start with “${opening}”. Choose a more specific verb for ${line.location}.`, line);
@@ -127,12 +179,12 @@ export function scoreResume(input: ScoreInput, source: 'builder' | 'pdf' = 'buil
     }
   }
 
-  const evidence = [...distinct.map(b => b.line.text), ...(input.tools ?? [])].join('\n').toLowerCase();
+  const evidence = [...distinct.filter(b => !b.reason).map(b => b.line.text), ...(input.tools ?? [])].join('\n').toLowerCase();
   if (distinct.length) {
     // A letter inside another word does not demonstrate C or R.
     const unsupported = input.skills.filter(skill => {
       const term = skill.trim().toLowerCase();
-      if (!term || spoken.test(term)) return false;
+      if (!term || spoken.test(term) || soft.test(term)) return false;
       const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       return !new RegExp(`(?<![\\p{L}\\p{N}+#])${escaped}(?![\\p{L}\\p{N}+#])`, 'u').test(evidence);
     });
@@ -187,5 +239,5 @@ export function scoreResume(input: ScoreInput, source: 'builder' | 'pdf' = 'buil
   const categories = STRENGTH_CATEGORIES.map(category => ({
     ...category, score: category.max - fixes.filter(fix => fix.category === category.id).reduce((n, fix) => n + fix.points, 0),
   }));
-  return { score: categories.reduce((n, category) => n + category.score, 0), categories, fixes, targets };
+  return { score: categories.reduce((n, category) => n + category.score, 0), categories, fixes, targets, hints };
 }

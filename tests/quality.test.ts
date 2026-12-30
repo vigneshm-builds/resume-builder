@@ -93,3 +93,56 @@ it('does not ask for proof of spoken languages', () => {
   input.skills = ['English', 'Tamil (native)', 'Hindi'];
   expect(scoreResume(input).fixes.filter(f => f.message.startsWith('Skills lists'))).toEqual([]);
 });
+
+// Ordered before changing the rules. Give every case the same documented tool.
+const trustCases = [
+  ['asdf qwer zxcv 5 things', 'lorem ipsum dolor sit amet 10 items'],
+  ['Increased revenue by 500% by synergising innovative solutions', 'Spearheaded dynamic results-driven initiatives across the organisation'],
+  ['Good at Excel', 'Hardworking and honest'],
+  ['Trained two juniors to record sales correctly', 'Checked sales records against receipts'],
+  ['Created a checklist so that trainees could verify orders', 'Sorted receipts by date to help auditors'],
+  ['Grouped orders by date which let staff find duplicates', 'Recorded deliveries for the warehouse team'],
+];
+function trustInput(lines: string[]) {
+  return { ...fixture(['Commerce', 'Excel', ...lines]), tools: ['Excel'] };
+}
+it('ranks honest work above placeholders, jargon and personal qualities', () => {
+  const results = trustCases.map(lines => scoreResume(trustInput(lines)));
+  const scores = results.map(r => r.score);
+  console.log('Ordered scores', scores);
+  expect(Math.max(...scores.slice(0, 3))).toBeLessThan(Math.min(...scores.slice(3)));
+  expect(scores).toEqual([70, 70, 70, 100, 100, 100]);
+  for (const result of results) expect(result.fixes.reduce((n, fix) => n + fix.points, result.score)).toBe(100);
+});
+
+it('offers guidance without charging for soft skills or unusually large percentages', () => {
+  const input = trustInput(['Reduced waiting times for patients', 'Increased bookings by 500% using a new form']);
+  input.skills = [...input.skills, 'Teamwork', 'Communication'];
+  const result = scoreResume(input);
+  expect(result.score).toBe(100);
+  expect(result.hints).toEqual([expect.stringContaining('explain'), expect.stringContaining('people skill')]);
+});
+it('leaves unfamiliar names, tools and languages alone', () => {
+  for (const name of ['Aswin', 'Tiruchirappalli', 'NaHCO3', 'XeLaTeX', 'தமிழ்', 'വിദ്യ', 'नमस्ते']) {
+    const result = scoreResume(trustInput(['Recorded notes about ' + name + ' for classmates', 'Reviewed the notes with students']));
+    expect(result.fixes).toEqual([]);
+  }
+});
+
+it('gives empty lines no credit, whatever the wording', () => {
+  for (const line of ['kjhkjh sdfsdf dsfsdf 3 sdfsdf', 'aaaa bbbb cccc 10 dddd', 'test test test 5 test', 'xyz abc def 10 items',
+    'Team player with good communication skills', 'Leveraged cutting-edge paradigms to maximise holistic value',
+    'Drove impactful transformation through strategic excellence', 'Gained good knowledge and experience']) {
+    expect(scoreResume(fixture(['Computing', 'Excel', line, 'Checked components with a ruler'])).fixes.some(f => f.points === 15), line).toBe(true);
+  }
+});
+
+it('accepts the verbs and names of every trade', () => {
+  for (const line of ['Titrated KMnO4 against FeSO4 to find its strength', 'Cooked sambar and rasam for 200 guests',
+    'Tested HTML and CSS pages for broken links', 'Drafted BBS and BOQ sheets for a G+2 house',
+    'Designed a dynamic load rig for the innovative materials lab', 'Honest Tea stall survey with 40 students']) {
+    const own = scoreResume(fixture(['Computing', 'Excel', line, 'Checked components with a ruler'])).fixes.filter(f => f.category === 'bullets');
+    expect(own.every(f => f.points <= 5), line).toBe(true);
+    if (!line.startsWith('Honest')) expect(own, line).toEqual([]);
+  }
+});

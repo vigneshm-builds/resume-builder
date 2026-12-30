@@ -41,7 +41,7 @@ function Study({ r, set }: StepProps) {
         {open && <Choices name="branch" legend={g} quiet columns value={r.branch} onChange={branch => set({ branch })} options={options} />}
       </section>;
     })}</div>}
-    {!hit.length && <p className="note">No course matches “{q}”. <button type="button" className="link" onClick={() => { set({ branch: 'other' }); setQ(''); document.querySelector<HTMLInputElement>('.course-search input')?.focus(); }}>Use general questions</button></p>}
+    {!hit.length && <p className="note" role="status">No course matches “{q}”. <button type="button" className="link" onClick={() => { set({ branch: 'other' }); setQ(''); document.querySelector<HTMLInputElement>('.course-search input')?.focus(); }}>Use general questions</button></p>}
   </>;
 }
 const Goal = ({ r, set }: StepProps) => <Choices legend="What is this resume for?" quiet value={r.goal} onChange={goal => set({ goal })} options={[
