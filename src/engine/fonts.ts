@@ -50,14 +50,20 @@ function familyChain(first: Family): Files[] {
   return chain;
 }
 
-interface Kit { unitsPerEm: number; hasGlyphForCodePoint(c: number): boolean; glyphForCodePoint(c: number): { advanceWidth: number } }
+interface Kit { unitsPerEm: number; hasGlyphForCodePoint(c: number): boolean; glyphForCodePoint(c: number): { advanceWidth: number; path: { toSVG(): string } } }
 export interface LoadedFont { file: string; bytes: Uint8Array; kit: Kit; widths: Map<string, number> }
 
 export type ReadFont = (file: string) => Promise<Uint8Array>;
 export const readFontFromWeb: ReadFont = async file => {
   const r = await fetch(`${import.meta.env.BASE_URL}fonts/${file}.woff2`);
   if (!r.ok) throw new Error(`Font ${file} could not be loaded`);
-  return new Uint8Array(await r.arrayBuffer());
+  const bytes = await r.arrayBuffer();
+  // The preview and the PDF use the very same response, including offline.
+  if (typeof document !== 'undefined' && typeof FontFace !== 'undefined' && document.fonts) {
+    const face = new FontFace('rb-' + file, bytes);
+    document.fonts.add(await face.load());
+  }
+  return new Uint8Array(bytes);
 };
 
 const cache = new Map<string, Promise<LoadedFont>>();

@@ -9,6 +9,7 @@ import { keepInside, makeEditable, type Action } from './edit';
 import { addItem, addPoint, changeDesign, moveItem, refill, removeItem, setImage, setText, shift, type Portfolio } from './model';
 import { smallPicture } from './picture';
 import { load, useSite } from './page';
+import { Publish } from './Publish';
 import { greeting, portfolios } from './store';
 import './portfolio.css';
 
@@ -74,13 +75,14 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
     try { change(setImage(latest.current, id, await smallPicture(f, id === 'photo' ? 640 : 1280))); }
     catch { setMessage({ bad: true, text: 'That picture could not be opened. Use a JPG, PNG or WebP file.' }); }
   };
+  const [published, setPublished] = useState<Portfolio>();
   const download = async () => {
     setBusy(true); setMessage(null);
     try {
       const { buildSite, zipSite } = await import('./site'), now = latest.current, zip = zipSite(now, await buildSite(now, load));
       const url = URL.createObjectURL(new Blob([zip.bytes], { type: 'application/zip' })), a = document.createElement('a');
       a.href = url; a.download = zip.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      setMessage({ text: `Downloaded ${zip.name}. Unzip it and open index.html. README.txt explains how to put it online for free.` });
+      setPublished(now);
     } catch { setMessage({ bad: true, text: 'The website could not be made. Check your internet connection and try again.' }); }
     finally { setBusy(false); }
   };
@@ -115,7 +117,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
           <Field label="Name" value={p.name} onChange={name => change({ ...latest.current, name }, { draw: false })} />
           <Field label="Role" value={p.role} onChange={role => change({ ...latest.current, role }, { draw: false })} />
         </section>}
-        <p className="hint">Click any words in the page to change them.</p>
+        <p className="hint">Click or tab to words to edit them.</p>
         {tab === 'design' && <><section><h2>Design</h2>
           <CurrentDesignChooser design={design} onSelect={next => change(changeDesign(latest.current, next.id, next.colours[0].id))} />
         </section>
@@ -149,6 +151,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
           <p className="hint">This replaces the words here with the ones in your resume. Your design and pictures stay.</p>
           <button type="button" className="btn" onClick={() => change(refill(latest.current, resume), { undo: 'Filled again from your resume' })}>Fill again from my resume</button></section>}
       </aside>
+      {published && <Publish site={published} close={() => setPublished(undefined)} />}
       <input ref={file} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void takePicture(f); }} />
     </div>
   );

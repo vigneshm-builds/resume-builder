@@ -70,12 +70,20 @@ export function Later({ children }: { children: ReactNode }) {
     o.observe(box.current!);
     return () => o.disconnect();
   }, []);
-  return near ? <>{children}</> : <span className="page" ref={box} />;
+  return near ? <>{children}</> : <span className="page waiting-picture" ref={box} />;
 }
 
-/** A still picture of a template with sample content */
+export function SamplePicture({ template }: { template: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className="page page-wait">Connect to see this preview</span>;
+  return <img className="page" alt="" src={'./pages/' + template + '.webp'} onError={() => setFailed(true)} />;
+}
+
+/** The full-size preview stays live. */
+
 export function TemplateThumb({ resume, template }: { resume: Resume; template: string }) {
   const r = useMemo(() => ({ ...resume, template }), [resume, template]);
-  const { layout: l } = useLayout(r);
+  const { layout: l, failed, retry } = useLayout(r);
+  if (failed) return <div className="page page-wait">Connect to load these fonts.<button type="button" className="btn" onClick={retry}>Try again</button></div>;
   return <Pages result={l && { ...l, pages: l.pages.slice(0, 1) }} resume={r} label={`${templateById(template).name} template`} />;
 }

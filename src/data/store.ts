@@ -30,11 +30,11 @@ function read(raw: string | null): Resume | null {
 export const store = {
   parse: read,
   key: (id: string) => PREFIX + id,
-  list(): Resume[] {
+  list(strict = false): Resume[] {
     let saved: Resume[] = [];
     try {
       saved = Object.keys(localStorage).filter(k => k.startsWith(PREFIX)).map(k => read(localStorage.getItem(k))).filter(r => r !== null);
-    } catch { /* The current tab's unsaved work is still available. */ }
+    } catch (error) { if (strict) throw error; }
     return [...new Map([...saved, ...memory.values()].map(r => [r.id, r])).values()].sort((a, b) => b.updatedAt - a.updatedAt);
   },
   get(id: string) {

@@ -23,7 +23,8 @@ async function run<T>(mode: IDBTransactionMode, ask: (s: IDBObjectStore) => IDBR
   });
 }
 export const files = {
-  async list() { const saved = await run('readonly', s => s.getAll() as IDBRequest<SavedFile[]>).catch(() => []); return [...new Map([...saved, ...memory.values()].map(f => [f.id, f])).values()].sort((a, b) => b.updatedAt - a.updatedAt); },
+  async insert(f: SavedFile) { if (memory.has(f.id)) throw Error(); await run('readwrite', s => s.add(f)); },
+  async list(strict = false) { const saved = await run('readonly', s => s.getAll() as IDBRequest<SavedFile[]>).catch(error => { if (strict) throw error; return []; }); return [...new Map([...saved, ...memory.values()].map(f => [f.id, f])).values()].sort((a, b) => b.updatedAt - a.updatedAt); },
   async get(id: string) {
     if (memory.has(id)) return memory.get(id) ?? null;
     const saved = await run('readonly', s => s.get(id) as IDBRequest<SavedFile | undefined>).catch(() => undefined);

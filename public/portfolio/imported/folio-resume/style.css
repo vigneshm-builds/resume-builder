@@ -1,0 +1,58 @@
+/* Adapted from Start Bootstrap Resume. See LICENSE.txt and fonts/*.LICENSE.txt. */
+@font-face{font-family:Mulish;src:url("fonts/mulish.woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:Saira;src:url("fonts/saira-500.woff2");font-weight:500;font-display:swap}
+@font-face{font-family:Saira;src:url("fonts/saira-700.woff2");font-weight:700;font-display:swap}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{background:var(--card);color:var(--sky);font:400 1rem/1.5 Mulish,sans-serif;overflow-wrap:anywhere}
+a,.when{color:var(--key)}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.skip{position:absolute;top:-8rem;left:1rem;padding:.75rem;background:var(--card);z-index:5}
+.skip:focus{top:.5rem}
+#sideNav{display:flex;position:sticky;top:0;align-items:center;justify-content:space-between;gap:1rem;min-height:3.5rem;background:var(--key);color:var(--onkey);padding:.5rem 1rem;z-index:2}
+#sideNav a{color:inherit;text-decoration:none}
+#sideNav nav a{display:block;padding:.5rem 1rem;letter-spacing:.05rem;font-weight:800;text-transform:uppercase}
+#sideNav nav a:hover{text-decoration:underline;text-underline-offset:.3em}
+.brand{font-size:1.25rem;min-width:0}
+.portrait,.desktop{display:none}
+summary{display:grid;place-items:center;width:3.5rem;height:2.5rem;cursor:pointer;border:1px solid currentColor;border-radius:.375rem;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary span{height:2px;width:1.45rem;background:currentColor;box-shadow:0 -7px,0 7px}
+details nav{position:absolute;inset:100% 0 auto;background:var(--key);max-height:62dvh;overflow:auto}
+#sideNav:has(details[open]){position:relative}
+.resume-section{display:flex;align-items:center;padding:5rem 1rem;max-width:75rem;scroll-margin-top:3.5rem}
+.resume-section>div{width:100%;min-width:0}
+.resume-section+.resume-section{border-top:1px solid color-mix(in srgb,var(--sky) 30%,transparent)}
+h1,h2,h3,.subheading{font:700 2rem/1.15 Saira,sans-serif;color:var(--ink);text-transform:uppercase}
+h1{font-size:min(6rem,calc(1.725rem + 5.7vw));line-height:1}
+h1 span{color:var(--key)}
+h2{font-size:min(3.5rem,calc(1.475rem + 2.7vw));margin-bottom:3rem}
+.subheading{font-weight:500;font-size:1.5rem;color:var(--sky);margin-bottom:1rem;line-height:1.5}
+#about .subheading,.lead{margin-bottom:3rem}
+.subheading span:not([hidden]):has(+a:not([hidden]))::after{content:" · "}
+.lead{font-size:1.15rem}
+.social{display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap}
+.social a{display:grid;place-items:center;border-radius:50%;width:3.5rem;height:3.5rem;color:var(--card);background:var(--ink);position:relative}
+.social a:hover{background:var(--key)}
+.social a:focus-visible{outline-color:var(--key)}
+.social svg{width:1.5rem;height:1.5rem}
+.social span{position:absolute;top:100%;font-size:.8rem;font-weight:700;color:var(--ink);width:100%;text-align:center}
+article+article{margin-top:3rem}
+article>div{min-width:0}
+ul{padding-left:1.25rem;margin-block:1rem}
+.shot{width:min(24rem,100%);margin-bottom:1rem}
+@media(min-width:48rem){
+  .resume-section{min-height:100vh}
+  article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1.5rem}
+  .when{max-width:14rem}
+}
+@media(min-width:62rem){
+  body{padding-left:17rem}
+  #sideNav{position:fixed;inset:0 auto 0 0;width:17rem;flex-direction:column;justify-content:safe center;text-align:center;padding:1rem 0;overflow:auto}
+  details,.mobile-name{display:none}
+  .desktop{display:block;width:100%}
+  .portrait{display:grid;place-items:center;border-radius:50%;border:.5rem solid #ffffff40;width:10rem;height:10rem;font:700 4.5rem/1 Saira,sans-serif}
+  .portrait img{width:9rem;height:9rem;object-fit:cover;border-radius:50%}
+  .portrait img+b{display:none}
+  .resume-section{padding-inline:3rem;scroll-margin-top:0}
+}

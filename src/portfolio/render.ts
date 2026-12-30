@@ -1,5 +1,5 @@
 import { toHref } from '../data/model';
-import { coloursOf, designById } from './designs';
+import { coloursOf, designById, type Colours } from './designs';
 import { itemFilled, type Item, type Portfolio, type SectionKey } from './model';
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -11,6 +11,9 @@ export interface Options {
   /** Skip animation scripts for small thumbnails. */ still?: boolean;
   /** Turns a stored picture into an address */ picture?: (id: string, data: string) => string;
 }
+export const iconSvg = (p: Portfolio, colours: Colours['set']) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="${colours.key}"/><text x="16" y="23" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="20" fill="${colours.onkey}">${esc([...p.name][0] ?? '')}</text></svg>`;
+export const siteTitle = (p: Portfolio) => [p.name, p.role].filter(Boolean).join(', ') || 'My portfolio';
+export const siteDescription = (p: Portfolio) => p.about.trim() || [p.name, p.role, ...p.projects.filter(() => !p.hidden.includes('projects')).map(i => i.title)].filter(Boolean).join(' · ').slice(0, 180) || 'My portfolio';
 const mail = (s: string) => /^[^\s@<>"']+@[^\s@<>"']+$/.test(s);
 
 /** The whole page as real HTML, so it can be read without 3D, by search engines and by screen readers */
@@ -71,8 +74,8 @@ export function renderSite(p: Portfolio, { root, edit = false, still = false, pi
   ].filter((x): x is string[] => !!x);
   const links = contacts.length ? `<ul class="links">${contacts.map(([h, t]) => `<li><a href="${esc(h)}">${esc(t)}</a></li>`).join('')}</ul>` : '';
   const filled = shown.filter(x => x.items.some(itemFilled));
-  const title = [p.name, p.role].filter(Boolean).join(', ') || 'My portfolio';
-  const summary = p.about || (p.name ? `The portfolio of ${p.name}.` : 'A portfolio.');
+  const title = siteTitle(p);
+  const summary = siteDescription(p);
   // What the 3D scene needs to know. It never has to read the page.
   const data = {
     name: p.name, colours, projects: filled.find(x => x.s === 'projects')?.items.map(i => ({ title: i.title, image: i.image ? picture(i.id, i.image) : '' })) ?? [],
@@ -89,7 +92,7 @@ export function renderSite(p: Portfolio, { root, edit = false, still = false, pi
 <meta name="description" content="${esc(summary)}">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(summary)}">
-<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="${colours.key}"/><text x="16" y="23" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="20" fill="${colours.onkey}">${esc([...p.name][0] ?? 'P')}</text></svg>`)}">
+<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(iconSvg(p, colours))}">
 <meta name="theme-color" content="${esc(colours.sky ?? colours.card)}">
 ${root ? `<link rel="stylesheet" href="${esc(root)}base.css">\n<link rel="stylesheet" href="${esc(root)}designs/${design.id}.css">` : '<link rel="stylesheet" href="style.css">'}
 </head>

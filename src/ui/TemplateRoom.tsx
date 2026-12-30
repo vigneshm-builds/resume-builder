@@ -1,7 +1,8 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TEMPLATES, templateById } from '../engine/templates';
-import { Later, TemplateThumb } from './PagePreview';
+import { Later, SamplePicture, TemplateThumb } from './PagePreview';
 import { Room, Steps, useLook, useRackState } from './Room';
+import { store } from '../data/store';
 import { sampleOf } from './samplePage';
 import { start } from './start';
 import { GROUPS, groupOf, type Group } from './templateGroups';
@@ -9,7 +10,8 @@ import { GROUPS, groupOf, type Group } from './templateGroups';
 export function TemplateRoom({ look: asked }: { look?: string }) {
   const [group, setGroup] = useRackState<Group | 'all'>('group', 'all'), [single, setSingle] = useRackState('single', false);
   const [search, setSearch] = useRackState('search', ''), [all, setAll] = useRackState('all', false);
-  const { look, close } = useLook('#/templates'), known = TEMPLATES.some(t => t.id === asked), t = templateById(known ? asked! : TEMPLATES[0].id);
+  const { look, close } = useLook('#/templates'), known = TEMPLATES.some(t => t.id === asked), t = templateById(known ? asked! : 'modern');
+  const [resume] = useState(() => store.list().find(r => r.basics.name.trim() || r.projects.length || r.experience.length));
   const needle = search.trim().toLowerCase();
   const shown = useMemo(() => TEMPLATES.filter(x => (group === 'all' || groupOf(x.id) === group) && !(single && x.columns) && `${x.name} ${x.who}`.toLowerCase().includes(needle)), [group, single, needle]);
   const visible = all || needle || group !== 'all' || single ? shown : shown.slice(0, 8);
@@ -26,16 +28,16 @@ export function TemplateRoom({ look: asked }: { look?: string }) {
           </div>
           <p className="hint" role="status">{shown.length ? `${shown.length} ${shown.length === 1 ? 'template' : 'templates'}` : 'No template matches. Try another word or choose All.'}</p></div>
         <ul className="sheets">{visible.map(x => (
-          <li key={x.id}><button type="button" aria-pressed={x.id === t.id} aria-label={`Look at ${x.name}`} onClick={() => look(x.id)}><Later><TemplateThumb resume={sampleOf(x.id)} template={x.id} /></Later></button><b>{x.name}</b>{x.columns && <small>Two columns</small>}</li>
+          <li key={x.id}><button type="button" aria-pressed={x.id === t.id} aria-label={`Look at ${x.name}`} onClick={() => look(x.id)}><Later><SamplePicture template={x.id} /></Later></button><b>{x.name}</b>{x.columns && <small>Two columns</small>}</li>
         ))}</ul>
         {visible.length < shown.length && <button type="button" className="btn show-more" onClick={() => setAll(true)}>Show all {shown.length}</button>}
       </>}
       stand={<>
-        <div className="stand-page" key={t.id}><TemplateThumb resume={sampleOf(t.id)} template={t.id} /></div>
+        <div className="stand-page" key={t.id}><TemplateThumb resume={resume ?? sampleOf(t.id)} template={t.id} /></div>
         <div className="stand-bar">
           <div className="stand-name"><h2>{t.name}</h2><p>{t.who}</p>{t.columns && <p className="risk">Two columns: riskier for ATS</p>}</div>
           <Steps ids={ids} at={t.id} what="template" onStep={id => look(id, true)} />
-          <button type="button" className="btn primary" onClick={() => start(t.id)}>Use this template</button>
+          <button type="button" className="btn primary" onClick={() => start(t.id)}>{resume ? 'Start a new resume' : 'Use this template'}</button>
         </div>
       </>} />
   );

@@ -1,31 +1,34 @@
 import { defineConfig } from 'vite';
+import { offlineShell } from './tools/offline.ts';
+import { previews } from './tools/previews.ts';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { portfolioLibrary } from './tools/portfolio-library.ts';
 import { threeGlobal } from './tools/three-global.ts';
 
+const offline = offlineShell();
+
 export default defineConfig({
   base: './',
   plugins: [
+    offline.plugin,
+    previews(),
     portfolioLibrary(),
     threeGlobal(),
     react(),
     VitePWA({
       registerType: 'prompt',
       injectRegister: false,
-      // Fonts must be cached too, or PDFs could not be made offline
-      workbox: {
-        clientsClaim: true,
-        globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest}', 'portfolio/fonts/LICENSES.txt'],
-        globIgnores: ['portfolio/imported/**'],
-        navigateFallbackDenylist: [/\/portfolio\/(?:licences\.html|fonts\/LICENSES\.txt)$/],
+      strategies: 'injectManifest',
+      srcDir: 'src',
+      filename: 'sw.js',
+      injectManifest: {
+        globIgnores: ['share.png'],
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest,txt}'],
         maximumFileSizeToCacheInBytes: 4_000_000,
-        runtimeCaching: [{
-          urlPattern: ({ url, sameOrigin }) => sameOrigin && /\/portfolio\/imported\//.test(url.pathname),
-          handler: 'NetworkFirst',
-          // These files are static. Font loading and ZIP export can send different Origin headers.
-          options: { cacheName: 'portfolio-imports', matchOptions: { ignoreVary: true } },
-        }],
+        manifestTransforms: [async files => ({
+          manifest: files.map(file => ({ ...file, shell: offline.shell(file.url), bytes: file.size })),
+        })],
       },
       manifest: {
         name: 'Resume Builder',

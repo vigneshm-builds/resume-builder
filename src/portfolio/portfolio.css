@@ -87,3 +87,22 @@
   :where(.studio, .room-portfolio) .stage-frame, :where(.studio, .room-portfolio) .panel { grid-row: 3; min-height: 0; }
   :where(.studio, .room-portfolio) .panel { overflow-y: auto; border-left: 1px solid var(--line); }
 }
+
+.studio .publish[open] { display: grid; gap: .75rem; max-height: 90dvh; overflow: auto; overflow-wrap: anywhere; }
+.studio .publish h2 { font-size: 1.5rem; letter-spacing: -.03em; }
+.studio .publish ol { list-style: decimal; padding: 0 0 .5rem 1.25rem; }
+.studio .publish li + li { margin-top: .5rem; }
+.studio .publish section { border-bottom: 1px solid var(--line); }
+.studio .publish section button { width: 100%; min-height: 2.75rem; }
+.studio .publish section button::after { content: '+'; float: right; }
+.studio .publish section button[aria-expanded=true]::after { content: '−'; }
+.studio .publish .field, .studio .publish .field > * { min-width: 0; max-width: 100%; }
+
+@media (max-width: 40rem) {
+  .studio .bar, .studio .panel .modes, .room-portfolio .stand-tools { flex-wrap: wrap; }
+  .studio .panel, .studio .panel section, .room-portfolio .design-chooser { grid-template-columns: minmax(0, 1fr); }
+  .studio .bar .btn, .studio .field input, .studio .panel > * { min-width: 0; max-width: 100%; }
+  .studio .panel { overflow-wrap: anywhere; }
+  .studio .panel .modes { position: static; }
+  .studio .publish[open] { grid-template-columns: minmax(0, 1fr); }
+}

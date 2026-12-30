@@ -6,7 +6,7 @@ import type { CannotEdit, Problem } from '../pdf/read';
 import { useUpdateHold } from './fields';
 
 const WHY: Record<Problem, string> = {
-  notpdf: 'This file is not a PDF, or it is damaged. In Word or Google Docs, choose “Download as PDF” and upload that file.',
+  notpdf: 'This file is not a PDF. In Word or Google Docs, choose “Download as PDF” and upload that file.',
   locked: 'This PDF is locked with a password. Save a copy without the password and upload that.',
   pages: 'Upload a resume that is one page long.',
   scan: 'This PDF is a picture of a page, so its words cannot be edited. Upload the PDF that Overleaf or Word made.',
@@ -16,6 +16,7 @@ const WHY: Record<Problem, string> = {
 
 export function pdfProblem(error: unknown) {
   const problem = error as Partial<CannotEdit> | null;
+  if (problem?.detail === 'damaged') return 'This PDF is damaged or incomplete. Download a fresh copy from the original document and try again.';
   if (problem?.detail === 'type3-text') return 'The letters in this PDF are stored as pictures. If you use LaTeX, add \\usepackage{lmodern}, then compile again and upload the new PDF.';
   return problem?.why ? WHY[problem.why] : undefined;
 }
@@ -26,7 +27,7 @@ export function Upload() {
   const take = async (file: File) => {
     setBusy(true); setError('');
     try {
-      if (file.size > 10_000_000) { setError('This file is larger than 10 MB. A resume PDF is usually under 1 MB.'); return; }
+      if (file.size > 10_000_000) { setError('This file is larger than 10 MB. Save a smaller copy without large pictures and try again.'); return; }
       const [buffer, { openPdf, passOpenedPage }] = await Promise.all([file.arrayBuffer(), import('../pdf/open')]);
       const bytes = new Uint8Array(buffer), got = await openPdf(bytes);
       keepStorage();

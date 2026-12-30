@@ -1,7 +1,7 @@
 import { toHref } from '../data/model';
 import { coloursOf, designById } from './designs';
 import { itemFilled, type Item, type Portfolio, type SectionKey } from './model';
-import { esc, type Options } from './render';
+import { esc, siteTitle, siteDescription, type Options } from './render';
 
 const parts = new Map<string, Map<string, string>>();
 // Contact icons drawn for Resume Builder. They use no external assets.
@@ -122,10 +122,11 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
   const words = p.name.trim().split(/\s+/).filter(Boolean);
   const initials = [words[0], ...words.slice(1).slice(-1)].map(word => [...(word ?? '')][0] ?? '').join('').toUpperCase();
   return fill('page', {
-    TITLE: esc(title), SUMMARY: esc(p.about || title),
+    TITLE: esc(siteTitle(p)), SUMMARY: esc(siteDescription(p)),
     COLOURS: esc(Object.entries(colours).map(([k, v]) => `--${k}:${v}`).join(';')),
     CSS: esc(root ? `${root}imported/${design.id}/style.css` : 'style.css'),
     NAME: esc(edit ? p.name : title), NAME_FIELD: field('name', title, 'Your name'),
+    ACCENT_NAME: edit || words.length < 2 ? esc(title) : esc(words.slice(0, -1).join(' ')) + ' <span>' + esc(words.at(-1)!) + '</span>',
     INITIALS: esc(initials), INITIALS_HIDDEN: initials ? '' : ' hidden', GREETING_HIDDEN: p.name || edit ? '' : ' hidden',
     ROLE: esc(p.role), ROLE_FIELD: field('role', p.role, 'What you do'),
     INTRO: esc(intro), INTRO_FIELD: field('intro', intro, 'Greeting'),
@@ -151,5 +152,5 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
     SOCIAL_LINKS: socialLinks, SOCIAL_LINKS_HIDDEN: socialLinks ? '' : ' hidden',
     NAV: navigation('nav'), ALT_NAV: fragments.has('alt-nav') ? navigation('alt-nav') : '',
     CREDIT: esc(`Design by ${design.upstream!.author}${hasContactIcons ? ' · Contact icons by Resume Builder' : ''}`),
-  });
+  }).replace('</head>', root ? '</head>' : '<link rel="icon" href="icon.svg"></head>');
 }

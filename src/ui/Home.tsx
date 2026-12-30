@@ -4,14 +4,15 @@ import { clean, uid, type Resume } from '../data/model';
 import { store } from '../data/store';
 import { TEMPLATES, templateById } from '../engine/templates';
 import { Field } from './fields';
+import { Backup } from './Backup';
+import { Offline } from './Offline';
 import { Hero } from './Hero';
 import { Upload } from './Upload';
 import { Icon } from './icons';
-import { Later, TemplateThumb } from './PagePreview';
+import { Later, SamplePicture } from './PagePreview';
 import { DesignPreview } from '../portfolio/DesignPreview';
 import { DESIGNS, designById } from '../portfolio/designs';
 import { websiteRoom } from '../portfolio/resumeSource';
-import { sampleOf } from './samplePage';
 import { files, type SavedFile } from '../data/files';
 import { portfolios } from '../portfolio/store';
 import type { Portfolio } from '../portfolio/model';
@@ -65,8 +66,9 @@ function Saved() {
     ...sites.map(p => ({ type: 'Portfolio', name: p.name || 'Unnamed portfolio', updatedAt: p.updatedAt,
       href: '#/portfolio/' + p.id, site: '', copy: null, remove: () => portfolios.remove(p.id) })),
   ].sort((a, b) => b.updatedAt - a.updatedAt);
-  if (!work.length) return null;
-  return <section className="saved" aria-labelledby="saved-h">
+  // Backup keeps its place when the first work arrives, so its window stays open to say what was added.
+  return <section className={work.length ? 'saved' : 'fact backup-empty'} aria-label={work.length ? undefined : 'Saved work'} aria-labelledby={work.length ? 'saved-h' : undefined}>
+    {!work.length ? <span>Free. Saved on this device.</span> : <>
     <div className="saved-head"><h2 id="saved-h">Your work</h2>
       {work.length > 3 && <button type="button" className="link" aria-expanded={all} onClick={() => showAll(!all)}>{all ? 'Show less' : 'Show all ' + work.length}</button>}
     </div>
@@ -84,6 +86,8 @@ function Saved() {
         </>}</div>}
       </li>
     ))}</ul>
+    </>}
+    <Backup key="backup" empty={!work.length} refresh={refresh} />
   </section>;
 }
 
@@ -106,14 +110,13 @@ export function Home() {
           <p>Answer short questions about your marks, projects and internships. The app writes the lines and balances them on a one-page resume.</p>
           <div className="actions"><button type="button" className="btn primary big" onClick={() => start()}>Make my resume</button><Upload /></div>
           <Saved />
-          <p className="fact">Free, with no account. Your details stay on this device.</p>
         </main>
       </Hero>
 
       <section className="shelf-section" aria-labelledby="templates-h">
         <div className="wrap shelf-head"><h2 id="templates-h">{TEMPLATES.length} templates made for freshers</h2>
           <div><p className="sub">No photo and no skill bars. Pick one now, or switch later without typing anything again.</p><a className="btn primary" href="#/templates">See all {TEMPLATES.length} templates</a></div></div>
-        <ul className="shelf">{SHELF.map(id => { const t = templateById(id); return <li key={id}><a href={`#/templates/${id}`} aria-label={`Look at ${t.name}`}><Later><TemplateThumb resume={sampleOf(id)} template={id} /></Later></a><p>{t.name}</p></li>; })}</ul>
+        <ul className="shelf">{SHELF.map(id => { const t = templateById(id); return <li key={id}><a href={`#/templates/${id}`} aria-label={`Look at ${t.name}`}><Later><SamplePicture template={id} /></Later></a><p>{t.name}</p></li>; })}</ul>
       </section>
 
       <section className="sites" aria-labelledby="sites-h">
@@ -131,19 +134,19 @@ export function Home() {
       </section>
 
       <section id="questions" className="faq wrap">
-        <h2>Common questions</h2>
-        <details className="home-expand"><summary>Answers about using the app</summary><div>
+        <Offline />
+        <details className="home-expand"><summary>Common questions</summary><div>
           <details><summary>Will it pass the ATS?</summary><p>An ATS is the software companies use to read and sort resumes. These PDFs use real text in a simple reading order, which that software can read. No builder can promise you a shortlist, because every company uses its own rules.</p></details>
           <details><summary>Can I edit a resume I already have?</summary><p>Yes. Upload a one-page, one-column PDF from Overleaf, Word or Google Docs. You change the words and the design stays the same. Scans, photos and two-column pages do not work.</p></details>
-          <details><summary>Where is my resume saved?</summary><p>Only in this browser, on this device. There is no account and no server holding your details. Clearing your browsing data deletes saved resumes, so keep your PDF.</p></details>
-          <details><summary>Does it work without internet?</summary><p>Yes. After the first visit it opens and makes PDFs offline.</p></details>
+          <details><summary>Where is my resume saved?</summary><p>Only in this browser, on this device. There is no account and no server holding your details. Clearing your browsing data deletes saved work. Save a backup first.</p></details>
+          <details><summary>Does it work without internet?</summary><p>After the first visit you can make a PDF with Overleaf Classic offline. Open other tools and designs online once, or save everything here.</p></details>
           <details><summary>I am not from computer science. Is it for me?</summary><p>Yes. The questions are the same for every branch, and the skill suggestions and examples change to match yours.</p></details>
           <details><summary>What if my details do not fit one page?</summary><p>The app tightens the spacing first, then makes the text slightly smaller, but never too small to read. If it is still too long, it tells you what to cut.</p></details>
         </div></details>
       </section>
 
       <section className="close">
-        <img src="./rings-flat.webp" width="1200" height="1200" alt="" loading="lazy" />
+        <Later><img src="./rings-flat.webp" width="1200" height="1200" alt="" /></Later>
         <div className="wrap"><h2>Start with your name and course</h2><p>Add your marks, projects and skills after that. Everything you type is saved on this device as you go.</p>
           <button type="button" className="btn light big" onClick={() => start()}>Make my resume</button></div>
       </section>

@@ -1,0 +1,15 @@
+{
+  "name": "Sidebar Resume",
+  "description": "A fixed contents list and large, clear headings for teaching, commerce, law and engineering work.",
+  "kind": "light",
+  "author": "Start Bootstrap LLC",
+  "repo": "https://github.com/StartBootstrap/startbootstrap-resume",
+  "revision": "c6fbe5ef431642984d0f17960194632f20cf67bc",
+  "fonts": [],
+  "order": ["experience", "education", "projects", "skills", "awards"],
+  "colours": [
+    { "id": "clay", "name": "Clay", "set": { "ink": "#343a40", "card": "#ffffff", "key": "#ac502d", "onkey": "#ffffff", "sky": "#596169" } },
+    { "id": "ocean", "name": "Ocean", "set": { "ink": "#182637", "card": "#fdfefe", "key": "#205d82", "onkey": "#ffffff", "sky": "#475869" } },
+    { "id": "plum", "name": "Plum", "set": { "ink": "#34293d", "card": "#fffdfb", "key": "#693c66", "onkey": "#ffffff", "sky": "#625766" } }
+  ]
+}

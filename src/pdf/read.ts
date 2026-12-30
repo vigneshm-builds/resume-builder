@@ -4,7 +4,7 @@ import { at, mul, parse, walk, type M, type Op, type Path, type Placed, type Sho
 export type { Path } from './content';
 export type Problem = 'notpdf' | 'locked' | 'pages' | 'scan' | 'columns' | 'unusual';
 export class CannotEdit extends Error {
-  constructor(public why: Problem, public pages = 0, public detail?: 'type3-text') { super(why); }
+  constructor(public why: Problem, public pages = 0, public detail?: 'type3-text' | 'damaged') { super(why); }
 }
 
 export interface FontInfo { name: string; base: string; wide: boolean; csc: boolean; symbol: boolean; icon: boolean; type3Scale?: number }
@@ -71,8 +71,17 @@ function type3Mark(g: JsGlyph, font: JsFont, boundsOp: number) {
 }
 
 export async function loadDocument(bytes: Uint8Array): Promise<PDFDocument> {
-  try { return await PDFDocument.load(bytes, { updateMetadata: false }); }
-  catch (e) { throw new CannotEdit(hasPdfHeader(bytes) && /encrypt/i.test(String(e)) ? 'locked' : 'notpdf'); }
+  try {
+    const doc = await PDFDocument.load(bytes, { updateMetadata: false });
+    // A truncated file can have a valid header but no usable page tree.
+    doc.getPageCount();
+    return doc;
+  }
+  catch (e) {
+    if (!hasPdfHeader(bytes)) throw new CannotEdit('notpdf');
+    if (/encrypt/i.test(String(e))) throw new CannotEdit('locked');
+    throw new CannotEdit('notpdf', 0, 'damaged');
+  }
 }
 const hasPdfHeader = (bytes: Uint8Array) => latin(bytes.subarray(0, 1024)).includes('%PDF-');
 export async function readPage(bytes: Uint8Array, js: Api, loaded?: PDFDocument): Promise<Page> {

@@ -18,8 +18,9 @@ const run = async <T>(mode: IDBTransactionMode, ask: (s: IDBObjectStore) => IDBR
 };
 
 export const portfolios = {
-  async list(): Promise<Portfolio[]> {
-    const saved = await run('readonly', s => s.getAll()).catch(() => []), all = new Map<string, Portfolio>();
+  async insert(p: Portfolio) { if (memory.has(p.id)) throw Error(); await run('readwrite', s => s.add(p)); },
+  async list(strict = false): Promise<Portfolio[]> {
+    const saved = await run('readonly', s => s.getAll()).catch(error => { if (strict) throw error; return []; }), all = new Map<string, Portfolio>();
     for (const x of saved) { const p = readPortfolio(x); if (p) all.set(p.id, p); }
     for (const [id, p] of memory) all.set(id, p);
     return [...all.values()].sort((a, b) => b.updatedAt - a.updatedAt);

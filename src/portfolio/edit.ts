@@ -8,7 +8,8 @@ const STYLE = `
 [data-edit] { cursor: text; border-radius: 3px; outline: 2px dashed transparent; outline-offset: 4px; transition: outline-color .15s; min-width: 2.5rem; min-height: 1em; }
 [data-edit]:hover { outline-color: color-mix(in srgb, currentColor 45%, transparent); }
 [data-edit]:focus { outline: 3px solid #ff4a1c; }
-[data-edit]:empty::after { content: attr(data-hint); opacity: .62; }
+[data-edit]:empty::after { content: attr(data-hint); }
+@media (prefers-reduced-motion: reduce) { [data-edit] { transition: none; } }
 .edit-link { font-size: .9375rem; overflow-wrap: anywhere; }
 .edit-tools { grid-column: 1 / -1; }
 .edit-tools, .edit-add { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: 1rem !important; font: 600 .875rem/1.2 system-ui, sans-serif; pointer-events: auto; }

@@ -92,7 +92,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
       {layout.missing.length > 0 && <p className="hint">These characters cannot be printed and were left out: {layout.missing.slice(0, 12).join(' ')}</p>}
     </div>
   );
-  const pages = failed ? <div className="page page-wait"><p>The template’s font did not load.</p><button type="button" className="btn" onClick={retry}>Try again</button></div> : <Pages result={layout} resume={r} mark />;
+  const pages = failed ? <div className="page page-wait"><p>Connect to load this template’s fonts, or use Overleaf Classic offline.</p>{r.template !== 'classic' && <button type="button" className="btn" onClick={() => set({ template: 'classic', templateChosen: true })}>Use Overleaf Classic</button>}<button type="button" className="btn" onClick={retry}>Try again</button></div> : <Pages result={layout} resume={r} mark />;
 
   return (
     <div className="editor">

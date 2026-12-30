@@ -24,7 +24,7 @@ async function seed(page) {
   sheet.drawText('Built a search tool for students.', { x: 50, y: 675, size: 11 });
   sheet.drawText('SKILLS', { x: 50, y: 630, font: bold, size: 13 });
   sheet.drawText('Java, HTML, CSS', { x: 50, y: 605, size: 11 });
-  await page.locator('.hero input[type=file]').setInputFiles({
+  await page.locator('.hero input[accept*="pdf"]').setInputFiles({
     name: 'Aswin.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await doc.save()),
   });
   await page.locator('.file .primary:enabled,.upload-error:not(:empty),.lost h1').first().waitFor();
@@ -36,14 +36,14 @@ async function seed(page) {
   const site = new URL(page.url()).hash;
   return [
     ['home', '#/', '.hero .saved li:nth-child(3)'],
-    ['templates', '#/templates', '.sheets svg'],
+    ['templates', '#/templates', '.sheets img.page'],
     ['portfolios', '#/portfolio', '.worlds'],
     ['code', '#/code', '.demo'],
     ['licences', '#/licences', '.licences pre'],
     ['pdf', file, '.file .primary:enabled'],
     ['website', site, '.studio iframe'],
     ['project', '#/code', '.codes .part'],
-    ['template-preview', '#/templates/jake', '.stand svg'],
+    ['template-preview', '#/templates/jake', '.stand svg.page'],
     ['design-preview', '#/portfolio/look/vcard', '.stand iframe'],
     ...Array.from({ length: 8 }, (_, i) => ['step-' + (i + 1), resume + '/' + (i + 1), '.work h1']),
   ];

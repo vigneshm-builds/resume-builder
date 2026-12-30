@@ -25,6 +25,18 @@ function loadImported(design: Design) {
 
 /** The finished page of a portfolio, empty while its design is being fetched */
 export function useSite(shown: Portfolio, edit: boolean, still = false) {
+  // Include the files needed to export an opened design, even if the live frame
+  // did not request a font or script (for example with reduced motion).
+  useEffect(() => {
+    if (still || !('serviceWorker' in navigator) || !import.meta.env.PROD) return;
+    const design = designById(shown.design), id = design.id;
+    const paths = design.upstream
+      ? ['template.html', 'style.css', 'LICENSE.txt', ...localFontPaths(design)].map(name => 'imported/' + id + '/' + name)
+      : ['base.css', 'designs/' + id + '.css', 'kit.js', 'scenes/' + id + '.js', 'three.js', 'fonts/figtree.woff2'];
+    if (design.fonts.length || !design.upstream) paths.push('fonts/LICENSES.txt', ...design.fonts.map(font => 'fonts/' + font + '.woff2'));
+    void navigator.serviceWorker.ready.then(reg => reg.active?.postMessage({ type: 'VISITED', urls: paths.map(path => root() + path) }));
+    if (edit) void navigator.serviceWorker.ready.then(() => import('./site')).catch(() => undefined);
+  }, [shown.design, edit, still]);
   const [asset, setAsset] = useState<{ id: string; loaded?: Awaited<ReturnType<typeof loadImported>>; failed?: boolean }>();
   const [attempt, setAttempt] = useState(0), chosen = designById(shown.design);
   useEffect(() => {

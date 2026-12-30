@@ -10,7 +10,7 @@ import { BulletWriter, LineList } from './BulletWriter';
 import { GROUPS, groupOf, type Group } from './templateGroups';
 import { Choices, DateField, Field, useLeave, useUpdateHold } from './fields';
 import { Icon } from './icons';
-import { TemplateThumb } from './PagePreview';
+import { Later, SamplePicture } from './PagePreview';
 
 /** Pass `deleted` when something is removed, to offer Undo */
 export type Update = (p: Partial<Resume>, deleted?: string) => void;
@@ -167,7 +167,7 @@ function Looks({ r, set, best }: Pick<StepProps, 'r' | 'set'> & { best: string }
     <div className="thumbs">
       {list.map(t => (
         <button type="button" key={t.id} className="thumb" aria-pressed={r.template === t.id} onClick={() => set({ template: t.id, templateChosen: true, order: null })}>
-          <TemplateThumb resume={r} template={t.id} />
+          <Later><SamplePicture template={t.id} /></Later>
           <span>{r.template === t.id && <Icon name="check" />}{t.name}</span>{t.columns && <small className="risk">Two columns: riskier for ATS</small>}
         </button>
       ))}

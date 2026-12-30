@@ -24,6 +24,11 @@ export function UpdateNotice() {
     let mounted = true, previous = container.controller;
     const onControl = () => {
       if (replacesController(container.controller, previous)) setAvailable(true);
+      if (!previous && container.controller) {
+        // A direct first visit can finish loading a room before the worker controls it.
+        const urls = performance.getEntriesByType('resource').map(item => item.name).filter(url => url.startsWith(location.origin + '/'));
+        container.controller.postMessage({ type: 'VISITED', urls });
+      }
       previous = container.controller;
     };
     const watch = () => {

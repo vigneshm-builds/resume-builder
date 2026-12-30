@@ -1,8 +1,8 @@
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import { threeLicence } from 'virtual:portfolio-designs';
-import { designById, localFontPaths } from './designs';
+import { coloursOf, designById, localFontPaths } from './designs';
 import type { Portfolio } from './model';
-import { renderSite } from './render';
+import { iconSvg, renderSite } from './render';
 
 const slug = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 const bytes = (data: string) => Uint8Array.from(atob(data.slice(data.indexOf(',') + 1)), c => c.charCodeAt(0));
@@ -50,6 +50,7 @@ export async function buildSite(p: Portfolio, load: (path: string) => Promise<Ui
     const from = `imported/${design.id}`, [{ renderImported }, template, css, licence] = await Promise.all([
       import('./imported'), text(`${from}/template.html`), text(`${from}/style.css`), text(`${from}/LICENSE.txt`),
     ]);
+    files['icon.svg'] = strToU8(iconSvg(p, coloursOf(design, p.colours).set));
     files['index.html'] = strToU8(renderImported(p, template, { root: '', picture }));
     files['style.css'] = strToU8(css.replaceAll('../../fonts/', 'fonts/'));
     const { repo, revision, author } = design.upstream;
