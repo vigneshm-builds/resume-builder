@@ -50,7 +50,7 @@ describe('uploaded PDFs', () => {
       'B.E. Mechanical Engineering, City College | 2022 – 2026',
     ]);
     expect(input.spellingIgnore).toEqual(expect.arrayContaining(['Karthik Raman', 'City College', 'SolidWorks', 'Go-kart Chassis']));
-    expect(total(input)).toBe(100);
+    expect(total(input)).toBe(97);
   });
 
   it('finds contact, education, skills and both survey bullets in the browser PDF', async () => {
@@ -66,7 +66,7 @@ describe('uploaded PDFs', () => {
         location: 'bullet 1 under “UPI Use in Small Shops”', kind: 'bullet' },
       { text: 'Presented the findings to the department', location: 'bullet 2 under “UPI Use in Small Shops”', kind: 'bullet' },
     ]);
-    expect(total(input)).toBe(95);
+    expect(total(input)).toBe(92);
   });
 
   it('reads contact links if the page does not show the email address or phone number', async () => {

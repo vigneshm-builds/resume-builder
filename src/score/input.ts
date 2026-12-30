@@ -11,7 +11,11 @@ export interface ScoreLine {
 }
 
 /** Content and reading details shared by the builder and a future PDF adapter. */
+export interface Period { group: string; label: string; start: string; end: string; id?: string }
 export interface ScoreInput {
+  periods?: Period[];
+  tools?: string[];
+  destinations?: Map<ScoreLine, { section: string; id?: string; index: number }>;
   name: string;
   email: string;
   phone: string;
@@ -48,12 +52,25 @@ export function fromResume(resume: Resume, layout?: Layout | null): ScoreInput {
 
   let example: string | undefined;
   const lines: ScoreLine[] = [];
+  const destinations: ScoreInput['destinations'] = new Map();
+  const periods: Period[] = [];
+  const tools: string[] = [];
   for (const section of sections) {
+    if (section.id === 'education') {
+      for (const e of r.education) periods.push({ ...e, group: section.id, label: e.degree || e.school });
+    }
     section.blocks.forEach((block, index) => {
       if (block.kind === 'entry' && (section.id === 'projects' || section.id === 'experience')) {
+        const item = r[section.id][index];
+        periods.push({ ...item, group: section.id, label: block.title || item.org });
+        tools.push(item.tools);
         const entry = block.title ? `under “${block.title}”` : `in ${section.title} entry ${index + 1}`;
         if (block.title || block.bullets.length) example ??= entry;
-        block.bullets.forEach((text, i) => lines.push({ text, kind: 'bullet', location: `bullet ${i + 1} ${entry}` }));
+        block.bullets.forEach((text, i) => {
+          const line: ScoreLine = { text, kind: 'bullet', location: `bullet ${i + 1} ${entry}` };
+          lines.push(line);
+          destinations.set(line, { section: section.id, id: item.id, index: i });
+        });
       } else if (block.kind === 'bullets' && (section.id === 'achievements' || section.id === 'positions')) {
         example ??= `in ${section.title}`;
         block.items.forEach((text, i) => lines.push({ text, kind: 'bullet', location: `line ${i + 1} in ${section.title}` }));
@@ -67,7 +84,7 @@ export function fromResume(resume: Resume, layout?: Layout | null): ScoreInput {
     name: clean(name), email: clean(email), phone: clean(phone),
     education: visible.has('education') ? r.education.map(e => ({ degree: clean(e.degree), school: clean(e.school) })) : [],
     skills: visible.has('skills') ? r.skills.flatMap(g => g.items) : [],
-    example, lines,
+    example, lines, destinations, periods, tools,
     text: structuredText,
     spellingIgnore: [name, role, ...r.education.flatMap(e => [e.school, e.place, e.degree]), ...r.skills.flatMap(g => [g.label, ...g.items]),
       ...[...r.projects, ...r.experience].flatMap(w => [w.title, w.org, w.place, w.tools, w.link])],

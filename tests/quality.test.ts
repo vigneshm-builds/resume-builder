@@ -1,0 +1,75 @@
+import { students } from './student-cases';
+import { fromResume } from '../src/score/input';
+import { expect, it } from 'vitest';
+import type { ScoreInput } from '../src/score/input';
+import { scoreResume } from '../src/score/strength';
+
+// Expected order before calibration, weakest first. Ties within a band are fine.
+const cases = [
+  ['Arts', 'Writing'],
+  ['Commerce', 'Excel', 'Worked on stuff'],
+  ['Civil', 'AutoCAD', 'Responsible for bridge drawings'],
+  ['Nursing', 'Patient care', 'Recorded patient observations'],
+  ['Law', 'Research', 'Drafted case briefs using court records'],
+  ['Teaching', 'Lesson planning', 'Prepared lesson plans for primary pupils'],
+  ['Design', 'Figma', 'Designed posters using Figma', 'Worked on stuff'],
+  ['Physics', 'Excel', 'Recorded readings using Excel', 'Compared voltage readings'],
+  ['Accounting', 'Excel', 'Reconciled invoices using Excel', 'Checked ledger balances'],
+  ['Mechanical', 'CAD', 'Designed a chassis using CAD', 'Checked frame joints against drawings'],
+  ['Computing', 'Python', 'Built an index using Python', 'Reduced search delays for librarians'],
+  ['Journalism', 'Editing', 'Reviewed 12 articles for publication', 'Prepared an editing guide for reporters'],
+];
+function fixture([degree, skill, ...lines]: string[]): ScoreInput {
+  return { name: 'Alex', email: 'alex@example.org', phone: '0000000000', education: [{ degree, school: 'Example College' }],
+    skills: [skill], lines: lines.map((text, i) => ({ kind: 'bullet', text, location: 'line ' + (i + 1) })),
+    text: lines.join('\n'), reading: { singleColumn: true, selectableText: true, hasTable: false } };
+}
+it('ranks first attempts through supported outcomes', () => {
+  const scores = cases.map(row => scoreResume(fixture(row)).score);
+  expect(scores).toEqual([68, 69, 79, 79, 84, 84, 85, 95, 95, 100, 100, 100]);
+  expect(scores).toEqual([...scores].sort((a,b) => a-b));
+});
+
+it('never rewards an extra copy, even when there is just one strong bullet', () => {
+  for (const row of cases) {
+    const input = fixture(row);
+    for (const line of input.lines) {
+      const repeated = { ...input, lines: [...input.lines, line] };
+      expect(scoreResume(repeated).score).toBeLessThanOrEqual(scoreResume(input).score);
+    }
+  }
+});
+
+it('flags a near copy and repeated verbs without demanding a number', () => {
+  const input = fixture(['Design', 'CAD', 'Designed a steel chassis using CAD',
+    'Designed a steel chassis using CAD tools', 'Designed brackets with slots for adjustment',
+    'Designed a jig for checking bends']);
+  const result = scoreResume(input);
+  expect(result.fixes.map(f => f.message)).toEqual([
+    expect.stringContaining('Replace line 2'), expect.stringContaining('verb for line 4'),
+  ]);
+  expect(result.score).toBe(96);
+});
+
+it('distinguishes concurrent study and work from conflicts within a section', () => {
+  const input = fixture(cases[9]);
+  const job = { group: 'experience', label: 'Workshop', start: '2024-03', end: '2024-08' };
+  input.periods = [job, { ...job, group: 'education' }, { ...job, label: 'Factory' },
+    { ...job, label: 'Training', end: '2023-12' }];
+  expect(scoreResume(input).fixes.map(f => f.message)).toEqual([
+    expect.stringContaining('Factory'), expect.stringContaining('Training'),
+  ]);
+});
+
+it('does not mistake six copies of the same project for six examples', () => {
+  const result = scoreResume(fromResume(students.lots));
+  expect(result.categories.find(c => c.id === 'bullets')?.score).toBe(0);
+  expect(result.fixes.some(f => f.message.includes('repeats another line'))).toBe(true);
+  expect(result.fixes.reduce((sum, f) => sum + f.points, result.score)).toBe(100);
+});
+
+it('gives a first-year student a starting point', () => {
+  const result = scoreResume(fromResume(students.first));
+  expect(result.score).toBeLessThan(70);
+  expect(result.fixes.some(f => f.message.includes('Class or volunteer work counts'))).toBe(true);
+});

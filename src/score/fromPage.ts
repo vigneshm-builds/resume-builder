@@ -160,6 +160,17 @@ export function fromPage(page: Page): ScoreInput {
   const education: ScoreInput['education'][number][] = [];
   const skills = new Set<string>(), spellingIgnore = new Set<string>(name ? [name] : []);
   const lines: ScoreLine[] = [];
+  const periods: NonNullable<ScoreInput['periods']> = [];
+  const tools: string[] = [];
+  function collectDates(group: string, label: string, row: Block[]) {
+    const dates = rowText(row).match(/\b(?:(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+)?(?:19|20)\d{2}\b/gi);
+    if (dates?.length !== 2) return;
+    const [start, end] = dates.map(date => {
+      const month = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(date.slice(0, 3).toLowerCase());
+      return date.slice(-4) + (month < 0 ? '' : '-' + String(month / 3 + 1).padStart(2, '0'));
+    });
+    periods.push({ group, label, start, end, id: rowText(row) });
+  }
   let example: string | undefined, hasTable = false;
 
   for (const section of all) {
@@ -171,6 +182,7 @@ export function fromPage(page: Page): ScoreInput {
       hasTable ||= !!table;
       const entries = table ?? educationList(section);
       education.push(...entries);
+      rows.forEach(row => collectDates('education', rowText(row), row));
       for (const entry of entries) { spellingIgnore.add(entry.degree); spellingIgnore.add(entry.school); }
     } else if (skillsHead.test(heading)) {
       for (const row of rows) for (const block of row) for (const item of skillsIn(block)) {
@@ -197,6 +209,10 @@ export function fromPage(page: Page): ScoreInput {
         const parts = title.split(divider);
         // A compact title row may also carry an organisation, tools, place and link.
         const label = parts.length > 2 || (parts[1] && companyWord.test(parts[1])) ? parts[0] : title;
+        for (const row of titles(entry)) {
+          collectDates(section.kind, label || heading, row);
+          tools.push(rowText(row));
+        }
         const location = label ? 'under “' + label + '”' : 'in ' + heading;
         const bullets = isList ? [titleRow!, ...nested] : nested;
         if (label || bullets.length) example ??= location;
@@ -213,7 +229,7 @@ export function fromPage(page: Page): ScoreInput {
     }
   }
   return {
-    name, email, phone, education, skills: [...skills], example, lines, text,
+    name, email, phone, education, skills: [...skills], example, lines, text, periods, tools,
     spellingIgnore: [...spellingIgnore].filter(Boolean),
     // readPage accepts only a single page with selectable text and rejects clear two-column pages.
     reading: { selectableText: !!text.trim(), singleColumn: true, hasTable, overflowLines: 0 },

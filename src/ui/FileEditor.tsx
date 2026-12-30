@@ -154,6 +154,20 @@ export function FileEditor({ id }: { id: string }) {
     if (section) setPart(section.dataset.pdfPart!);
     requestAnimationFrame(() => { const el = document.querySelector<HTMLTextAreaElement>(`[id^="f-${key}-"]`); el?.focus({ preventScroll: true }); el?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); });
   };
+  const fix: import('./ScoreView').FixAction = (input, target) => {
+    const fields = Array.from(document.querySelectorAll<HTMLTextAreaElement>('.pdf-lines textarea'));
+    const normalize = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+    const needle = typeof target === 'string' ? target.split(':')[1] : target.text;
+    const matches = needle ? fields.filter(f => normalize(f.value).includes(normalize(needle))) : [];
+    const occurrence = typeof target === 'string' ? 0 : input.lines.slice(0, input.lines.indexOf(target)).filter(l => l.text === target.text).length;
+    const section = typeof target !== 'string' || target === 'example' ? /project|experience|internship/i
+      : target.startsWith('skill') ? /skill/i : /school|degree|template/.test(target) ? /education/i : /contact/i;
+    const group = Array.from(document.querySelectorAll<HTMLElement>('[data-pdf-part]')).find(g => section.test(g.querySelector('h2')?.textContent ?? ''));
+    const field = matches[occurrence] ?? matches[0] ?? group?.querySelector<HTMLTextAreaElement>('.line-set textarea,.entry textarea');
+    const part = field?.closest<HTMLElement>('[data-pdf-part]')?.dataset.pdfPart ?? (newSections.length ? 'new' : 'original-0');
+    setPart(part);
+    requestAnimationFrame(() => (field ?? document.getElementById('pdf-' + part)?.querySelector<HTMLElement>('button,textarea'))?.focus());
+  };
   const setText = (b: Block, v: string) => { const text = { ...edits.text }; if (v === b.text) delete text[b.id]; else text[b.id] = v; change({ ...edits, text }); };
   const drop = (b: Block) => change({ ...edits, gone: [...edits.gone, b.id] }, b.text.replace(new RegExp(LOCKS, 'g'), '').trim().slice(0, 40));
   const after = (b: Block) => edits.added.filter(a => a.after === b.id);
@@ -316,7 +330,7 @@ export function FileEditor({ id }: { id: string }) {
         <section className="finish">
           {fold('score', 'Resume Strength and job match', <>
             <p className="hint" role="status" hidden={!scoreStatus}>{scoreStatus}</p>
-            <FileScorePanel page={scored?.page ?? page} overflowLines={scored?.overflow} />
+            <FileScorePanel onFix={fix} page={scored?.page ?? page} overflowLines={scored?.overflow} />
           </>)}
           {/* Font and fit notices arrive after typing. Keep them below the section buttons. */}
           <div className="fit-inline">{status}</div>

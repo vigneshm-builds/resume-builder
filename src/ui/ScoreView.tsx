@@ -16,7 +16,9 @@ function KeywordList({ title, words, empty }: { title: string; words: string[]; 
   );
 }
 
-export function ScoreView({ input, text, source = 'builder' }: { input: ScoreInput; text: string; source?: 'builder' | 'pdf' }) {
+export type FixAction = (input: ScoreInput, target: ScoreInput['lines'][number] | string) => void;
+
+export function ScoreView({ input, text, onFix, source = 'builder' }: { input: ScoreInput; onFix: FixAction; text: string; source?: 'builder' | 'pdf' }) {
   const id = useId();
   const result = useMemo(() => scoreResume(input, source), [input, source]);
   const [description, setDescription] = useState('');
@@ -31,10 +33,12 @@ export function ScoreView({ input, text, source = 'builder' }: { input: ScoreInp
         <header className="rb-score__header">
           <div>
             <h2 id={`${id}-strength`}>Resume Strength</h2>
-            <p className="hint">{source === 'pdf' ? 'This checks the text we could read from your PDF. Check Plain-text view for anything missing.' : 'A guide to improving your resume. Hiring software may read it differently.'}</p>
+            <p className="hint">{source === 'pdf' ? 'A guide based on the text we could read. Hiring software may read your PDF differently.' : 'A guide to improving your resume. Hiring software may read it differently.'}</p>
           </div>
           <p className="rb-score__total" aria-label={`${result.score} out of 100`}><strong>{result.score}</strong><span>/ 100</span></p>
         </header>
+        {!input.lines.some(line => line.kind === 'bullet') &&
+          <button type="button" className="link" onClick={() => onFix(input, 'example')}>Start with one thing you did in class or while volunteering. What did you make or find out?</button>}
         <dl className="rb-score__categories">
           {result.categories.map(category => (
             <div key={category.id}>
@@ -49,7 +53,7 @@ export function ScoreView({ input, text, source = 'builder' }: { input: ScoreInp
             <ul className="rb-score__fixes" role="list">
               {result.fixes.map((fix, i) => (
                 <li key={`${fix.category}-${i}`}>
-                  <span>{fix.message}</span>
+                  <button type="button" className="link" onClick={() => onFix(input, result.targets.get(fix) ?? 'skills')}>{fix.message}</button>
                   <span className="rb-score__points">{fix.points} {fix.points === 1 ? 'point' : 'points'} lost</span>
                 </li>
               ))}

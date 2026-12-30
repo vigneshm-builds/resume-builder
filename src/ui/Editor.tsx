@@ -5,6 +5,7 @@ import { keepStorage, store } from '../data/store';
 import type { SaveStatus } from '../data/storage';
 import { Icon } from './icons';
 import { Pages, useLayout } from './PagePreview';
+import type { FixAction } from './ScoreView';
 import { ScorePanel } from './ScorePanel';
 import { FinishFields, STEPS, type Update } from './steps';
 import { websiteRoom } from '../portfolio/resumeSource';
@@ -23,6 +24,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
   const begin = useMemo(() => S.start?.(latest.current), [step, ask]);
   const asks = S.asks(r), q = Math.max(0, asks.findIndex(x => x.id === (ask || begin))), A = asks[q];
 
+  const pending = useRef<(() => void) | null>(null);
   const [undo, setUndo] = useState<{ name: string; before: Resume } | null>(null);
   function stage(next: Resume) {
     latest.current = next;
@@ -58,10 +60,60 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
   useEffect(() => {
     document.title = `${S.name} | Resume Builder`;
     if (first.current) { first.current = false; heading.current?.focus({ preventScroll: true }); return; }
-    setUndo(null); heading.current?.focus({ preventScroll: true });
+    setUndo(null);
+    if (pending.current) { pending.current(); pending.current = null; }
+    else heading.current?.focus({ preventScroll: true });
   }, [S, A.id]);
 
   const go = (n: number, to = '') => { location.hash = `#/edit/${r.id}/${n + 1}${to ? `/${to}` : ''}`; };
+  const fix: FixAction = (input, target) => {
+    function open(step: number, question = '', selector = 'input,textarea,button', index = 0) {
+      pending.current = () => {
+        const body = document.querySelector('.step-body');
+        const field = body?.querySelectorAll<HTMLElement>(selector)[index] ?? body?.querySelector<HTMLElement>('input,textarea,button');
+        field?.focus();
+      };
+      go(step, question);
+    }
+    if (typeof target !== 'string') {
+      const to = input.destinations?.get(target);
+      if (to) {
+        const field = to.section === 'projects' ? 'projects' : 'experience';
+        const lines = r[field].find(item => item.id === to.id)?.bullets ?? [];
+        const index = lines.flatMap((line, i) => clean(line) ? [i] : [])[to.index];
+        return open(field === 'projects' ? 5 : 4, to.id + '-b', '.lines textarea', index);
+      }
+      if (target.kind === 'bullet') {
+        const text = target.text;
+        const awards = /achievement|award/i.test(target.location);
+        const lines = awards ? r.achievements : r.positions;
+        return open(6, awards ? 'wins' : 'roles', '.lines textarea', lines.findIndex(t => clean(t) === text));
+      }
+      target = 'notes';
+    }
+    if (target === 'notes' || target === 'template') {
+      const panel = target;
+      finishParts.set(r.id, panel);
+      setPart(panel);
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('#finish-' + panel + ' :is(textarea,button,input)')?.focus());
+      return;
+    }
+    if (target === 'name') return open(1, 'name');
+    if (target === 'email' || target === 'phone') return open(1, 'reach', target === 'email' ? 'input[type=email]' : 'input[type=tel]');
+    if (target === 'school' || target === 'degree') return open(2, input.periods?.find(p => p.group === 'education')?.id ?? r.education[0]?.id, 'input', target === 'school' ? 1 : 0);
+    if (target.startsWith('date:')) {
+      const id = target.slice(5);
+      if (r.education.some(e => e.id === id)) return open(2, id, 'select');
+      return open(r.projects.some(w => w.id === id) ? 5 : 4, id + '-a', 'select[aria-label^="Started"]');
+    }
+    if (target.startsWith('skill')) {
+      const label = r.skills.find(g => g.items.includes(target.slice(6)))?.label;
+      return open(3, label?.replace(/\W/g, ''), 'input');
+    }
+    const item = input.periods?.find(p => p.group !== 'education');
+    if (item) return open(item.group === 'projects' ? 5 : 4, item.id + '-b', '.actions button');
+    open(5, 'all', '.btn');
+  };
   // Going back into a step opens its last question, not its first
   const onward = () => (A.next ? go(step, A.next) : asks[q + 1] ? go(step, asks[q + 1].id) : go(step + 1));
   const backward = () => (A.back ? go(step, A.back) : A.id !== begin && asks[q - 1] ? go(step, asks[q - 1].id) : go(step - 1, STEPS[step - 1].asks(r).at(-1)!.id));
@@ -137,7 +189,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
                   finishParts.set(r.id, next); setPart(next);
                 }}>{label}<span aria-hidden="true">{part === id ? '−' : '+'}</span></button></h2>
                 <div id={`finish-${id}`} className="finish-content" hidden={part !== id}>
-                  {id === 'score' ? <ScorePanel resume={r} layout={layout} /> : <FinishFields r={r} set={set} part={id} />}
+                  {id === 'score' ? <ScorePanel onFix={fix} resume={r} layout={layout} /> : <FinishFields r={r} set={set} part={id} />}
                   {id === 'notes' && <>
                     <div className="fit-inline">{fit}</div>
                     <p className="hint">Your resume is saved only in this browser. Clearing your browsing data deletes it, so keep the PDF.</p>
