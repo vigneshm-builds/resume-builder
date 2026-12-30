@@ -5,7 +5,7 @@ import { renderImported } from '../src/portfolio/imported';
 import { changeDesign, fromResume, newItem, newPortfolio } from '../src/portfolio/model';
 import { students } from './student-cases';
 
-const designs = ['paradigm-shift'];
+const designs = ['paradigm-shift', 'stellar'];
 
 describe.each(designs)('%s portfolio', id => {
   const source = readFile(`public/portfolio/imported/${id}/template.html`, 'utf8');

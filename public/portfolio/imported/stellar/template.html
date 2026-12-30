@@ -1,0 +1,80 @@
+<template id="page">
+<!doctype html>
+<html lang="en" style="{{COLOURS}}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title><meta name="description" content="{{SUMMARY}}">
+<link href="{{CSS}}" rel="stylesheet">
+</head>
+<body>
+<div class="wrapper">
+  <header class="profile">
+    <div class="logo">{{PHOTO}}</div>
+    <h1{{NAME_FIELD}}>{{NAME}}</h1>
+    <p{{ROLE_FIELD}}>{{ROLE}}</p>
+  </header>
+  <nav aria-label="Sections">{{NAV}}</nav>
+  <main id="main">
+    <section id="about" class="spotlight"{{ABOUT_HIDDEN}}>
+      <div>
+        <h2{{ABOUT_TITLE_FIELD}}>{{ABOUT_TITLE}}</h2>
+        <p{{ABOUT_FIELD}}>{{ABOUT}}</p>
+        {{WORK_LINK}}
+      </div>
+      <span class="seal" aria-hidden="true">{{INITIALS}}</span>
+    </section>
+    {{SECTIONS}}
+  </main>
+  <footer>
+    <section id="contact"{{CONTACT_HIDDEN}}>
+      <h2{{CLOSING_FIELD}}>{{CLOSING}}</h2>
+      <div class="links">{{LINKS}}</div>
+    </section>
+    <a tabindex="0" href="https://html5up.net/stellar">{{CREDIT}}</a>
+  </footer>
+</div>
+</body>
+</html>
+</template>
+
+<template id="nav"><a tabindex="0" href="{{HREF}}">{{NAV_LABEL}}</a></template>
+<template id="contact-link"><a tabindex="0" href="{{HREF}}">{{ICON}} {{ADDRESS}}</a></template>
+<template id="link"><a tabindex="0" href="{{HREF}}">{{ADDRESS}}</a></template>
+<template id="photo"><img class="portrait" src="{{SRC}}" alt="{{ALT}}"></template>
+<template id="project-photo"><img class="picture" src="{{SRC}}" alt="{{ALT}}"></template>
+<template id="point"><li{{FIELD}}>{{VALUE}}</li></template>
+<template id="work-link"><a tabindex="0" class="button" href="#projects"><span{{FIELD}}>{{LABEL}}</span></a></template>
+<template id="projects">
+<section id="{{ID}}">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="features">{{ITEMS}}</div>{{ADD}}
+</section>
+</template>
+<template id="project">
+<article{{ITEM}}>
+  {{PICTURE}}
+  <p class="when"{{WHEN_FIELD}}>{{WHEN}}</p>
+<h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+<p class="org"{{ORG_FIELD}}>{{ORG}}</p>
+<ul{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+<p class="tools"{{TOOLS_FIELD}}>{{TOOLS}}</p>
+<p{{LINK_FIELD}}>{{LINK}}</p>{{GO}}
+</article>
+</template>
+<template id="section">
+<section id="{{ID}}">
+  <h2{{TITLE_FIELD}}>{{TITLE}}</h2>
+  <div class="entries">{{ITEMS}}</div>{{ADD}}
+</section>
+</template>
+<template id="item">
+<article{{ITEM}}>
+  <div><p class="when"{{WHEN_FIELD}}>{{WHEN}}</p><p{{ORG_FIELD}}>{{ORG}}</p></div>
+  <div>
+    <h3{{TITLE_FIELD}}>{{TITLE}}</h3>
+    <ul{{POINTS_HIDDEN}}>{{POINTS}}</ul>
+    <p{{TOOLS_FIELD}}>{{TOOLS}}</p>
+    <p{{LINK_FIELD}}>{{LINK}}</p>{{GO}}
+  </div>
+</article>
+</template>
