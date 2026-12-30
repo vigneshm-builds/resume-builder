@@ -1,3 +1,4 @@
+import { missingBasics } from '../src/data/advice';
 import { students } from './student-cases';
 import { fromResume } from '../src/score/input';
 import { expect, it } from 'vitest';
@@ -80,4 +81,9 @@ it('does not find short skill names inside longer words', () => {
   expect(scoreResume(input).fixes.map(f => f.category)).toEqual(['complete', 'complete', 'complete']);
   input.tools = ['C++, R'];
   expect(scoreResume(input).fixes.map(f => f.message)).toEqual([expect.stringContaining('“C”')]);
+});
+
+it('does not insist on a project when the student already describes volunteer work', () => {
+  expect(missingBasics(students.first)).toContainEqual({ text: 'Describe a class task', step: 5 });
+  expect(missingBasics({ ...students.first, positions: ['Organised a book drive for the library'] }).some(t => t.step === 5)).toBe(false);
 });
