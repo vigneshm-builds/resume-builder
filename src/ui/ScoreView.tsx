@@ -27,6 +27,9 @@ export function ScoreView({ input, text, onFix, draft, advert = '', source = 'bu
   const [checked, setChecked] = useState(draft?.checked ?? '');
   useUpdateHold(description.trim() && description !== advert ? 'Copy and clear the job description before you try the update again.' : undefined);
   const [matcher, setMatcher] = useState<Matcher | undefined>(draft?.matcher);
+  const loadMatcher = () => {
+    if (!matcher) void import('../score/match').then(setMatcher).catch(() => setLoadError(true));
+  };
   const [loadError, setLoadError] = useState(false);
   const [hidden, setHidden] = useState<string[]>(draft?.hidden ?? []);
   // Keep a temporary advert in this editor while a fix takes the student to another step.
@@ -84,11 +87,11 @@ export function ScoreView({ input, text, onFix, draft, advert = '', source = 'bu
           event.preventDefault();
           setChecked(description.trim());
           setLoadError(false);
-          if (!matcher) void import('../score/match').then(setMatcher).catch(() => setLoadError(true));
+          loadMatcher();
         }}>
           <div className="field">
             <label htmlFor={`${id}-job`}>Job description</label>
-            <textarea id={`${id}-job`} aria-describedby={`${id}-job-help`} rows={4} value={description} onChange={event => { setDescription(event.target.value); setChecked(''); setHidden([]); }} />
+            <textarea id={`${id}-job`} aria-describedby={`${id}-job-help`} rows={4} onFocus={loadMatcher} value={description} onChange={event => { setDescription(event.target.value); setChecked(''); setHidden([]); }} />
           </div>
           <button type="submit" className="btn" disabled={!description.trim()}>Check job match</button>
         </form>

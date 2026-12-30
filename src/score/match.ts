@@ -1,6 +1,9 @@
 import { CASE_SENSITIVE_TERMS, KEYWORDS, qualifications, titles } from './keywords';
 
 const WORD_EDGE = String.raw`[\p{L}\p{N}\p{M}_+#]`;
+// Compile Unicode boundaries once, not once per alias.
+const leftEdge = new RegExp(WORD_EDGE + '$', 'u');
+const rightEdge = new RegExp('^' + WORD_EDGE, 'u');
 const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function variantPattern(variant: string) {
@@ -8,7 +11,7 @@ function variantPattern(variant: string) {
   const short = variant.length <= 2 ? String.raw`(?<![\p{L}\p{N}]\.)` : '';
   const suffix = variant === 'Go' ? String.raw`(?![ \p{Pd}](?:[Kk]arts?|[Tt]o|[Aa]head|[Ll]ive|[Tt]hrough|[Oo]ver)\b)` : variant === 'R' ? String.raw`(?! *& *D\b)` : '';
   const prefix = variant === 'ML' ? String.raw`(?<!\d )` : '';
-  return new RegExp(`${short}${prefix}(?<!${WORD_EDGE})${phrase}(?!${WORD_EDGE})${suffix}`, CASE_SENSITIVE_TERMS.has(variant) ? 'gu' : 'giu');
+  return new RegExp(`${short}${prefix}${phrase}${suffix}`, CASE_SENSITIVE_TERMS.has(variant) ? 'gu' : 'giu');
 }
 
 const token = /[\p{L}\p{N}\p{M}_+#]+/gu;
@@ -68,7 +71,12 @@ function meansSkill(variant: string, text: string, start: number, end: number) {
 
 function hits(text: string, variant: { name: string; pattern: () => RegExp }) {
   // matchAll uses its own search position, so repeating the same comparison gives the same result.
-  return [...text.matchAll(variant.pattern())].filter(match => meansSkill(variant.name, text, match.index, match.index + match[0].length));
+  return [...text.matchAll(variant.pattern())].filter(match => {
+    const start = match.index, end = start + match[0].length;
+    // Include both halves of a possible supplementary character.
+    return !leftEdge.test(text.slice(Math.max(0, start - 2), start)) &&
+      !rightEdge.test(text.slice(end, end + 2)) && meansSkill(variant.name, text, start, end);
+  });
 }
 
 function normalise(text: string) {
@@ -79,6 +87,7 @@ function normalise(text: string) {
 function compare(resumeText: string, description: string, spans: Span[] = []): { matched: string[]; missing: string[] } {
   const job = normalise(description), resume = normalise(resumeText);
   const tokens = new Set(job.toLowerCase().match(token));
+  const resumeTokens = new Set(resume.toLowerCase().match(token));
   const mentions = [...tokens].flatMap(key => (index.get(key) ?? []).flatMap(entry =>
     hits(job, entry.variant).map(m => ({ entry, start: m.index, end: m.index + m[0].length })),
   ));
@@ -92,7 +101,7 @@ function compare(resumeText: string, description: string, spans: Span[] = []): {
     if (degrees.has(word)) spans.push({ word, start: mention.start, end });
     if (seen.has(word)) continue;
     seen.add(word);
-    const found = variants.some(variant => hits(resume, variant).length > 0);
+    const found = variants.some(variant => resumeTokens.has(variant.first) && hits(resume, variant).length > 0);
     (found ? matched : missing).push(word);
   }
   return { matched, missing };

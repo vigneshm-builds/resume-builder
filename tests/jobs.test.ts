@@ -12,6 +12,7 @@ it('recognises forms without matching parts of longer words', () => {
     expect(matchJob('Invoiced customers', form).matched).toEqual(['Invoicing']);
   }
   expect(matchJob('', 'reinvoiced').missing).toEqual([]);
+  expect(matchJob('', 'தமிழ்invoice invoiceதமிழ் 𐐀invoice').missing).toEqual([]);
 });
 
 it('asks only about outstanding requirements', () => {
@@ -131,4 +132,3 @@ for (const [name, rows] of Object.entries({ first, late })) {
     expect(extra).toBeLessThanOrEqual(name === 'first' ? 0 : 2);
   });
 }
-
