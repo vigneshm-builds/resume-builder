@@ -283,6 +283,14 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument, worker?: Insta
     return !marginLabel && /\p{L}/u.test(text) && !isDateLabel(text) && !/@|(?:www\.|https?:\/\/)/i.test(text);
   });
   const body = content.filter(p => p.x1 - p.x0 > 65 && p.words.length > 1 && !isHeading(textAt.get(p)!));
+  // Two named sections can start level with each other, even if neither has six lines at the same indent.
+  const sectionPairs = pieces.filter(p => p.n > 0 && isHeading(textAt.get(p)!) && p.x0 > L + width * .24);
+  if (sectionPairs.some(right => {
+    const left = pieces.find(p => p.line === right.line && p.x1 + 4 * p.em < right.x0 && isHeading(textAt.get(p)!));
+    if (!left) return false;
+    const under = body.filter(p => p.y < right.y && p.y > right.y - 15 * right.em);
+    return lineCount(under.filter(p => p.x1 + 3 < right.x0)) >= 2 && lineCount(under.filter(p => p.x0 >= right.x0 - 2)) >= 2;
+  })) throw new CannotEdit('columns');
   const hasColumns = (start: number, right: Piece[], sidebar = false) => {
     if (lineCount(right) < 6) return false;
     const top = Math.max(...right.map(q => q.y)), bottom = Math.min(...right.map(q => q.y));

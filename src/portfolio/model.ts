@@ -48,7 +48,7 @@ export function fromResume(resume: Resume, into: Portfolio = newPortfolio()): Po
     name: clean(b.name), role: clean(b.role), about: clean(r.objective), email: clean(b.email), linkedin: link(b.linkedin), github: link(b.github), site: link(b.site),
     projects: r.projects.map(work), experience: r.experience.map(work),
     skills: r.skills.map(g => newItem({ title: clean(g.label), points: g.items })),
-    education: r.education.map(e => newItem({ title: clean(e.degree), org: [clean(e.school), clean(e.place)].filter(Boolean).join(', '), when: formatRange(e.start, e.end), points: cleanList([formatScore(e.score)]) })),
+    education: r.education.map(e => newItem({ title: clean(e.degree), org: [clean(e.school), clean(e.place)].filter(Boolean).join(', '), when: formatRange(e.start, e.end), points: cleanList([formatScore(e.score), ...(e.bullets ?? [])]) })),
     awards: [...r.achievements, ...r.positions, ...r.certifications].map(t => newItem({ title: t })),
   };
 }

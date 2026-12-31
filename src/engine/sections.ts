@@ -42,7 +42,7 @@ export function buildSections(resume: Resume, style: Style): Section[] {
   const list = (items: string[]): Block[] => (items.length ? [{ kind: 'bullets', items }] : []);
   const education = (): Block[] => {
     if (!r.education.length) return [];
-    if (style.academicsTable) return [{
+    if (style.academicsTable && !r.education.some(e => e.bullets?.length)) return [{
       kind: 'table',
       rows: [['Qualification', 'Institution', 'Year', 'Score'], ...r.education.map(e => [
         clean(e.degree), [clean(e.school), clean(e.place)].filter(Boolean).join(', '), formatRange('', e.end || e.start), score(e.score).replace(/^CGPA: (.*)\/10$/, '$1 CGPA'),
@@ -51,7 +51,7 @@ export function buildSections(resume: Resume, style: Style): Section[] {
     return r.education.map(e => ({
       kind: 'entry', title: clean(e.degree) || clean(e.school), right: { text: formatRange(e.start, e.end) },
       sub: clean(e.degree) ? [clean(e.school), clean(e.place)].filter(Boolean).join(', ') : clean(e.place),
-      subRight: { text: score(e.score) }, bullets: [], mid: clean(e.degree) ? clean(e.school) : '', rest: clean(e.place),
+      subRight: { text: score(e.score) }, bullets: e.bullets ?? [], mid: clean(e.degree) ? clean(e.school) : '', rest: clean(e.place),
     }));
   };
   const make: Record<SectionId, () => { title: string; blocks: Block[] }> = {
