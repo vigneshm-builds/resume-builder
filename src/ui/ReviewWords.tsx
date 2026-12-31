@@ -21,10 +21,10 @@ export default function ReviewWords({ groups, close, reason }: { groups: Group[]
   }
   return createPortal(<dialog ref={dialog} className="word-review" aria-labelledby="review-title" onCancel={close}>
     <header><h2 id="review-title">Check your words</h2><button className="btn" onClick={close}>Back</button></header>
-    <p>{reason} Your original stays unchanged. Check the order and links. The new template replaces headings and bullet symbols. Pictures are left out. To move part of a section, place the cursor there and choose Split at cursor. The rest moves to Please check.</p>
-    {['Found', 'Please check'].map((title, index) => {
+    <p>{reason} Your PDF stays as it is. Read each box once. To move part of one, tap where it should break and choose Split at cursor. Pictures are left out.</p>
+    {['Please check', 'Found'].map((title, index) => {
       const fields = rows.map((g,i) => {
-        if (g.uncertain !== !!index) return null;
+        if (g.uncertain !== !index) return null;
         const update = (patch: Partial<Group>) => { set(rows.map((v,j) => i === j ? {...g,...patch} : v)); warn(''); };
         function split() {
           const field = document.getElementById('words-' + i) as HTMLTextAreaElement;

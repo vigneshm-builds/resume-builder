@@ -183,6 +183,7 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
           </div>
           {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}</p>}
         </div>}
+        {last && layout?.state === 'over' && <div className="finish-over">{fit}</div>}
         {last && todo.length > 0 && <div className="todo todo-finish"><p>Before you send it</p><ul>{todo.map(t => <li key={t.text}><button type="button" className="link" onClick={() => go(t.step)} aria-label={t.text}>{t.text.replace(/^Add your /, 'Add ').replace('phone number', 'phone')}</button></li>)}</ul></div>}
         {last && <section className="finish" aria-label="Finish options">
           <div className="finish-options">
@@ -195,7 +196,7 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
                 <div id={`finish-${id}`} className="finish-content" hidden={part !== id}>
                   {id === 'version' ? <JobVersion resume={r} /> : id === 'score' ? <ScorePanel draft={draft} onFix={fix} resume={r} layout={layout} /> : <FinishFields r={r} set={set} part={id} />}
                   {id === 'notes' && <>
-                    <div className="fit-inline">{fit}</div>
+                    {layout?.state !== 'over' && <div className="fit-inline">{fit}</div>}
                     <p className="hint">Your resume is saved only in this browser. Clearing your browsing data deletes it, so keep the PDF.</p>
                   </>}
                 </div>

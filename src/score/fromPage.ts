@@ -68,8 +68,8 @@ function nameIn(page: Page, header: Section | undefined, hasHeading: boolean, ha
 
 export const blockText = (block: Block) => clean(block.text);
 export const rowText = (row: Block[]) => row.map(blockText).filter(Boolean).join(' | ');
-const schoolWord = /\b(?:college|university|school|institute|institution|vidy[aá]laya|vidyapeeth|polytechnic|vidyapith|iit|nit|iiit|bits)\b/i;
-const degreeWord = /^(?:class\s+(?:\d{1,2}|[ivx]+)\b|(?:10th|12th|[bm]\.?\s*(?:tech|sc|com|pharm|arch|des|ed|eng|e|a|s|b[as]|c[as])|p\.?h\.?d|l\.?l\.?[bm]|p\.?g\.?d\.?m|hsc|sslc|ssc|cbse|icse|diploma|bachelor|master|secondary|higher secondary)(?!\p{L}))/iu;
+export const schoolWord = /\b(?:college|university|school|institute|institution|vidy[aá]laya|vidyapeeth|polytechnic|vidyapith|iit|nit|iiit|bits)\b/i;
+export const degreeWord = /^(?:class\s+(?:\d{1,2}|[ivx]+)\b|(?:10th|12th|[bm]\.?\s*(?:tech|sc|com|pharm|arch|des|ed|eng|e|a|s|b[as]|c[as])|p\.?h\.?d|l\.?l\.?[bm]|p\.?g\.?d\.?m|hsc|sslc|ssc|cbse|icse|diploma|bachelor|master|secondary|higher secondary)(?!\p{L}))/iu;
 export const metric = /^(?:\d{4}\b|(?:cgpa|gpa|score|grade|marks|percentage)\b|[\d.,]+\s*(?:%|\/\s*\d|cgpa\b))/i;
 export const divider = /\s*(?:[,|;]|\s[–—-]\s)\s*/;
 const degreeHeader = /^(?:degree|course|qualification|exam(?:ination)?|programme?|level)$/i;

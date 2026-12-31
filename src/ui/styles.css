@@ -353,6 +353,7 @@ fieldset:disabled { opacity: .5; }
 .finish { display: grid; gap: 1.125rem; margin-top: 2rem; }
 .todo { padding: 1rem 1.125rem .5rem; background: var(--amber-tint); border-radius: var(--r); }
 .todo p { font-weight: 650; }
+.finish-over { margin-top: 1rem; }
 .todo-finish { margin-top: 1rem; padding-block: .75rem .25rem; }
 .todo-finish ul { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
 .fit { font-size: 1rem; }
