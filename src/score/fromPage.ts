@@ -29,11 +29,12 @@ function rowWords(page: Page, row: Row) {
     return { text: glyphs.map(glyph => glyphText(page, glyph)).join(''), em: glyphs[0]?.em ?? row.em };
   }).filter(word => word.text);
 }
+export const printedRow = (page: Page, row: Row) => rowWords(page, row).map(word => word.text).join(' ');
 
 function readingLines(page: Page) {
   const rows = page.blocks.flatMap(block => block.rows.map((row, i) => ({
     y: row.y, em: row.em, x: row.gl[0]?.x ?? block.x0,
-    text: rowWords(page, row).map(word => word.text).join(' '), dot: i === 0 && isDot(block),
+    text: printedRow(page, row), dot: i === 0 && isDot(block),
   }))).filter(row => row.text).sort((a, b) => b.y - a.y || a.x - b.x);
   const lines: (typeof rows)[] = [];
   for (const row of rows) {

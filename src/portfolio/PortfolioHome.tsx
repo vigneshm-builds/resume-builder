@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { clean } from '../data/model';
 import { SAMPLES } from '../data/samples';
 import { keepStorage, store } from '../data/store';
-import { useUpdateHold } from '../ui/fields';
+import { Field, useUpdateHold } from '../ui/fields';
 import { Room, Steps, useLook } from '../ui/Room';
 import { SavedPortfolios } from '../ui/SavedPortfolios';
 import { pdfProblem } from '../ui/Upload';
@@ -10,6 +10,7 @@ import { DesignChooser } from './DesignChooser';
 import { rack } from './designRack';
 import { DESIGNS, designById, swatch } from './designs';
 import { LivePreview, type Size } from './LivePreview';
+import { courseFromDegrees, jobSuggestions } from './jobTitles';
 import { fromResume, type Portfolio } from './model';
 import { canUseWebsiteWords, existingWebsite, forDesign, fromSavedPdf, fromSavedResume, fromUploadedResume, nameNeeded } from './resumeSource';
 import { greeting, portfolios } from './store';
@@ -34,13 +35,17 @@ export function PortfolioHome({ look: asked, resumeId = '', pdfId = '', sourceMo
   const [error, setError] = useState('');
   const [unavailable, setUnavailable] = useState(false);
   const [another, setAnother] = useState(false);
+  const [role, setRole] = useState('');
+  const roleQuestion = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null), opening = useRef(false);
   const { look, close } = useLook('#/portfolio/look');
   const known = DESIGNS.some(d => d.id === asked), design = designById(known ? asked! : DESIGNS[0].id);
   const [tint, setTint] = useState(''), colours = design.colours.find(c => c.id === tint) ?? design.colours[0];
   const p = useMemo(() => forDesign(source, design.id, colours.id), [source, design, colours]);
   const existing = source && existingWebsite(source, saved);
-  const invalid = unavailable || (!!source && !canUseWebsiteWords(source));
+  const invalid = unavailable || (!!source && !source.pdfSource && !canUseWebsiteWords(source));
+  const course = (source?.resume && store.get(source.resume)?.branch) || courseFromDegrees(source?.education.map(e => e.title) ?? []);
+  const suggestions = jobSuggestions(course);
 
   useUpdateHold(busy || saving ? 'Finish opening your resume or website, then try the update again.' : sourceMode === 'upload' && uploaded ? 'Finish making your website before updating, or upload the PDF again after the update.' : undefined);
   useEffect(() => {
@@ -55,7 +60,7 @@ export function PortfolioHome({ look: asked, resumeId = '', pdfId = '', sourceMo
     setUnavailable(false);
     setSelected(id);
     setAnother(false);
-    setError(next && !canUseWebsiteWords(next) ? nameNeeded : '');
+    setError(next && !next.pdfSource && !canUseWebsiteWords(next) ? nameNeeded : '');
   }
 
   useEffect(() => {
@@ -102,8 +107,14 @@ export function PortfolioHome({ look: asked, resumeId = '', pdfId = '', sourceMo
     else setError('This resume is no longer saved on this device. Choose another resume.');
   }
 
-  async function startDesign() {
+  async function startDesign(chosenRole?: string) {
     if (opening.current || busy || invalid || checking) return;
+    if (chosenRole === undefined && source && source !== student && !p.role.trim()) {
+      setRole('');
+      roleQuestion.current?.showModal();
+      return;
+    }
+    roleQuestion.current?.close();
     opening.current = true;
     setSaving(true);
     try {
@@ -111,7 +122,7 @@ export function PortfolioHome({ look: asked, resumeId = '', pdfId = '', sourceMo
       if (already && !another) { setSaved(list => [already, ...list.filter(item => item.id !== already.id)]); return; }
       if (p.pdfSource) greeting.text = 'Filled from your PDF. Read through the page once to check that the words are in the right places.';
       keepStorage();
-      await portfolios.save(p);
+      await portfolios.save(chosenRole === undefined ? p : { ...p, role: chosenRole.trim() });
       location.hash = `#/portfolio/${p.id}`;
     } finally { opening.current = false; setSaving(false); }
   }
@@ -146,7 +157,7 @@ export function PortfolioHome({ look: asked, resumeId = '', pdfId = '', sourceMo
             <button type="button" className="link" aria-pressed={source === null} disabled={busy || saving} onClick={() => { selectSource('source=empty'); setChooseResume(false); }}>Start empty</button>
           </div>
           {error && <p className="error" role="alert">{error} {invalid && selected && <a href={`#/edit/${selected}/2/name`}>Edit my resume</a>}</p>}
-          {!error && source !== student && <p className="hint" role="status">{source ? <>Previewing with <b>{source.name}</b>’s words.</> : 'Previewing an empty website.'}</p>}
+          {!error && source !== student && <p className="hint" role="status">{source?.name ? <>Previewing with <b>{source.name}</b>’s words.</> : source ? 'Previewing with the words from your PDF.' : 'Previewing an empty website.'}</p>}
           {previousWebsite}
         </section>
         <DesignChooser words={source !== student && !invalid ? source ?? forDesign(null, design.id, colours.id) : undefined} selected={design.id} onSelect={d => look(d.id)} always />
@@ -160,6 +171,14 @@ export function PortfolioHome({ look: asked, resumeId = '', pdfId = '', sourceMo
           <button type="button" className="btn primary" disabled={checking || busy || saving || invalid || !!(existing && !another)} onClick={() => void startDesign()}>{saving ? 'Opening…' : 'Use this design'}</button>
         </div>
         <LivePreview p={p} size={size} name={design.name} />
+        <dialog className="role-question" ref={roleQuestion} aria-labelledby="portfolio-role-question">
+          <form onSubmit={e => { e.preventDefault(); void startDesign(role); }}>
+            <h2 id="portfolio-role-question">Which job do you want?</h2>
+            <Field label="Job title (optional)" value={role} onChange={value => setRole(value.slice(0, 72))} />
+            {suggestions && <div className="actions" aria-label="Suggestions for your course">{suggestions.map(title => <button key={title} className="chip" type="button" aria-pressed={role === title} onClick={() => setRole(title)}>{title}</button>)}</div>}
+            <div className="actions"><button className="btn primary" type="submit" disabled={!role.trim()}>Continue</button><button className="btn" type="button" onClick={() => void startDesign('')}>Skip</button></div>
+          </form>
+        </dialog>
         <div className="stand-tools">
           <div className="modes" role="group" aria-label="Screen size"><button type="button" aria-pressed={size === 'computer'} onClick={() => setSize('computer')}>Computer</button><button type="button" aria-pressed={size === 'phone'} onClick={() => setSize('phone')}>Phone</button></div>
           <div className="dots" role="radiogroup" aria-label="Colours">{design.colours.map(c => <label key={c.id} title={c.name}><input type="radio" className="sr" name="look-colours" aria-label={c.name} checked={c.id === colours.id} onChange={() => setTint(c.id)} /><span aria-hidden="true">{swatch(c).slice(0, 4).map((v, i) => <i key={i} style={{ background: v }} />)}</span></label>)}</div>

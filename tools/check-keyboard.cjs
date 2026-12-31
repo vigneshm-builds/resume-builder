@@ -134,6 +134,8 @@ async function run(page) {
   await key('Space');
   if (+w < 1024) await at('dialog.stand[open]').waitFor();
   await activate(at('.stand-bar .primary'));
+  await page.getByRole('heading', { name: 'Which job do you want?' }).waitFor();
+  await activate(button('Skip'));
   await at('.studio iframe').waitFor();
   await audit(page, 'studio');
   await activate(button('Details'));

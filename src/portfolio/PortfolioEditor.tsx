@@ -6,7 +6,7 @@ import { Icon } from '../ui/icons';
 import { CurrentDesignChooser } from './DesignChooser';
 import { designById, swatch } from './designs';
 import { keepInside, makeEditable, type Action } from './edit';
-import { addItem, addPoint, changeDesign, moveItem, refill, removeItem, setImage, setText, shift, type Portfolio } from './model';
+import { addItem, addPoint, changeDesign, itemFilled, moveItem, refill, removeItem, setImage, setText, shift, type Portfolio, type SectionKey } from './model';
 import { smallPicture } from './picture';
 import { load, useSite } from './page';
 import { Publish } from './Publish';
@@ -22,6 +22,8 @@ export function PortfolioPage({ id }: { id: string }) {
 }
 
 type Saved = 'saved' | 'saving' | 'kept';
+const pdfDetails = [['name', 'name'], ['role', 'job title'], ['email', 'email'], ['about', 'summary']] as const;
+const pdfSections: SectionKey[] = ['education', 'skills', 'projects', 'experience'];
 function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const [p, setP] = useState(initial), latest = useRef(initial), [saved, setSaved] = useState<Saved>('saved');
   /** The page is drawn again only when its parts change, not on every letter */
@@ -31,6 +33,8 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
   const design = designById(p.design);
   const { html, failed, retry } = useSite(shown, editing);
   const [tab, setTab] = useState<'design' | 'details' | 'parts'>(matchMedia('(max-width: 63.99rem)').matches ? 'details' : 'design');
+  const missingDetails = initial.pdfSource ? pdfDetails.filter(([key]) => !p[key].trim()) : [];
+  const missingSections = initial.pdfSource ? pdfSections.filter(key => !p[key].some(itemFilled)) : [];
 
   const save = useCallback(async () => {
     const now = latest.current, ok = await portfolios.save(now);
@@ -69,6 +73,18 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
     focus.current = '';
   };
   const look = (edit: boolean) => { place.current = frame.current?.contentWindow?.scrollY ?? 0; setShown(latest.current); setEditing(edit); if (!edit) window.scrollTo({ top: 0, behavior: 'instant' }); };
+  const fillDetail = (key: typeof pdfDetails[number][0]) => {
+    setTab('details');
+    requestAnimationFrame(() => document.getElementById(`portfolio-${key}`)?.focus());
+  };
+  const fillSection = (s: SectionKey) => {
+    const now = latest.current;
+    const existing = now[s].find(item => !itemFilled(item));
+    if (!existing) { act.current({ do: 'add', section: s, id: '' }); return; }
+    const first = frame.current?.contentDocument?.querySelector<HTMLElement>(`[data-edit="${s}.${CSS.escape(existing.id)}.title"]`);
+    first?.focus();
+    first?.scrollIntoView({ block: 'center' });
+  };
 
   const takePicture = async (f: File) => {
     const id = pictureFor.current;
@@ -113,9 +129,17 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
       </main>
       <aside className="panel" data-scroll-place="panel" aria-label="Change your portfolio">
         <div className="modes" role="group" aria-label="What to change">{([['design', 'Design'], ['details', 'Details'], ['parts', 'Parts']] as const).map(([id, name]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>{name}</button>)}</div>
+        {editing && (missingDetails.length > 0 || missingSections.length > 0) && <details className="missing-pdf-parts">
+          <summary>Missing from your PDF</summary>
+          <div className="actions">
+            {missingDetails.map(([key, label]) => <button className="chip" key={key} type="button" onClick={() => fillDetail(key)}>Add {label}</button>)}
+            {missingSections.map(key => <button className="chip" key={key} type="button" onClick={() => fillSection(key)}>Add {p.titles[key].toLowerCase()}</button>)}
+          </div>
+        </details>}
         {tab === 'details' && <section onBlur={() => { if (shown !== latest.current) change(latest.current); }}>
-          <Field label="Name" value={p.name} onChange={name => change({ ...latest.current, name }, { draw: false })} />
-          <Field label="Role" value={p.role} onChange={role => change({ ...latest.current, role }, { draw: false })} />
+          <Field inputId="portfolio-name" label="Name" value={p.name} onChange={name => change({ ...latest.current, name }, { draw: false })} />
+          <Field inputId="portfolio-role" label="Role" value={p.role} onChange={role => change({ ...latest.current, role }, { draw: false })} />
+          {initial.pdfSource && <Field inputId="portfolio-about" area label="Summary" value={p.about} onChange={about => change({ ...latest.current, about }, { draw: false })} />}
         </section>}
         <p className="hint">Click or tab to words to edit them.</p>
         {tab === 'design' && <><section><h2>Design</h2>
@@ -134,7 +158,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
             {p.photo && <button type="button" className="btn" onClick={() => change(setImage(latest.current, 'photo', ''), { undo: 'Removed your photo' })}>Remove</button>}</div>
         </section>
         <section className="links-form" onBlur={() => { if (shown !== latest.current) change(latest.current); }}><h2>Your links</h2>
-          <Field label="Email" type="email" value={p.email} placeholder="name@example.com" onChange={v => change({ ...latest.current, email: v.trim() }, { draw: false })} />
+          <Field inputId="portfolio-email" label="Email" type="email" value={p.email} placeholder="name@example.com" onChange={v => change({ ...latest.current, email: v.trim() }, { draw: false })} />
           {link('linkedin', 'LinkedIn', 'linkedin.com/in/your-name')}{link('github', 'GitHub', 'github.com/your-name')}{link('site', 'Another website', 'example.com')}
           <Field label="Phone" type="tel" value={p.phone} hint="Anyone on the internet can see this. Leave it empty unless you want calls." onChange={v => change({ ...latest.current, phone: v }, { draw: false })} />
         </section>

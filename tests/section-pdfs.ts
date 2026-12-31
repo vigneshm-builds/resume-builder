@@ -46,7 +46,7 @@ export const late: SectionCase[] = [
   ['Hospitality', 'Professional Practice', 'Personal Projects', 'Co-curricular Activities', 'Reception Trainee', 'College Open Day'],
 ];
 
-export async function fictionalPdf(spec: SectionCase, index: number) {
+export async function fictionalPdf(spec: SectionCase, index: number, role = '') {
   const [course, work, project, last, job, workSample] = spec;
   const style = styles[index % styles.length], doc = await PDFDocument.create(), page = doc.addPage([595, 842]);
   const body = await doc.embedFont(style.face), bold = await doc.embedFont(style.bold);
@@ -64,6 +64,7 @@ export async function fictionalPdf(spec: SectionCase, index: number) {
     next('• ' + detail, body, 48);
   };
   line(index % 2 ? 'Jane Miller' : 'Aswin', bold, 19);
+  if (role) next(role);
   next('student@example.com');
   y -= style.gap;
   const linked = (text: string, x: number, url: string) => {

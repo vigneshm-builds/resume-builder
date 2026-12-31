@@ -1,10 +1,10 @@
 import { entryTitle, isDot, sections, subs, titles, type Entry } from '../pdf/entries';
 import { isDateLabel, type Block, type Page } from '../pdf/read';
-import { blockText, divider, fromPage, metric, readEducation, rowText, skillLabel, skillLists, splitSkills } from '../score/fromPage';
+import { blockText, divider, fromPage, metric, printedRow, readEducation, rowText, skillLabel, skillLists, splitSkills } from '../score/fromPage';
 import { newItem, newPortfolio, type Item, type Portfolio } from './model';
+import { printedTitle } from './jobTitles';
 
 const toolsLabel = /^(?:tech(?:nolog(?:y|ies))?(?: stack| used)?|tools?(?: used)?|stack|built with|skills used)\s*:\s*/i;
-const jobWord = /\b(?:developer|engineer|student|designer|analyst|scientist|manager|architect|consultant|administrator|tester|programmer|writer|teacher|graduate)\b/i;
 const linkWord = /^(?:link|github|git|code|source(?: code)?|demo|live(?: demo| link)?|website|view|certificate|report)$/i;
 const tidy = (s: string) => s.replace(/^[\s|,;:–—-]+|[\s|,;:–—-]+$/g, '');
 
@@ -18,8 +18,11 @@ export function fromPdf(page: Page, into: Portfolio = newPortfolio()): Portfolio
     linkedin: find(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[\w%-]+/i), github: find(/(?:https?:\/\/)?(?:www\.)?github\.com\/[\w-]+(?![\w/-]*\/[\w.-])/i),
     projects: [], experience: [], skills: [], education: [], awards: [],
   };
-  const header = all.find(s => !s.head)?.rows.slice(0, 5).flat().map(blockText) ?? [];
-  p.role = header.find(t => t !== p.name && t.length < 60 && !/[@\d]/.test(t) && jobWord.test(t)) ?? '';
+  const header = all.find(s => !s.head)?.rows.slice(0, 6).flat().flatMap(b => b.rows)
+    .map(row => ({ text: printedRow(page, row), y: row.y, linked: row.gl.some(g => g.link >= 0) })) ?? [];
+  const nameY = header.find(row => row.text === p.name)?.y;
+  p.role = nameY === undefined ? '' : header.filter(row => row.y <= nameY && nameY - row.y < 44 && row.text !== p.name && !row.linked)
+    .sort((a, b) => b.y - a.y).map(row => printedTitle(row.text)).find(Boolean) ?? '';
 
   const inside = (e: Entry) => e.rows.flat().flatMap(b => b.links).map(i => page.links[i]?.url ?? '').find(u => /^https?:/i.test(u)) ?? '';
   const entry = (e: Entry, project: boolean): Item | null => {

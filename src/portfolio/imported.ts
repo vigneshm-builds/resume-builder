@@ -128,7 +128,8 @@ export function renderImported(p: Portfolio, source: string, { root, edit = fals
     NAME: esc(edit ? p.name : title), NAME_FIELD: field('name', title, 'Your name'),
     ACCENT_NAME: edit || words.length < 2 ? esc(title) : esc(words.slice(0, -1).join(' ')) + ' <span>' + esc(words.at(-1)!) + '</span>',
     INITIALS: esc(initials), INITIALS_HIDDEN: initials ? '' : ' hidden', GREETING_HIDDEN: p.name || edit ? '' : ' hidden',
-    ROLE: esc(p.role), ROLE_FIELD: field('role', p.role, 'What you do'),
+    ROLE: esc(p.role), ROLE_FIELD: !edit && !p.role.trim() ? ' hidden' : field('role', p.role, 'What you do'),
+    ROLE_CONTACT_HIDDEN: !edit && !p.role.trim() && !email ? ' hidden' : '',
     INTRO: esc(intro), INTRO_FIELD: field('intro', intro, 'Greeting'),
     ABOUT_TITLE: esc(aboutTitle), ABOUT_TITLE_FIELD: field('aboutTitle', aboutTitle, 'About heading'),
     WORK_LINK: showAbout && showProjects && (workLink || edit) && fragments.has('work-link')
