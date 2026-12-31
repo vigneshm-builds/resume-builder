@@ -13,8 +13,9 @@ export function matchEdits(p: Page, saved: Edits, was: Was): { edits: Edits; los
   const e: Edits = { ...saved, entries: saved.entries ?? [] };
   const to = new Map<number, number>();
   for (const id of touched(e)) {
-    if (p.blocks.find(b => b.id === id)?.text === was[id]) { to.set(id, id); continue; }
-    const same = p.blocks.filter(b => b.text === was[id]); if (same.length === 1) to.set(id, same[0].id);
+    const sameText = (b: Page['blocks'][number]) => was[id] !== undefined && (b.text === was[id] || b.priorText === was[id]);
+    if (p.blocks.some(b => b.id === id && sameText(b))) { to.set(id, id); continue; }
+    const same = p.blocks.filter(sameText); if (same.length === 1) to.set(id, same[0].id);
   }
   const lost = touched(e).filter(id => !to.has(id)).length;
   return { lost, edits: {
