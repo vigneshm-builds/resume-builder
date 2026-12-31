@@ -1,0 +1,8 @@
+.word-review { margin:auto; border:1px solid var(--edge); border-radius:10px; color:var(--ink); width:min(40rem,96vw); max-height:94dvh; padding:0 1rem; }
+.word-review::backdrop { background:#1c232c80; }
+.word-review header,.word-review footer { position:sticky; background:white; padding:.75rem 0; display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.word-review header { top:0; }
+.word-review footer { bottom:0; flex-wrap:wrap; }
+.word-review section,.word-review h3 { border-top:1px solid var(--edge); padding:1rem 0; }
+.word-review textarea,.word-review select { width:100%; display:block; padding:.55rem; margin:.4rem 0; border:1px solid var(--soft); border-radius:10px; font:inherit; color:inherit; background:white; }
+.word-review select { min-height:44px; }

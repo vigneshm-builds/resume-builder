@@ -9,7 +9,7 @@ import type { Block, Page } from '../pdf/read';
 import type { Edits, Result } from '../pdf/write';
 import { FileScorePanel } from './FileScorePanel';
 import { Icon } from './icons';
-import { pdfProblem } from './Upload';
+import { pdfProblem, UseWords } from './Upload';
 import { StorageWarning } from './StorageWarning';
 
 /** New sections that are only a list of lines */
@@ -307,8 +307,8 @@ export function FileEditor({ id }: { id: string }) {
       <main className="work" data-scroll-place="work">
         <div className="turn">
           <h1 ref={heading} tabIndex={-1}>Edit your PDF</h1>
-          <p className="lead">Change any words. The design stays the same and the lines below move to make room.</p>
-          <div className="actions pdf-site"><a className="btn" tabIndex={0} href={websiteRoom('pdf', id)} onClick={() => void flush()}>Make a website</a></div>
+          <p className="lead">Edit this PDF and keep its design.</p>
+          <div className="actions pdf-site"><a className="btn" tabIndex={0} href={websiteRoom('pdf', id)} onClick={() => void flush()}>Make a website</a>{out && current && <UseWords bytes={out.bytes} />}</div>
           {rows.map((g, i) => fold('original-' + i, g.head ? edits.text[g.head.id] || plain(g.head) : i ? 'Section ' + (i + 1) : 'Contact details',
             <section className="pdf-lines" key={g.head?.id ?? `t${i}`}>
               {g.head && <div className="pdf-head">{edits.gone.includes(g.head.id) ? null : one(g.head)}</div>}
