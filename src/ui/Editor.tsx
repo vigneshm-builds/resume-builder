@@ -17,7 +17,8 @@ const fileName = (r: Resume) => `${clean(r.basics.name).replace(/[^\p{L}\p{N}]+/
 
 const finishParts = new Map<string, 'version' | 'template' | 'score' | 'notes' | ''>();
 
-export function Editor({ initial, step, ask }: { initial: Resume; step: number; ask: string }) {
+export function Editor({ initial, step: requested, ask }: { initial: Resume; step: number; ask: string }) {
+  const step = Math.min(Math.max(requested, 0), STEPS.length - 1);
   const [r, setR] = useState(initial), [saveStatus, setSaveStatus] = useState<SaveStatus>(() => store.failure(initial.id) ?? 'saved'), [busy, setBusy] = useState(false), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null);
   const { layout, fonts, failed, retry, updating } = useLayout(r), dialog = useRef<HTMLDialogElement>(null), heading = useRef<HTMLHeadingElement>(null), first = useRef(true), latest = useRef(r);
   const [part, setPart] = useState(() => finishParts.get(initial.id) ?? '');
@@ -182,7 +183,7 @@ export function Editor({ initial, step, ask }: { initial: Resume; step: number; 
           </div>
           {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}</p>}
         </div>}
-        {last && todo.length > 0 && <div className="todo todo-finish"><p>Before you send it</p><ul>{todo.map(t => <li key={t.text}><button type="button" className="link" onClick={() => go(t.step)}>{t.text}</button></li>)}</ul></div>}
+        {last && todo.length > 0 && <div className="todo todo-finish"><p>Before you send it</p><ul>{todo.map(t => <li key={t.text}><button type="button" className="link" onClick={() => go(t.step)} aria-label={t.text}>{t.text.replace(/^Add your /, 'Add ').replace('phone number', 'phone')}</button></li>)}</ul></div>}
         {last && <section className="finish" aria-label="Finish options">
           <div className="finish-options">
             {([['template', 'Template'], ['score', 'Resume Strength and job match'], ['notes', 'Notes and section order'], ['version', 'Make a version for a job']] as const).map(([id, label]) => (

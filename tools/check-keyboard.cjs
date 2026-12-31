@@ -51,8 +51,8 @@ async function run(page) {
     await key('Control+a');
     await page.keyboard.type(text);
   }
-  const download = async target => {
-    await reach(target);
+  const download = async (target, reverse = false) => {
+    await reach(target, reverse);
     const [file] = await Promise.all([page.waitForEvent('download'), key('Enter')]);
     assert.equal(await file.failure(), null);
     console.log('download', file.suggestedFilename().split('.').pop());
@@ -113,7 +113,8 @@ async function run(page) {
     await download(at('.foot .primary'));
   }
   if (part === 'resume') return;
-  await page.goto(url + '#/');
+  // A file-only run is already on Home. Don't start another navigation during keyboard input.
+  if (part !== 'file') await page.goto(url + '#/');
   const doc = await PDFDocument.create(), sheet = doc.addPage();
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   for (const [i,text] of ['Aswin Kumar','aswin@example.org','PROJECTS','Library catalogue','Built a search tool for students.','SKILLS','Java, HTML, CSS'].entries()) {
@@ -125,7 +126,8 @@ async function run(page) {
   await at('.file .primary:enabled').waitFor();
   await audit(page, 'file');
   await type(at('.pdf-lines textarea'), 'Aswin Walker');
-  await download(at('.file .bar .primary'));
+  // Both download toolbars precede the edited field. Shift+Tab reaches them without leaving the page.
+  await download(at('.file .bar .primary:enabled'), engine === 'firefox');
   await page.bringToFront();
   await activate(at('.pdf-site a'));
   await at('.worlds').waitFor();
@@ -133,14 +135,14 @@ async function run(page) {
   await reach(at('.worlds input:checked'));
   await key('Space');
   if (+w < 1024) await at('dialog.stand[open]').waitFor();
-  await activate(at('.stand-bar .primary'));
+  await activate(at('.stand-bar .primary:enabled'));
   await page.getByRole('heading', { name: 'Which job do you want?' }).waitFor();
   await activate(button('Skip'));
   await at('.studio iframe').waitFor();
   await audit(page, 'studio');
   await activate(button('Details'));
   await type(at('.studio .panel input:not([type=hidden]):not([type=file])'), 'Aswin');
-  await download(button('Download website'));
+  await download(button('Download website'), engine === 'firefox');
 }
 
 (async () => {

@@ -122,11 +122,22 @@
 
 /* Keep two choices per row, with room for focus outlines and larger text. */
 @media (max-width: 40rem) {
-  .room-portfolio .worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .625rem; }
+  .room-portfolio .worlds { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .375rem; }
   .room-portfolio .worlds :is(img, .personal-preview) { margin-bottom: .125rem; }
   .room-portfolio .website-source { gap: .25rem; margin-block: .5rem; padding-bottom: .375rem; }
   .room-portfolio .design-chooser { gap: .5rem; }
-  .room-portfolio .rack-other, .room-portfolio .rack-end { margin-top: .5rem; }
-  .room-portfolio .rack { padding-bottom: .625rem; }
-  .room-portfolio .rack h1 { padding-top: .625rem; }
+  .room-portfolio .rack-other, .room-portfolio .rack-end { margin-top: .25rem; }
+  .room-portfolio .rack { padding-bottom: 0; }
+  .room-portfolio .rack h1 { padding-top: .375rem; }
+  .room-portfolio .rack .saved { padding-block: .5rem 0; }
+  .room-portfolio .rack .saved ul { margin-top: 0; }
+  .room-portfolio .rack-other { font-size: .9375rem; }
+  .room-portfolio .rack-other a { min-height: 0; padding-block: .5rem; }
+  .room-portfolio .rack h1 { font-size: 1.625rem; }
+}
+@media (max-width: 22rem) {
+  .room-portfolio .room { width: calc(100% - 1.5rem); }
+  .room-portfolio .website-source .btn { font-size: .875rem; padding-inline: .375rem; }
+  .room-portfolio .source-examples { font-size: .875rem; column-gap: .5rem; }
+  .room-portfolio .worlds { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: .875rem; }
 }

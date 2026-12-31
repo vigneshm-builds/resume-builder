@@ -20,7 +20,8 @@ export function offlineShell() {
       let writer = false;
       for (const [key, item] of Object.entries(bundle)) {
         if (item.type !== 'chunk') continue;
-        if (item.isEntry) add(key);
+        // The questions load separately from Home but must work on the first offline visit.
+        if (item.isEntry || item.facadeModuleId?.replaceAll('\\', '/').endsWith('/src/ui/Editor.tsx')) add(key);
         if (Object.keys(item.modules).some(id => id.replaceAll('\\', '/').endsWith('/src/engine/pdf.ts'))) {
           writer = true;
           add(key);
