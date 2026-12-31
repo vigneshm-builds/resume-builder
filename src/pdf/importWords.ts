@@ -1,4 +1,4 @@
-import { newEducation, newResume, newWork, uid } from '../data/model';
+import { clean, newEducation, newResume, newWork, uid } from '../data/model';
 import { printedTitle } from '../portfolio/jobTitles';
 import { headingKind } from './headings';
 import { CannotEdit } from './read';
@@ -44,6 +44,12 @@ export function ordered(items: Item[], width: number, columns: boolean): string[
   return lines(items);
 }
 
+export function splitGroup(group: Group, at: number): Group[] {
+  const before = group.text.slice(0, at).trimEnd(), after = group.text.slice(at).trimStart();
+  if (!before || !after) return [group];
+  return [{...group, text: before}, {...group, text: after, target: 'check'}];
+}
+
 export function classify(lines: string[]) {
   const groups: Group[] = [];
   const add = (heading: string, target: Target, text = '') => groups.push({ heading, target, text });
@@ -57,6 +63,9 @@ export function classify(lines: string[]) {
       body = true;
       add(line, /publications|languages|[\/&|]|\band\b/i.test(line) && !/^projects?\s*\/\s*open.source$/i.test(line)
         ? 'check' : /positions/i.test(line) ? 'positions' : targets[kind]);
+    } else if (body && /^[A-Z][A-Z &/-]{3,40}$/.test(line) && !/^(?:CGPA|GPA|SGPA)\b/.test(line)) {
+      // An unknown all-caps line may start a section. Don't attach it to the preceding job.
+      add('Unclear heading', 'check', line);
     } else if (body) {
       const g = groups.at(-1)!;
       g.text += (g.text ? '\n' : '') + line;
@@ -65,7 +74,7 @@ export function classify(lines: string[]) {
         : /^https?:\/\/\S+$/i.test(line) ? /\/github\.com\//i.test(line) ? 'github' : /\/(?:www\.)?linkedin\.com\//i.test(line) ? 'linkedin' : 'site'
         : !groups.length && /^[\p{L} .’'-]{2,55}$/u.test(line) && !/resume|curriculum vitae/i.test(line) ? 'name'
         : groups.length < 3 && printedTitle(line) ? 'role' : 'check';
-      add('Contact details', target, line);
+      add('Contact details', groups.some(g => g.target === target) ? 'check' : target, line);
     }
   }
   return groups;
@@ -110,13 +119,17 @@ export function assemble(groups: Group[]) {
   for (const {target, text} of groups) {
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
     if (target === 'omit' || !lines.length) continue;
+    if (lines.some(line => !clean(line))) throw Error('A line contains only characters the template cannot print. Edit it or choose Leave out.');
     switch (target) {
       case 'check': throw Error('Choose a place for each item under Please check, or choose Leave out.');
       case 'objective': r.objective = [r.objective,...lines].filter(Boolean).join(' '); break;
       case 'education':
         r.education.push({...newEducation(), degree: lines[0], school: lines.slice(1).join(' ')});
         break;
-      case 'skills': r.skills.push({id: uid(), label: 'Skills', items: lines}); break;
+      case 'skills':
+        if (!r.skills.length) r.skills.push({id: uid(), label: 'Skills', items: []});
+        r.skills[0].items.push(...lines);
+        break;
       case 'projects': case 'experience': {
         // Keep dates and marks in their printed lines. Structured date / score inputs reformat them.
         let entry = newWork();
