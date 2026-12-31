@@ -15,7 +15,10 @@ export function offlineShell() {
         if (paths.has(name)) return;
         paths.add(name);
         const item = bundle[name];
-        if (item?.type === 'chunk') item.imports.forEach(add);
+        if (item?.type === 'chunk') {
+          item.imports.forEach(add);
+          item.viteMetadata?.importedCss.forEach(add);
+        }
       }
       let writer = false;
       for (const [key, item] of Object.entries(bundle)) {
