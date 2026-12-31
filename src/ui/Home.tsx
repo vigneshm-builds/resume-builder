@@ -9,7 +9,7 @@ import { Offline } from './Offline';
 import { Hero } from './Hero';
 import { Upload } from './Upload';
 import { Icon } from './icons';
-import { Later, SamplePicture } from './PagePreview';
+import { Later, SamplePicture } from './SamplePicture';
 import { DesignPreview } from '../portfolio/DesignPreview';
 import { DESIGNS, designById } from '../portfolio/designs';
 import { websiteRoom } from '../portfolio/resumeSource';

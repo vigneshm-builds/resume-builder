@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && node --experimental-strip-types tools/make-font-tables.ts && vite build",
+    "fonts": "node --experimental-strip-types tools/make-font-tables.ts --write",
     "preview": "vite preview",
     "test": "vitest run",
     "studio": "node tools/studio.ts"

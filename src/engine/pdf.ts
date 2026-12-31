@@ -38,11 +38,11 @@ export async function makePdf(resume: Resume, layout: Layout, fonts: FontSet): P
   const doc = await PDFDocument.create();
   doc.registerFontkit(paddedFontkit);
   const embedded = new Map<string, PDFFont>();
-  for (const op of layout.pages.flatMap(p => p.ops)) {
-    if (op.t === 'text' && !embedded.has(op.file)) {
-      // No ligatures or kerning, so "fi" stays two letters for the software that reads it
-      embedded.set(op.file, await doc.embedFont(fonts.get(op.file).bytes, { subset: true, features: { liga: false, clig: false, kern: false, dlig: false } }));
-    }
+  const files = new Set(layout.pages.flatMap(p => p.ops.flatMap(op => op.t === 'text' ? [op.file] : [])));
+  const originals = await Promise.all([...files].map(async file => ({ file, bytes: await fonts.bytes(file) })));
+  for (const { file, bytes } of originals) {
+    // No ligatures or kerning, so "fi" stays two letters for the software that reads it
+    embedded.set(file, await doc.embedFont(bytes, { subset: true, features: { liga: false, clig: false, kern: false, dlig: false } }));
   }
   for (const { ops } of layout.pages) {
     const page = doc.addPage([PAGE.w, PAGE.h]);

@@ -11,7 +11,7 @@ import { BulletWriter, LineList } from './BulletWriter';
 import { GROUPS, groupOf, type Group } from './templateGroups';
 import { Choices, DateField, Field, useLeave, useUpdateHold } from './fields';
 import { Icon } from './icons';
-import { Later, SamplePicture } from './PagePreview';
+import { Later, SamplePicture } from './SamplePicture';
 
 /** Pass `deleted` when something is removed, to offer Undo */
 export type Update = (p: Partial<Resume>, deleted?: string) => void;

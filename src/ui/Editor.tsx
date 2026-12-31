@@ -2,6 +2,7 @@ import { branchById } from '../data/branches';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fitAdvice, missingBasics } from '../data/advice';
 import { clean, type Resume } from '../data/model';
+import { FontLoadError } from '../engine/fonts';
 import { keepStorage, store } from '../data/store';
 import type { SaveStatus } from '../data/storage';
 import { Icon } from './icons';
@@ -20,7 +21,8 @@ const finishParts = new Map<string, 'version' | 'template' | 'score' | 'notes' |
 export function Editor({ initial, step: requested, ask }: { initial: Resume; step: number; ask: string }) {
   const step = Math.min(Math.max(requested, 0), STEPS.length - 1);
   const [r, setR] = useState(initial), [saveStatus, setSaveStatus] = useState<SaveStatus>(() => store.failure(initial.id) ?? 'saved'), [busy, setBusy] = useState(false), [message, setMessage] = useState<{ bad?: boolean; text: string } | null>(null);
-  const { layout, fonts, failed, retry, updating } = useLayout(r), dialog = useRef<HTMLDialogElement>(null), heading = useRef<HTMLHeadingElement>(null), first = useRef(true), latest = useRef(r);
+  const { layout, preview, fonts, failed, retry, updating, loading } = useLayout(r), dialog = useRef<HTMLDialogElement>(null), heading = useRef<HTMLHeadingElement>(null), first = useRef(true), latest = useRef(r);
+  const [downloadFontFailed, setDownloadFontFailed] = useState(false);
   const [part, setPart] = useState(() => finishParts.get(initial.id) ?? '');
   const last = step === STEPS.length - 1, S = STEPS[step];
   // Decided when the step opens, not on every answer, or the screen would change while typing
@@ -125,7 +127,7 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
   const more = !!(A.next || asks[q + 1]), canBack = step > 0 || q > 0;
   const make = async (share: boolean) => {
     if (!layout || !fonts || updating || busy) return;
-    setBusy(true); setMessage(null);
+    setBusy(true); setMessage(null); setDownloadFontFailed(false);
     try {
       const { makePdf } = await import('../engine/pdf');
       const bytes = await makePdf(r, layout, fonts), file = new File([bytes as BlobPart], fileName(r), { type: 'application/pdf' });
@@ -136,7 +138,8 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
       setMessage({ text: `Downloaded ${file.name}` });
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setMessage({ bad: true, text: 'The PDF could not be made. If you see “Save and update”, choose it before downloading again.' });
+      if (e instanceof FontLoadError) setDownloadFontFailed(true);
+      else if ((e as Error).name !== 'AbortError') setMessage({ bad: true, text: 'The PDF could not be made. If you see “Save and update”, choose it before downloading again.' });
     } finally { setBusy(false); }
   };
   const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] });
@@ -149,7 +152,9 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
       {layout.missing.length > 0 && <p className="hint">These characters cannot be printed and were left out: {layout.missing.slice(0, 12).join(' ')}</p>}
     </div>
   );
-  const pages = failed ? <div className="page page-wait"><p>Connect to load this template’s fonts, or use Overleaf Classic offline.</p>{r.template !== 'classic' && <button type="button" className="btn" onClick={() => set({ template: 'classic', templateChosen: true })}>Use Overleaf Classic</button>}<button type="button" className="btn" onClick={retry}>Try again</button></div> : <Pages result={layout} resume={r} mark />;
+  const fontProblem = (again: () => void) => <div className="font-problem"><p role="alert">Connect to load this template’s fonts{r.template !== 'classic' ? ', or use Overleaf Classic offline.' : '.'}</p>{r.template !== 'classic' && <button type="button" className="btn" onClick={() => set({ template: 'classic', templateChosen: true })}>Use Overleaf Classic</button>}<button type="button" className="btn" onClick={again}>Try again</button></div>;
+  const drawn = preview?.layout, drawnResume = preview?.resume ?? r;
+  const pages = <>{failed && fontProblem(retry)}{(drawn || !failed) && <Pages result={drawn ?? null} resume={drawnResume} mark />}</>;
 
   return (
     <div className="editor">
@@ -182,6 +187,8 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
             {canShare && <button type="button" className="btn" disabled={!layout || updating || busy} onClick={() => make(true)}><Icon name="share" />Share</button>}
           </div>
           {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}</p>}
+          {failed ? fontProblem(retry) : downloadFontFailed && fontProblem(() => void make(false))}
+          {loading && <p className="hint" role="status">Loading the page…</p>}
         </div>}
         {last && layout?.state === 'over' && <div className="finish-over">{fit}</div>}
         {last && todo.length > 0 && <div className="todo todo-finish"><p>Before you send it</p><ul>{todo.map(t => <li key={t.text}><button type="button" className="link" onClick={() => go(t.step)} aria-label={t.text}>{t.text.replace(/^Add your /, 'Add ').replace('phone number', 'phone')}</button></li>)}</ul></div>}
@@ -215,7 +222,7 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
 
       <aside className="desk" aria-label="Your page">
         {started && fit}
-        <div className="sheet">{failed ? pages : <Pages result={layout && { ...layout, pages: layout.pages.slice(0, 1) }} resume={r} mark />}</div>
+        <div className="sheet">{failed && !last && fontProblem(retry)}{(drawn || !failed) && <Pages result={drawn ? { ...drawn, pages: drawn.pages.slice(0, 1) } : null} resume={drawnResume} mark />}</div>
       </aside>
 
       <dialog ref={dialog} className="overlay" aria-label="Your page" onClick={e => e.target === dialog.current && dialog.current.close()}>

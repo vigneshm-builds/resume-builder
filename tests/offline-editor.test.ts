@@ -16,5 +16,10 @@ it('caches the question editor and styles used by its dependencies on the first 
     'rings.js': chunk('/src/ui/rings.ts'),
   }]);
   expect(['questions.js','warning.js','warning.css','writer.js'].every(shell)).toBe(true);
+  for (const family of ['cmu', 'tinos']) for (const weight of ['400', '700', '400i']) {
+    expect(shell(`fonts/${family}-${weight}.woff2`)).toBe(true);
+    expect(shell(`fonts/${family}-${weight}-latin.woff2`)).toBe(true);
+    expect(shell(`fonts/${family}-${weight}.widths.json`)).toBe(true);
+  }
   expect(shell('rings.js')).toBe(false);
 });

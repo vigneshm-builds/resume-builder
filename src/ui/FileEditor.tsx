@@ -15,7 +15,7 @@ import { StorageWarning } from './StorageWarning';
 /** New sections that are only a list of lines */
 const LISTS = ['Certifications', 'Achievements'];
 const LOCKS = /[\ue000-\uf8ff]/, bare = (s: string) => s.replace(/^(mailto:|tel:|https?:\/\/)(www\.)?/i, '').replace(/\/$/, '').toLowerCase();
-const load = () => Promise.all([import('../pdf/open'), import('../pdf/read'), import('../pdf/write'), import('../pdf/spare')]);
+const loadWriter = () => Promise.all([import('../pdf/write'), import('../pdf/spare')]);
 type ScoredDraft = { result: Result; page: Page; overflow: number; failed?: boolean };
 
 /** The finished PDF itself, drawn on screen, so it always matches the download */
@@ -28,7 +28,7 @@ function Sheet({ page, out, active, onPick }: { page: Page; out: Result; active:
     let stop = false;
     turn.current = turn.current.then(async () => {
       if (stop) return;
-      const { loadPdfJs } = await import('../pdf/open'), js = await loadPdfJs(), task = js.getDocument({ data: out.bytes.slice(), verbosity: 0 });
+      const { loadPdfJs } = await import('../pdf/pdfjs'), js = await loadPdfJs(), task = js.getDocument({ data: out.bytes.slice(), verbosity: 0 });
       try {
         const p = await (await task.promise).getPage(1), scale = width * Math.min(devicePixelRatio || 1, 2.5) / W, view = p.getViewport({ scale }), next = document.createElement('canvas');
         next.width = Math.round(view.width); next.height = Math.round(view.height);
@@ -108,13 +108,17 @@ export function FileEditor({ id }: { id: string }) {
   useEffect(() => {
     if (!page || !edits) return;
     let stop = false;
-    const t = setTimeout(async () => {
+    const update = async () => {
       try {
-        const [, , { writePage }, { spare }] = await load(), r = await writePage(page, edits, spare);
+        const [{ writePage }, { spare }] = await loadWriter(), r = await writePage(page, edits, spare);
         if (!stop) { made.current = edits; setOut(r); setMessage(null); }
       } catch (e) { console.error(e); if (!stop) setMessage({ bad: true, text: 'The page could not be updated. If you see “Save and update”, choose it before trying again.' }); }
-    }, made.current ? 180 : 0);
-    return () => { stop = true; clearTimeout(t); };
+    };
+    // Paint the editable lines first. Warm up the writer immediately afterwards.
+    let t: ReturnType<typeof setTimeout>;
+    const frame = made.current ? 0 : requestAnimationFrame(() => { t = setTimeout(update, 0); });
+    if (!frame) t = setTimeout(update, 180);
+    return () => { stop = true; cancelAnimationFrame(frame); clearTimeout(t); };
   }, [page, edits, tick]);
   useEffect(() => {
     if (!page || !out || made.current !== edits) return;
@@ -127,7 +131,7 @@ export function FileEditor({ id }: { id: string }) {
     // The PDF writer already waits 180 ms. Read once after typing has stopped.
     const timer = setTimeout(async () => {
       try {
-        const [{ loadPdfJs }, { readPage }] = await load();
+        const [{ loadPdfJs }, { readPage }] = await Promise.all([import('../pdf/pdfjs'), import('../pdf/read')]);
         const draft = await readPage(out.bytes, await loadPdfJs());
         if (stillCurrent()) setScored({ result: out, page: draft, overflow: out.over });
       } catch {

@@ -369,6 +369,8 @@ fieldset:disabled { opacity: .5; }
 .undo :focus-visible { outline-color: var(--orange); }
 .desk { display: none; }
 .sheet { display: grid; gap: 1rem; } .sheet .page { box-shadow: var(--shadow); }
+.font-problem { display: flex; flex-wrap: wrap; gap: .5rem; padding: .75rem; }
+.font-problem p { width: 100%; }
 .overlay { width: 100%; max-width: 48rem; height: 100dvh; max-height: none; margin: auto; padding: .75rem 1rem 2rem; border: 0; background: var(--ground); overflow-y: auto; }
 .overlay::backdrop { background: #1c232cb3; }
 .overlay-head { position: sticky; top: 0; z-index: 1; display: flex; justify-content: flex-end; }

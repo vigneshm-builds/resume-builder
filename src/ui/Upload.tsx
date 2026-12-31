@@ -3,6 +3,7 @@ import { files } from '../data/files';
 import { uid } from '../data/model';
 import { keepStorage, store } from '../data/store';
 import type { CannotEdit, Problem } from '../pdf/read';
+import { startPdfReader } from '../pdf/pdfjs';
 import { useUpdateHold } from './fields';
 
 const WHY: Record<Problem, string> = {
@@ -49,10 +50,15 @@ export function Upload() {
   const take = async (file: File) => {
     setBusy(true); setError(''); offer(undefined);
     let bytes: Uint8Array | undefined;
+    let reader: ReturnType<typeof startPdfReader> | undefined;
     try {
       if (file.size > 10_000_000) { setError('This file is larger than 10 MB. Save a smaller copy without large pictures and try again.'); return; }
+      // Fetch code for the editable lines while the two PDF libraries read the file.
+      reader = startPdfReader();
+      void reader.ready.catch(() => undefined);
+      void import('./FileEditor').catch(() => undefined);
       const [buffer, { openPdf, passOpenedPage }] = await Promise.all([file.arrayBuffer(), import('../pdf/open')]);
-      bytes = new Uint8Array(buffer); const got = await openPdf(bytes);
+      bytes = new Uint8Array(buffer); const got = await openPdf(bytes, reader.ready);
       keepStorage();
       if (got.kind === 'ours') { store.save(got.resume); location.hash = `#/edit/${got.resume.id}/8`; return; }
       const id = uid();
@@ -67,7 +73,10 @@ export function Upload() {
       }
       setError(problem?.why === 'pages' && problem.pages ? `This PDF has ${problem.pages} pages. ${WHY.pages}` :
         pdfProblem(e) ?? 'The upload tool did not load. Check your internet and try again.');
-    } finally { setBusy(false); if (input.current) input.current.value = ''; }
+    } finally {
+      reader?.stop();
+      setBusy(false); if (input.current) input.current.value = '';
+    }
   };
   return (
     <>

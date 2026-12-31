@@ -84,11 +84,11 @@ export async function loadDocument(bytes: Uint8Array): Promise<PDFDocument> {
   }
 }
 const hasPdfHeader = (bytes: Uint8Array) => latin(bytes.subarray(0, 1024)).includes('%PDF-');
-export async function readPage(bytes: Uint8Array, js: Api, loaded?: PDFDocument): Promise<Page> {
+export async function readPage(bytes: Uint8Array, js: Api, loaded?: PDFDocument, worker?: InstanceType<Api['PDFWorker']>): Promise<Page> {
   if (!hasPdfHeader(bytes)) throw new CannotEdit('notpdf');
-  try { return await read(bytes, js, loaded ?? await loadDocument(bytes)); } catch (e) { if (e instanceof CannotEdit) throw e; console.warn('This PDF could not be read', e); throw new CannotEdit('unusual'); }
+  try { return await read(bytes, js, loaded ?? await loadDocument(bytes), worker); } catch (e) { if (e instanceof CannotEdit) throw e; console.warn('This PDF could not be read', e); throw new CannotEdit('unusual'); }
 }
-async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page> {
+async function read(bytes: Uint8Array, js: Api, doc: PDFDocument, worker?: InstanceType<Api['PDFWorker']>): Promise<Page> {
   try { doc.getPageCount(); }
   catch (e) { throw new CannotEdit(/encrypt/i.test(String(e)) ? 'locked' : 'notpdf'); }
   if (doc.getPageCount() !== 1) throw new CannotEdit('pages', doc.getPageCount());
@@ -96,7 +96,7 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
   if (page.getRotation().angle % 360) throw new CannotEdit('unusual');
   const { src } = contents(doc, page), ops = parse(src);
 
-  const task = js.getDocument({ data: bytes.slice(), verbosity: 0, fontExtraProperties: true });
+  const task = js.getDocument({ data: bytes.slice(), verbosity: 0, fontExtraProperties: true, worker });
   const fonts = new Map<string, FontInfo>(), drawn = new Map<string, JsFont>(), shown: (JsGlyph | number)[][] = [], fontAt: string[] = [];
   const marks = new Map<JsGlyph, ReturnType<typeof type3Mark>>();
   try {

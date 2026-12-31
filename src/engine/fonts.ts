@@ -1,5 +1,4 @@
-// Loaded with the first font, so the home page opens before it arrives
-const reader = () => import('@pdf-lib/fontkit').then(m => m.default);
+import type { Layout } from './layout';
 
 export type Family = 'cmu' | 'sans3' | 'serif4' | 'carlito' | 'tinos' | 'franklin' | 'arimo' | 'charter' | 'garamond' | 'lato' | 'raleway' | 'source' | 'deedy' | 'alta' | 'awesome' | 'heros' | 'libertinus' | 'chi' | 'roboto' | 'plush' | 'josefin' | 'cmusans' | 'typstcv' | 'lapis';
 /** The last five are only for families whose original design mixes fonts */
@@ -50,53 +49,103 @@ function familyChain(first: Family): Files[] {
   return chain;
 }
 
-interface Kit { unitsPerEm: number; hasGlyphForCodePoint(c: number): boolean; glyphForCodePoint(c: number): { advanceWidth: number; path: { toSVG(): string } } }
-export interface LoadedFont { file: string; bytes: Uint8Array; kit: Kit; widths: Map<string, number> }
+const filesOf = ({ fallback: _, ...faces }: Files) => Object.values(faces);
+export const familyFiles = (family: Family) => [...new Set(familyChain(family).flatMap(filesOf))];
+export const hasLatinSubset = (file: string) => /^(?:cmu|carlito|arimo|tinos)-/.test(file);
+const outsideLatin = /[^\u0020-\u00ff\u0300-\u036f\u2000-\u206f\u20ac\u2122]/u;
 
-export type ReadFont = (file: string) => Promise<Uint8Array>;
-export const readFontFromWeb: ReadFont = async file => {
-  const r = await fetch(`${import.meta.env.BASE_URL}fonts/${file}.woff2`);
-  if (!r.ok) throw new Error(`Font ${file} could not be loaded`);
-  const bytes = await r.arrayBuffer();
-  // The preview and the PDF use the very same response, including offline.
-  if (typeof document !== 'undefined' && typeof FontFace !== 'undefined' && document.fonts) {
-    const face = new FontFace('rb-' + file, bytes);
-    document.fonts.add(await face.load());
-  }
-  return new Uint8Array(bytes);
-};
-
-const cache = new Map<string, Promise<LoadedFont>>();
-function load(file: string, read: ReadFont) {
-  let p = cache.get(file);
-  if (!p) {
-    p = Promise.all([read(file), reader()]).then(([bytes, fontkit]) => ({ file, bytes, kit: fontkit.create(bytes) as unknown as Kit, widths: new Map() }));
-    p.catch(() => cache.delete(file));
-    cache.set(file, p);
-  }
-  return p;
+// Generated from the original WOFF2. Zero is a possible advance for a covered character.
+export type FontTable = [unitsPerEm: number, widths: Record<number, number>, missingAdvance: number];
+export type ReadTable = (file: string) => Promise<FontTable>;
+export class FontLoadError extends Error {
+  constructor(readonly file: string, cause: unknown) { super(`Font ${file} could not be loaded`, { cause }); }
+}
+export class FontTableNeeded extends Error {
+  constructor(readonly file: string) { super(`Font table ${file} is still needed`); }
 }
 
-/** Measures text with the same font files that go into the PDF */
-export class FontSet {
-  missing = new Set<string>();
-  private readonly coverage: Files[];
-  constructor(private fonts: Map<string, LoadedFont>, family: Family) { this.coverage = familyChain(family); }
+function cached<T>(read: (file: string) => Promise<T>) {
+  const requests = new Map<string, Promise<T>>();
+  return (file: string) => {
+    let promise = requests.get(file);
+    if (!promise) {
+      promise = read(file).catch(cause => { requests.delete(file); throw new FontLoadError(file, cause); });
+      requests.set(file, promise);
+    }
+    return promise;
+  };
+}
 
-  static async load(family: Family, read: ReadFont = readFontFromWeb): Promise<FontSet> {
-    const files = [...new Set(familyChain(family).flatMap(({ fallback: _, ...faces }) => Object.values(faces)))];
-    const loaded = await Promise.all(files.map(x => load(x, read)));
-    return new FontSet(new Map(loaded.map(l => [l.file, l])), family);
+async function fetchFont(file: string) {
+  const r = await fetch(`${import.meta.env.BASE_URL}fonts/${file}`);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r;
+}
+
+export type ReadFont = (file: string) => Promise<Uint8Array>;
+export const readFontFromWeb: ReadFont = cached(async file => new Uint8Array(await (await fetchFont(file + '.woff2')).arrayBuffer()));
+const readTableFromWeb: ReadTable = cached(async file => (await fetchFont(file + '.widths.json')).json());
+
+const registered = new Set<string>();
+const register = cached(async (asset: string) => {
+  const bytes = await readFontFromWeb(asset);
+  if (typeof document !== 'undefined' && typeof FontFace !== 'undefined' && document.fonts) {
+    const subset = asset.endsWith('-latin');
+    const face = new FontFace('rb-' + (subset ? asset.slice(0, -6) : asset), bytes as BufferSource, subset ? {
+      unicodeRange: 'U+0020-00FF, U+0300-036F, U+2000-206F, U+20AC, U+2122',
+    } : {});
+    document.fonts.add(await face.load());
+  }
+  registered.add(asset);
+});
+
+/** Local WOFF2 files used by this drawing which aren't ready to show yet. */
+export function previewFonts(layout: Layout): string[] {
+  const files = new Map<string, string>();
+  for (const { ops } of layout.pages) for (const op of ops) {
+    if (op.t !== 'text' || files.get(op.file) === op.file) continue;
+    const latin = hasLatinSubset(op.file) && !registered.has(op.file) && !outsideLatin.test(op.text);
+    files.set(op.file, latin ? op.file + '-latin' : op.file);
+  }
+  return [...files.values()].filter(file => !registered.has(file));
+}
+export const loadPreviewFonts = (files: string[]) => Promise.all(files.map(register));
+
+/** Measures text without downloading or parsing the font outlines. */
+export class FontSet {
+  readonly missing = new Set<string>();
+  private readonly coverage: Files[];
+  private readonly tables = new Map<string, FontTable>();
+  private readonly faces = new Map<Face, string[]>();
+
+  private constructor(family: Family, private readTable: ReadTable, readonly bytes: ReadFont) {
+    this.coverage = familyChain(family);
   }
 
-  get(file: string) { return this.fonts.get(file)!; }
+  static async load(family: Family, readTable = readTableFromWeb, read = readFontFromWeb): Promise<FontSet> {
+    const set = new FontSet(family, readTable, read);
+    await Promise.all([...new Set(filesOf(FAMILIES[family]))].map(file => set.loadTable(file)));
+    return set;
+  }
+
+  async loadTable(file: string) {
+    if (!this.tables.has(file)) this.tables.set(file, await this.readTable(file));
+  }
+
+  private table(file: string) {
+    const table = this.tables.get(file);
+    if (!table) throw new FontTableNeeded(file);
+    return table;
+  }
 
   /** Split text into pieces by the font that can draw each character. Characters no font has are left out and reported. */
   split(text: string, face: Face): { file: string; text: string }[] {
-    const files = this.coverage.map(faces => fileOf(faces, face));
+    let files = this.faces.get(face);
+    if (!files) this.faces.set(face, files = [...new Set(this.coverage.map(faces => fileOf(faces, face)))]);
     const out: { file: string; text: string }[] = [];
     for (const ch of text) {
-      const file = files.find(x => this.get(x).kit.hasGlyphForCodePoint(ch.codePointAt(0)!));
+      const code = ch.codePointAt(0)!;
+      const file = files.find(x => this.table(x)[1][code] !== undefined);
       if (!file) { this.missing.add(ch); continue; }
       const last = out.at(-1);
       if (last?.file === file) last.text += ch; else out.push({ file, text: ch });
@@ -105,12 +154,10 @@ export class FontSet {
   }
 
   widthIn(file: string, text: string, size: number): number {
-    const f = this.get(file);
+    const [units, widths, missingAdvance] = this.table(file);
     let w = 0;
     for (const ch of text) {
-      let a = f.widths.get(ch);
-      if (a === undefined) { a = f.kit.glyphForCodePoint(ch.codePointAt(0)!).advanceWidth / f.kit.unitsPerEm; f.widths.set(ch, a); }
-      w += a;
+      w += (widths[ch.codePointAt(0)!] ?? missingAdvance) / units;
     }
     return w * size;
   }

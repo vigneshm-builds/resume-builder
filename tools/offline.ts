@@ -1,5 +1,5 @@
 import type { Plugin } from 'vite';
-import { FAMILIES } from '../src/engine/fonts';
+import { familyFiles, hasLatinSubset } from '../src/engine/fonts';
 import { templateById } from '../src/engine/templates';
 import { newResume } from '../src/data/model';
 
@@ -31,15 +31,14 @@ export function offlineShell() {
         }
       }
       if (!writer) this.error('The offline PDF writer is missing.');
-      let family: keyof typeof FAMILIES | null = templateById(newResume().template).family;
-      while (family) {
-        const { fallback, ...faces }: typeof FAMILIES[keyof typeof FAMILIES] = FAMILIES[family];
-        for (const file of Object.values(faces)) add('fonts/' + file + '.woff2');
-        family = fallback;
+      for (const file of familyFiles(templateById(newResume().template).family)) {
+        add(`fonts/${file}.woff2`);
+        add(`fonts/${file}.widths.json`);
+        if (hasLatinSubset(file)) add(`fonts/${file}-latin.woff2`);
       }
     },
   };
   const shell = (url: string) => paths.has(url) ||
-    /^(?:index\.html|manifest\.webmanifest|icon[^/]*|rings\.webp|assets\/(?:index-.*\.css|onest-latin-wght-.*\.woff2))$/.test(url);
+    /^(?:index\.html|manifest\.webmanifest|icon[^/]*|assets\/(?:index-.*\.css|onest-latin-wght-.*\.woff2))$/.test(url);
   return { plugin, shell };
 }
