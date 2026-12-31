@@ -137,7 +137,7 @@ export function Home() {
         <Offline />
         <details className="home-expand"><summary>Common questions</summary><div>
           <details><summary>Will it pass the ATS?</summary><p>An ATS is the software companies use to read and sort resumes. These PDFs use real text in a simple reading order, which that software can read. No builder can promise you a shortlist, because every company uses its own rules.</p></details>
-          <details><summary>Can I edit a resume I already have?</summary><p>Yes. Upload a one-page, one-column PDF from Overleaf, Word or Google Docs. You change the words and the design stays the same. Scans, photos and two-column pages do not work.</p></details>
+          <details><summary>Can I edit a resume I already have?</summary><p>Yes. Upload a one-page, one-column PDF from Overleaf, Word or Google Docs. You change the words and the design stays the same. For up to four pages or two readable columns, use the words in a new resume. Scans and photos do not work.</p></details>
           <details><summary>Where is my resume saved?</summary><p>Only in this browser, on this device. There is no account and no server holding your details. Clearing your browsing data deletes saved work. Save a backup first.</p></details>
           <details><summary>Does it work without internet?</summary><p>After the first visit you can make a PDF with Overleaf Classic offline. Open other tools and designs online once, or save everything here.</p></details>
           <details><summary>I am not from computer science. Is it for me?</summary><p>Yes. The questions are the same for every branch, and the skill suggestions and examples change to match yours.</p></details>

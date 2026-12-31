@@ -28,10 +28,11 @@ export function useLeave(keep: () => void) {
 }
 
 
-export function Field({ label, hint, value, onChange, placeholder, type = 'text', area, autoComplete, error, rows = 2, suggest }: {
-  label: string; hint?: ReactNode; value: string; onChange: (v: string) => void; placeholder?: string; type?: 'text' | 'email' | 'tel' | 'url'; area?: boolean; autoComplete?: string; error?: string; rows?: number; /** Tap to fill. Pass none once the box has an answer. */ suggest?: string[];
+export function Field({ label, hint, value, onChange, placeholder, type = 'text', area, autoComplete, error, rows = 2, suggest, inputId }: {
+  label: string; hint?: ReactNode; value: string; onChange: (v: string) => void; placeholder?: string; type?: 'text' | 'email' | 'tel' | 'url'; area?: boolean; autoComplete?: string; error?: string; rows?: number; inputId?: string; /** Tap to fill. Pass none once the box has an answer. */ suggest?: string[];
 }) {
-  const id = useId(), describe = [hint ? `${id}-h` : '', error ? `${id}-e` : ''].filter(Boolean).join(' ') || undefined;
+  const generated = useId(), id = inputId ?? generated;
+  const describe = [hint ? `${id}-h` : '', error ? `${id}-e` : ''].filter(Boolean).join(' ') || undefined;
   const common = { id, value, placeholder, 'aria-describedby': describe, 'aria-invalid': !!error || undefined, autoComplete };
   return (
     <div className="field">

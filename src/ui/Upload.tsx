@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { files } from '../data/files';
 import { uid } from '../data/model';
 import { keepStorage, store } from '../data/store';
@@ -21,15 +21,38 @@ export function pdfProblem(error: unknown) {
   return problem?.why ? WHY[problem.why] : undefined;
 }
 
+
+const Review = lazy(() => import('./ReviewWords'));
+export function UseWords({ bytes, reason = '', columns = false }: { bytes: Uint8Array; reason?: string; columns?: boolean }) {
+  const [groups, show] = useState<import('../pdf/importWords').Group[]>(), [busy, wait] = useState(false), [error, warn] = useState('');
+  useUpdateHold(busy || groups ? 'Finish checking your PDF before updating.' : undefined);
+  async function read() {
+    wait(true); warn('');
+    try {
+      const { readWords } = await import('../pdf/importWords');
+      show(await readWords(bytes, columns));
+    } catch (e) { warn(pdfProblem(e) ?? (e as Error).message); }
+    finally { wait(false); }
+  }
+  return <>
+    {reason && <p>{reason}</p>}
+    <button type="button" className="link" disabled={busy} onClick={read}>{busy ? 'Reading…' : 'Use these words in a new resume'}</button>
+    {error && <p role="alert" className="error">{error}</p>}
+    {groups && <Suspense fallback={<span>Opening review…</span>}><Review reason={reason} groups={groups} close={() => show(undefined)} /></Suspense>}
+  </>;
+}
+
 export function Upload() {
+  const [fallback, offer] = useState<{bytes: Uint8Array; reason: string; columns: boolean}>();
   const input = useRef<HTMLInputElement>(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
   useUpdateHold(busy ? 'Finish opening your PDF before you try the update again.' : undefined);
   const take = async (file: File) => {
-    setBusy(true); setError('');
+    setBusy(true); setError(''); offer(undefined);
+    let bytes: Uint8Array | undefined;
     try {
       if (file.size > 10_000_000) { setError('This file is larger than 10 MB. Save a smaller copy without large pictures and try again.'); return; }
       const [buffer, { openPdf, passOpenedPage }] = await Promise.all([file.arrayBuffer(), import('../pdf/open')]);
-      const bytes = new Uint8Array(buffer), got = await openPdf(bytes);
+      bytes = new Uint8Array(buffer); const got = await openPdf(bytes);
       keepStorage();
       if (got.kind === 'ours') { store.save(got.resume); location.hash = `#/edit/${got.resume.id}/8`; return; }
       const id = uid();
@@ -38,6 +61,10 @@ export function Upload() {
       location.hash = `#/file/${id}`;
     } catch (e) {
       const problem = e as Partial<CannotEdit> | null;
+      if (bytes && (problem?.why === 'columns' || (problem?.why === 'pages' && problem.pages && problem.pages > 1 && problem.pages <= 4))) {
+        offer({ bytes, columns: problem.why === 'columns', reason: problem.why === 'columns' ? WHY.columns : 'This PDF has ' + problem.pages + ' pages. Only a single page can keep its design here.' });
+        return;
+      }
       setError(problem?.why === 'pages' && problem.pages ? `This PDF has ${problem.pages} pages. ${WHY.pages}` :
         pdfProblem(e) ?? 'The upload tool did not load. Check your internet and try again.');
     } finally { setBusy(false); if (input.current) input.current.value = ''; }
@@ -46,6 +73,7 @@ export function Upload() {
     <>
       <button type="button" className="btn big" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Opening your PDF…' : 'Upload a PDF'}</button>
       <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void take(f); }} />
+      {fallback && <div><UseWords {...fallback} /></div>}
       <p className="error upload-error" role="alert">{error}</p>
     </>
   );

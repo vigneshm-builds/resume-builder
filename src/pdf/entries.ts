@@ -1,9 +1,10 @@
 import { isDateLabel, type Block, type Page } from './read';
+import { boldFont, headingKind, type HeadingKind } from './headings';
 
 /** A project, internship or degree: its title rows and the bullets under it */
 export interface Entry { id: number; rows: Block[][]; /** the block that ends it */ last: Block }
 export type Kind = 'work' | 'project' | 'education' | 'other';
-export interface Section { head: Block | null; kind: Kind; rows: Block[][]; entries: Entry[] }
+export interface Section { head: Block | null; kind: Kind; category: HeadingKind; rows: Block[][]; entries: Entry[] }
 /** Written by the student, drawn with the look of the entry it copies */
 export interface NewEntry {
   id: string; after: number; like: number; texts: Record<number, string>; bullets: string[];
@@ -13,19 +14,23 @@ export interface NewEntry {
 }
 
 export const isDot = (b?: Block) => !!b && (b.bullet.length > 0 || !!b.dot);
-const kindOf = (t = ''): Kind => (/project/i.test(t) ? 'project' : /experience|intern|employment|training|work|volunteer|leadership|responsib/i.test(t) ? 'work' : /educat|academ|qualific/i.test(t) ? 'education' : 'other');
+const entryKind = (category: HeadingKind): Kind => category === 'work' || category === 'project' || category === 'education' ? category : 'other';
 const top = (r: Block[]) => r[0].rows[0].y;
 /** Rows that begin an entry look alike: same place, weight, size and colour. Not the font itself, because a word may be in a spare one */
 export const entryTitle = (row: Block[]) => row.length > 1 && isDateLabel(row[0].text) ? row[1] : row[0];
 const sign = (p: Page, r: Block[]) => {
   const b = entryTitle(r), g = b.words[0].gl[0], name = p.fonts.get(g.font)!.name;
-  return `${isDot(b)} ${Math.round(b.x0)} ${/bold|black|heavy|semi|demi|medium|cmbx|sfbx|bx\d/i.test(name)} ${/ital|obli|cmti|sfti|cmsl/i.test(name)} ${g.em.toFixed(1)} ${g.st.fill}`;
+  return `${isDot(b)} ${Math.round(b.x0)} ${boldFont.test(name)} ${/ital|obli|cmti|sfti|cmsl/i.test(name)} ${g.em.toFixed(1)} ${g.st.fill}`;
 };
 
 export function sections(p: Page): Section[] {
-  const out: Section[] = [{ head: null, kind: 'other', rows: [], entries: [] }];
+  const out: Section[] = [{ head: null, kind: 'other', category: 'other', rows: [], entries: [] }];
   for (const b of p.blocks) {
-    if (b.heading) { out.push({ head: b, kind: kindOf(b.text), rows: [], entries: [] }); continue; }
+    if (b.heading) {
+      const category = headingKind(b.text) ?? 'other';
+      out.push({ head: b, kind: entryKind(category), category, rows: [], entries: [] });
+      continue;
+    }
     const s = out.at(-1)!, last = s.rows.at(-1);
     if (last && Math.abs(top(last) - b.rows[0].y) < 2) last.push(b); else s.rows.push([b]);
   }

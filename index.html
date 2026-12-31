@@ -61,9 +61,37 @@
   });
 })();
 </script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Resume Builder",
+  "url": "https://resume-builder-zeta-ecru.vercel.app/",
+  "applicationCategory": "BusinessApplication",
+  "operatingSystem": "Any",
+  "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" }
+}
+</script>
+<style>
+[data-load-failed] #intro, [data-room] #intro, #root:not(:empty) + #intro {display:none}
+</style>
+<script>if (location.hash && location.hash !== '#/') document.documentElement.dataset.room = '';</script>
 </head>
 <body>
 <div id="root"></div>
+<div id="intro" class="home">
+  <div class="opening">
+    <header class="top wrap"><p class="brand">Resume Builder</p>
+      <nav aria-label="Main"><a href="#/templates">Templates</a><a href="#/portfolio">Portfolios</a><a href="#/code">Edit a website</a></nav>
+    </header>
+    <main class="hero wrap">
+      <h1>Everything lines up around you</h1>
+      <p>Answer short questions about your marks, projects and internships. The app writes the lines and balances them on a one-page resume.</p>
+    </main>
+    <div class="stage"></div>
+  </div>
+</div>
 <main hidden id="load-help" style="padding:1rem;font:16px system-ui;color:#1c232c;background:white">
   <p>Resume Builder could not load. Check your connection and try again.</p>
   <button style="min-height:44px;padding:0 1rem;border:0;border-radius:10px;background:#1c232c;color:white;font:inherit">Try again</button>

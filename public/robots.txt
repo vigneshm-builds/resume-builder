@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://resume-builder-zeta-ecru.vercel.app/sitemap.xml

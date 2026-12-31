@@ -1,5 +1,6 @@
 import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFRawStream, PDFRef, PDFString, decodePDFRawStream, type PDFPage } from 'pdf-lib';
 import { at, mul, parse, walk, type M, type Op, type Path, type Placed, type Show, type State } from './content';
+import { boldFont, headingKind } from './headings';
 
 export type { Path } from './content';
 export type Problem = 'notpdf' | 'locked' | 'pages' | 'scan' | 'columns' | 'unusual';
@@ -10,10 +11,10 @@ export class CannotEdit extends Error {
 export interface FontInfo { name: string; base: string; wide: boolean; csc: boolean; symbol: boolean; icon: boolean; type3Scale?: number }
 export interface Glyph { code: number; u: string; w: number; x: number; x1: number; y: number; em: number; show: number; k: number; st: State; tm: M; font: string; line?: Path; link: number }
 /** Letters written without a gap. `soft` marks a word that the old page split with a hyphen */
-export interface Word { text: string; gl: Glyph[]; row: number; soft?: number }
+export interface Word { text: string; gl: Glyph[]; row: number; soft?: number; linkBreak?: boolean }
 export interface Row { y: number; em: number; words: Word[]; gl: Glyph[] }
 export interface Block {
-  id: number; text: string; words: Word[]; rows: Row[]; bullet: Glyph[]; dot: Path | null;
+  id: number; text: string; priorText?: string; words: Word[]; rows: Row[]; bullet: Glyph[]; dot: Path | null;
   align: 'left' | 'center' | 'right'; x0: number; x1: number; left: number; right: number; lead: number; justify: boolean; heading: boolean; fixed: boolean; links: number[];
 }
 export interface Link { ref: PDFRef; dict: PDFDict; url: string; rect: [number, number, number, number]; words: string }
@@ -27,8 +28,7 @@ export const latin = (b: Uint8Array) => { let s = ''; for (let i = 0; i < b.leng
 export const LOCK = 0xe000, isLock = (c: string) => c >= '\ue000' && c <= '\uf8ff';
 const DOT = /^[•·∙●◦○▪■□◆❖➢➤►▸‣✓✔*–—-]$/;
 export const SIGN = /[\ue000-\uf8ff\u{1f000}-\u{1faff}\u2190-\u21ff\u2600-\u27bf\ufffd]/u;
-const HEAD = /^(career |professional |technical |academic |personal |work |key |core |relevant |areas? of )*(objective|summary|profile|about( me)?|academic background|education(al)?( (background|details|qualifications?))?|qualifications?|skills?( (summary|set))?|projects?( work)?|experience|employment|internships?( .*)?|training|work history|achievements?( .*)?|awards?( .*)?|honou?rs( .*)?|certifications?( .*)?|certificates|courses|coursework|publications?|activities|extra.?curricular( activities)?|leadership( .*)?|positions? of responsibility|languages( known)?|programming skills|interests|hobbies|strengths|declaration|details|references?|volunteer.*|competitions?|involvement.*)\s*:?$/i;
-const isHeading = (text: string) => text.length < 45 && HEAD.test(text);
+const isHeading = (text: string) => !!headingKind(text);
 const month = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const year = '(?:19|20)\\d{2}';
 const dateLabel = new RegExp('^' + month + '?' + year + '(?:(?:[–—-]|to)(?:' + month + '?' + year + '|present|current|ongoing))?$', 'i');
@@ -200,19 +200,21 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
   const spaces = new Set(flat.filter(g => !g.u.trim()).map(g => `${g.y.toFixed(1)}`)), pieces: Piece[] = [];
   const hasSpace = (a: Glyph, b: Glyph) => spaces.has(a.y.toFixed(1)) && flat.some(g => !g.u.trim() && Math.abs(g.y - a.y) < 1 && g.x >= a.x1 - a.em * 0.1 && g.x1 <= b.x + a.em * 0.1 && g.x1 - g.x > a.em * 0.05);
   const wordBreak = (a: Glyph, b: Glyph) => b.x - a.x1 - a.st.tc * a.st.tz > TIGHT * Math.min(a.em, b.em) || hasSpace(a, b);
+  const linkBreak = (a: Glyph, b: Glyph) => a.link >= 0 && b.link >= 0 && a.link !== b.link && a.show !== b.show;
   const phrase = (gl: Glyph[]) => gl.map((g, i) => (i > 0 && wordBreak(gl[i - 1], g) ? ' ' : '') + g.u).join('');
   const dots = paths.filter(p => p.painted && p.x1 - p.x0 < 7 && p.y1 - p.y0 < 7 && p.x1 - p.x0 > 1 && Math.abs((p.x1 - p.x0) - (p.y1 - p.y0)) < 1);
   lines.forEach((l, line) => {
     l.sort((a, b) => a.x - b.x);
     const groups: Glyph[][] = [[]];
+    const combined = l.length < 85 && /[\/&|]|and/i.test(l.map(g => g.u).join('')) && isHeading(phrase(l));
     l.forEach((g, i) => {
       const p = l[i - 1], group = groups.at(-1)!;
       if (p) {
         const gap = g.x - p.x1, em = Math.max(p.em, g.em);
         // A date or section label in its own text command can sit close to the body.
-        const label = p.show !== g.show && gap > 0.65 * em && group.length < 45
-          && (isDateLabel(group.map(letter => letter.u).join('')) || isHeading(phrase(group)));
-        if (gap > 1.7 * em || label) groups.push([]);
+        const label = p.show !== g.show && gap > 0.65 * em && group.length < 85
+          && (isDateLabel(group.map(letter => letter.u).join('')) || isHeading(phrase(group)) && !/^[\/&|]$/.test(g.u));
+        if (!combined && (gap > 1.7 * em || label)) groups.push([]);
       }
       groups.at(-1)!.push(g);
     });
@@ -226,6 +228,7 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
       gl.forEach((g, i) => {
         const p = gl[i - 1];
         if (!p || wordBreak(p, g)) words.push({ text: '', gl: [], row: 0 });
+        else if (linkBreak(p, g)) words.push({ text: '', gl: [], row: 0, linkBreak: true });
         words.at(-1)!.gl.push(g);
       });
       const em = median(gl.map(g => g.em)), y = median(gl.map(g => g.y));
@@ -242,6 +245,30 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
   const pieceText = (p: Piece) => p.words.map(w => w.gl.map(g => g.u).join('')).join(' ');
   const textAt = new Map(pieces.map(p => [p, pieceText(p)]));
   const width = R - L;
+  const bodySize = median(pieces.filter(p => !isHeading(textAt.get(p)!)).flatMap(p => p.gl.map(g => g.em)));
+  const lineY = lines.map(row => median(row.map(g => g.y)));
+  const lineStep = median(lineY.slice(1).map((y, i) => lineY[i] - y));
+  const markedHeading = (p: Piece) => {
+    const text = textAt.get(p)!;
+    if (!isHeading(text) || p.of !== 1 || p.bullet.length || p.dot || p.gl.some(g => g.link >= 0)) return false;
+    const caps = /\p{Lu}/u.test(text) && !/\p{Ll}/u.test(text);
+    const bold = p.gl.filter(g => {
+      const name = fonts.get(g.font)!.name;
+      return boldFont.test(name) || /[-_][6-9]00(?:[-_]|$)/.test(name);
+    }).length > p.gl.length / 2;
+    const rule = paths.some(q => q.painted && q.y1 - q.y0 < 2 && q.y1 <= p.y + .5 && q.y0 >= p.y - .6 * p.em
+      && q.x0 <= p.x0 + 2 && q.x1 >= p.x1 - 2 && q.x1 - q.x0 >= p.em);
+    const spaced = p.line > 0 && lineY[p.line - 1] - p.y > 1.15 * lineStep;
+    const aligned = p.x0 < L + .45 * p.em || Math.abs((p.x0 + p.x1 - L - R) / 2) < 6;
+    const fill = p.gl[0].st.fill;
+    const color = p.line > 0 && p.line + 1 < lines.length && p.gl.every(g => g.st.fill === fill)
+      && ![lines[p.line - 1], lines[p.line + 1]].some(row => row.some(g => g.st.fill === fill));
+    const below = pieces.find(q => q.line === p.line + 1);
+    const margin = below && below.x0 > p.x1 + 2 && p.x1 < L + width * .35 && p.y - below.y < 2.25 * p.em;
+    return rule || caps || bold || color || margin || p.em > bodySize + .45
+      || aligned && (spaced || /^(?:education|experience|projects|skills|summary):?$/i.test(text));
+  };
+  const heads = new Set(pieces.filter(markedHeading));
   const lineCount = (rows: Piece[]) => new Set(rows.map(row => row.line)).size;
   // Right-aligned dates and places can be long. A title or subtitle followed by text at its own margin is one entry.
   const hasEntryBelow = (p: Piece) => {
@@ -314,7 +341,7 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
     const prev = live.filter(b => b.at(-1)!.line === p.line - 1).find(b => {
       const a = b.at(-1)!, gap = a.y - p.y, first = p.words[0], used = b.length > 1 ? Math.max(...b.map(q => q.x1)) : a.x1;
       return p.of === 1 && a.n === a.of - 1 && !p.bullet.length && !p.dot && Math.abs(p.x0 - a.x0) < 1.5 && Math.abs(p.em - a.em) < 0.6 && gap < 1.75 * p.em
-        && (b.length < 2 || Math.abs(gap - (b.at(-2)!.y - a.y)) < 1.2) && a.x1 + (first.gl.at(-1)!.x1 - first.gl[0].x) + 0.2 * p.em > Math.min(R, Math.max(used, R - 30)) - 2 && !isHeading(textAt.get(a)!);
+        && (b.length < 2 || Math.abs(gap - (b.at(-2)!.y - a.y)) < 1.2) && a.x1 + (first.gl.at(-1)!.x1 - first.gl[0].x) + 0.2 * p.em > Math.min(R, Math.max(used, R - 30)) - 2 && !heads.has(p) && !heads.has(a);
     });
     if (prev) prev.push(p); else live.push([p]);
   }
@@ -334,15 +361,16 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
     const rowOf = (n: number) => pieces.find(q => q.line === a.line && q.n === n);
     const next = rowOf(a.n + 1), before = rowOf(a.n - 1);
     const text = words.map(w => w.text).join(' '), full = b.slice(0, -1).map(p => p.x1);
+    const priorText = words.some(w => w.linkBreak) ? words.map((w, i) => (i && !w.linkBreak ? ' ' : '') + w.text).join('') : undefined;
     blocks.push({
-      id, text, words, rows: b, bullet: a.bullet, dot: a.dot, align: right ? 'right' : centred ? 'center' : 'left', x0: a.x0, x1: Math.max(...b.map(p => p.x1)),
+      id, text, priorText, words, rows: b, bullet: a.bullet, dot: a.dot, align: right ? 'right' : centred ? 'center' : 'left', x0: a.x0, x1: Math.max(...b.map(p => p.x1)),
       left: before ? before.x1 + a.em * 0.6 : L, right: next ? next.x0 - a.em * 0.8 : Math.max(b.length > 1 ? Math.max(...full) : 0, b.length > 1 && full.length > 1 ? 0 : R),
-      lead: b.length > 1 ? (a.y - end.y) / (b.length - 1) : 0, justify: full.length > 0 && full.every(v => Math.abs(v - (full.length > 1 ? Math.max(...full) : R)) < 1.2), heading: (a.of === 1 && isHeading(text)) || sideHeads.has(a), fixed: false,
+      lead: b.length > 1 ? (a.y - end.y) / (b.length - 1) : 0, justify: full.length > 0 && full.every(v => Math.abs(v - (full.length > 1 ? Math.max(...full) : R)) < 1.2), heading: heads.has(a) || sideHeads.has(a), fixed: false,
       links: [...new Set(b.flatMap(p => p.gl.map(g => g.link)))].filter(l => l >= 0),
     });
   });
   const multi = blocks.filter(b => b.rows.length > 1 && b.lead), many = multi.filter(b => b.justify && Math.abs(b.right - R) < 2).length > multi.length / 2 && multi.length > 0;
-  const ys = lines.map(l => median(l.map(g => g.y)));
+  const ys = lineY;
   for (const b of blocks) {
     if (!b.lead) { const em = b.rows[0].em, below = b.rows[0].y - (ys[pieces.find(p => p === b.rows[0])!.line + 1] ?? -1e9); b.lead = median(multi.filter(m => Math.abs(m.rows[0].em - em) < 0.6).map(m => m.lead)) || (below < 1.6 * em ? below : 1.2 * em); }
     b.justify = b.align === 'left' && (b.rows.length > 1 ? b.justify : many);

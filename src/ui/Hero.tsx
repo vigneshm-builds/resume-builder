@@ -9,9 +9,16 @@ const SCENES = [
   { q: 'Anything else to show?', a: 'Hackathon winner, club lead' },
 ];
 
+// Connection estimates can still say 4G on a throttled connection.
+export function slowTransfer(entries: PerformanceResourceTiming[]) {
+  return entries.some(e => e.initiatorType === 'script' && e.encodedBodySize > 80_000 &&
+    e.responseEnd - e.responseStart > e.encodedBodySize / 250);
+}
+
 export function wantsStill() {
-  const { connection, deviceMemory } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string }; deviceMemory?: number };
-  return !navigator.onLine || matchMedia('(prefers-reduced-motion: reduce)').matches || (deviceMemory ?? 8) <= 1 ||
+  const { connection, deviceMemory } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number }; deviceMemory?: number };
+  return !navigator.onLine || matchMedia('(prefers-reduced-motion: reduce)').matches || (deviceMemory ?? 8) <= 2 ||
+    (matchMedia('(max-width: 600px)').matches && (navigator.hardwareConcurrency <= 4 || (connection?.downlink ?? 10) <= 2)) ||
     !!connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '');
 }
 
@@ -24,19 +31,35 @@ export function Hero({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (still) return;
-    let live = true, next = 0;
+    let live = true, next = 0, idle = 0;
     const frame = requestAnimationFrame(() => {
       next = requestAnimationFrame(() => {
-        void import('./rings').then(({ createRings }) => {
-          if (!live || !canvas.current || !stage.current) return;
-          const context = picture.getContext('2d')!;
-          context.fillStyle = 'white'; context.fillRect(0, 0, picture.width, picture.height);
-          rings.current = createRings({ canvas: canvas.current, stage: stage.current, page: picture, onLost: () => setStill(true) });
-          setReady(true);
-        }).catch(() => live && setStill(true));
+        const start = () => {
+          if (!live || !canvas.current) return;
+          // Software rendering can spend seconds compiling shaders on the UI thread.
+          if (slowTransfer(performance.getEntriesByType('resource') as PerformanceResourceTiming[])) {
+            setStill(true);
+            return;
+          }
+          const gl = canvas.current.getContext('webgl2', { failIfMajorPerformanceCaveat: true, antialias: true, alpha: true, powerPreference: 'low-power' });
+          const info = gl?.getExtension('WEBGL_debug_renderer_info');
+          if (!gl || (info && /swiftshader|llvmpipe|software renderer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) {
+            setStill(true);
+            return;
+          }
+          void import('./rings').then(({ createRings }) => {
+            if (!live || !canvas.current || !stage.current) return;
+            const context = picture.getContext('2d')!;
+            context.fillStyle = 'white'; context.fillRect(0, 0, picture.width, picture.height);
+            rings.current = createRings({ canvas: canvas.current, stage: stage.current, page: picture, onLost: () => setStill(true) });
+            setReady(true);
+          }).catch(() => live && setStill(true));
+        };
+        if (window.requestIdleCallback) idle = window.requestIdleCallback(start);
+        else start();
       });
     });
-    return () => { live = false; cancelAnimationFrame(frame); cancelAnimationFrame(next); rings.current?.destroy(); rings.current = null; };
+    return () => { live = false; if (idle) window.cancelIdleCallback(idle); cancelAnimationFrame(frame); cancelAnimationFrame(next); rings.current?.destroy(); rings.current = null; };
   }, [still, picture]);
 
   useEffect(() => {

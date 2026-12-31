@@ -353,6 +353,7 @@ fieldset:disabled { opacity: .5; }
 .finish { display: grid; gap: 1.125rem; margin-top: 2rem; }
 .todo { padding: 1rem 1.125rem .5rem; background: var(--amber-tint); border-radius: var(--r); }
 .todo p { font-weight: 650; }
+.finish-over { margin-top: 1rem; }
 .todo-finish { margin-top: 1rem; padding-block: .75rem .25rem; }
 .todo-finish ul { display: flex; flex-wrap: wrap; column-gap: 1.25rem; }
 .fit { font-size: 1rem; }
@@ -553,7 +554,19 @@ fieldset:disabled { opacity: .5; }
   .home .screens { width: 55%; }
   .home .shelf li { width: 6rem; }
   .home .shelf { padding-block: .5rem; }
-  .home :is(.sites > .wrap, .write-in, .faq, .close .wrap) { padding-block: .75rem; }
+
   .home :is(.hero h1, h2) { font-size: 1.625rem; }
   .home :is(.hero h1 + p, .sub, .close p) { font-size: 1rem; line-height: 1.4; }
+  .home :is(.sites > .wrap, .write-in, .faq, .close .wrap) { padding-block: .5rem; }
+  .home .shelf-section { padding-block: .5rem; }
+  .room-templates .rack { padding-bottom: .5rem; }
+  .room-templates .rack-end { margin-top: .5rem; }
+  .room-templates .sheets { row-gap: .5rem; }
+  .room-templates .rack h1 { padding-top: .5rem; }
+  .work.work-finish { padding: .5rem .75rem calc(4.75rem + env(safe-area-inset-bottom)); }
+  .work-finish h1 { font-size: 1.5rem; }
+  .work-finish .todo-finish { padding-inline: .5rem; }
+  .work-finish .todo-finish ul { column-gap: .875rem; }
+  .work-finish .todo-finish .link { font-size: .875rem; }
+  .work-finish .finish-part h2 { font-size: .9375rem; }
 }

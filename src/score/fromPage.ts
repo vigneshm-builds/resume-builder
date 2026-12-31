@@ -29,11 +29,12 @@ function rowWords(page: Page, row: Row) {
     return { text: glyphs.map(glyph => glyphText(page, glyph)).join(''), em: glyphs[0]?.em ?? row.em };
   }).filter(word => word.text);
 }
+export const printedRow = (page: Page, row: Row) => rowWords(page, row).map(word => word.text).join(' ');
 
 function readingLines(page: Page) {
   const rows = page.blocks.flatMap(block => block.rows.map((row, i) => ({
     y: row.y, em: row.em, x: row.gl[0]?.x ?? block.x0,
-    text: rowWords(page, row).map(word => word.text).join(' '), dot: i === 0 && isDot(block),
+    text: printedRow(page, row), dot: i === 0 && isDot(block),
   }))).filter(row => row.text).sort((a, b) => b.y - a.y || a.x - b.x);
   const lines: (typeof rows)[] = [];
   for (const row of rows) {
@@ -67,8 +68,8 @@ function nameIn(page: Page, header: Section | undefined, hasHeading: boolean, ha
 
 export const blockText = (block: Block) => clean(block.text);
 export const rowText = (row: Block[]) => row.map(blockText).filter(Boolean).join(' | ');
-const schoolWord = /\b(?:college|university|school|institute|institution|vidy[aá]laya|vidyapeeth|polytechnic|vidyapith|iit|nit|iiit|bits)\b/i;
-const degreeWord = /^(?:class\s+(?:\d{1,2}|[ivx]+)\b|(?:10th|12th|[bm]\.?\s*(?:tech|sc|com|pharm|arch|des|ed|eng|e|a|s|b[as]|c[as])|p\.?h\.?d|l\.?l\.?[bm]|p\.?g\.?d\.?m|hsc|sslc|ssc|cbse|icse|diploma|bachelor|master|secondary|higher secondary)(?!\p{L}))/iu;
+export const schoolWord = /\b(?:college|university|school|institute|institution|vidy[aá]laya|vidyapeeth|polytechnic|vidyapith|iit|nit|iiit|bits)\b/i;
+export const degreeWord = /^(?:class\s+(?:\d{1,2}|[ivx]+)\b|(?:10th|12th|[bm]\.?\s*(?:tech|sc|com|pharm|arch|des|ed|eng|e|a|s|b[as]|c[as])|p\.?h\.?d|l\.?l\.?[bm]|p\.?g\.?d\.?m|hsc|sslc|ssc|cbse|icse|diploma|bachelor|master|secondary|higher secondary)(?!\p{L}))/iu;
 export const metric = /^(?:\d{4}\b|(?:cgpa|gpa|score|grade|marks|percentage)\b|[\d.,]+\s*(?:%|\/\s*\d|cgpa\b))/i;
 export const divider = /\s*(?:[,|;]|\s[–—-]\s)\s*/;
 const degreeHeader = /^(?:degree|course|qualification|exam(?:ination)?|programme?|level)$/i;
@@ -126,9 +127,10 @@ function educationList(section: Section) {
   return results;
 }
 
-export const skillsHead = /\bskills?\b|^(?:tools|technologies|technical proficiencies|competencies|languages(?: known)?|(?:technical )?strengths)$/i;
-export const proseHead = /\b(?:objective|summary|profile)\b|^about(?: me)?$/i;
-export const listHead = /^(?:achievements?|awards?|honou?rs|positions? of responsibility|leadership|activities|extra.?curricular|competitions?|involvement)\b/i;
+export function readEducation(section: Section) {
+  const table = educationTable(section);
+  return { entries: table ?? educationList(section), hasTable: !!table };
+}
 export const skillLabel = /^(?:skills?|technical|software|hardware|tools?|technologies|languages?|programming(?: languages?)?|frameworks?|libraries|analysis|analytics|charts|design|methods?|practical|manufacturing|protocols?|platforms?|databases?|coursework|standards?|laboratory|finance|business|strengths|other|development)(?: skills?)?$/i;
 export const splitSkills = (text: string) => text.replace(/^([^:]+):\s*/, (label, left: string) => skillLabel.test(left.trim()) ? '' : label)
   .split(/[,;|]|\s+\/\s+/).map(clean).filter(Boolean);
@@ -178,21 +180,20 @@ export function fromPage(page: Page): ScoreInput {
     const heading = blockText(section.head).replace(/:\s*$/, '');
     const rows = section.rows.filter(row => !row[0].fixed);
     if (section.kind === 'education') {
-      const table = educationTable(section);
-      hasTable ||= !!table;
-      const entries = table ?? educationList(section);
+      const read = readEducation(section), { entries } = read;
+      hasTable ||= read.hasTable;
       education.push(...entries);
       rows.forEach(row => collectDates('education', rowText(row), row));
       for (const entry of entries) { spellingIgnore.add(entry.degree); spellingIgnore.add(entry.school); }
-    } else if (skillsHead.test(heading)) {
+    } else if (section.category === 'skills') {
       for (const row of rows) for (const block of row) for (const item of skillsIn(block)) {
         skills.add(item);
         spellingIgnore.add(item);
       }
-    } else if (proseHead.test(heading)) {
+    } else if (section.category === 'summary') {
       const prose = rows.map(rowText).filter(Boolean).join(' ');
       if (prose) lines.push({ text: prose, kind: 'prose', location: 'the ' + heading });
-    } else if (listHead.test(heading)) {
+    } else if (section.category === 'activities') {
       rows.forEach((row, i) => {
         const text = rowText(row);
         if (!text) return;
