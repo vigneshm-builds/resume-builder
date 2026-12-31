@@ -25,6 +25,7 @@ const innerPlaces = () => [...document.querySelectorAll<HTMLElement>('[data-scro
 const roomOf = (hash: string) => /^#\/(?:edit|file|portfolio(?!\/look))\/\w+/.exec(hash)?.[0] ?? hash.split(/[/?]/)[1] ?? '';
 
 export function App() {
+  useLayoutEffect(() => { document.getElementById('intro')?.remove(); }, []);
   const [visit, setVisit] = useState(track);
   const { hash, key } = visit;
   const [open, setOpen] = useState<Resume | null>(null);
