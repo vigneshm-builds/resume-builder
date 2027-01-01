@@ -3,12 +3,9 @@ import { uid } from '../data/model';
 import { store } from '../data/store';
 import { readResumeData } from '../engine/pdf-data';
 import { loadDocument, readPage, type Page } from './read';
+import { loadPdfJs, type startPdfReader } from './pdfjs';
 
-export const loadPdfJs = async () => {
-  const [js, worker] = await Promise.all([import('pdfjs-dist/legacy/build/pdf.mjs'), import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')]);
-  js.GlobalWorkerOptions.workerSrc = worker.default;
-  return js;
-};
+export { loadPdfJs } from './pdfjs';
 export type Opened = { kind: 'ours'; resume: Resume; sourceId: string } | { kind: 'other'; page: Page };
 
 /** The resume stored in a PDF made by this app. */
@@ -22,10 +19,17 @@ export async function ourResume(bytes: Uint8Array): Promise<Resume | null> {
   const resume = doc && savedResume(doc);
   return resume && { ...resume, id: uid(), updatedAt: Date.now() };
 }
-export async function openPdf(bytes: Uint8Array): Promise<Opened> {
+export async function openPdf(bytes: Uint8Array, reader?: ReturnType<typeof startPdfReader>['ready']): Promise<Opened> {
   const doc = await loadDocument(bytes), resume = savedResume(doc);
   if (resume) return { kind: 'ours', resume: { ...resume, id: uid(), updatedAt: Date.now() }, sourceId: resume.id };
-  return { kind: 'other', page: await readPage(bytes, await loadPdfJs(), doc) };
+  if (!reader) return { kind: 'other', page: await readPage(bytes, await loadPdfJs(), doc) };
+  const { js, worker, failure } = await reader;
+  if (worker) {
+    const page = await Promise.race([readPage(bytes, js, doc, worker), failure]);
+    if (page !== 'worker failed') return { kind: 'other', page };
+    worker.destroy();
+  }
+  return { kind: 'other', page: await readPage(bytes, js, doc) };
 }
 
 // The editor can reuse the page the upload just checked. Direct opens still read the saved bytes.

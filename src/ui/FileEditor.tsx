@@ -11,11 +11,12 @@ import { FileScorePanel } from './FileScorePanel';
 import { Icon } from './icons';
 import { pdfProblem, UseWords } from './Upload';
 import { StorageWarning } from './StorageWarning';
+import { SaveMessage } from './SaveMessage';
 
 /** New sections that are only a list of lines */
 const LISTS = ['Certifications', 'Achievements'];
 const LOCKS = /[\ue000-\uf8ff]/, bare = (s: string) => s.replace(/^(mailto:|tel:|https?:\/\/)(www\.)?/i, '').replace(/\/$/, '').toLowerCase();
-const load = () => Promise.all([import('../pdf/open'), import('../pdf/read'), import('../pdf/write'), import('../pdf/spare')]);
+const loadWriter = () => Promise.all([import('../pdf/write'), import('../pdf/spare')]);
 type ScoredDraft = { result: Result; page: Page; overflow: number; failed?: boolean };
 
 /** The finished PDF itself, drawn on screen, so it always matches the download */
@@ -28,7 +29,7 @@ function Sheet({ page, out, active, onPick }: { page: Page; out: Result; active:
     let stop = false;
     turn.current = turn.current.then(async () => {
       if (stop) return;
-      const { loadPdfJs } = await import('../pdf/open'), js = await loadPdfJs(), task = js.getDocument({ data: out.bytes.slice(), verbosity: 0 });
+      const { loadPdfJs } = await import('../pdf/pdfjs'), js = await loadPdfJs(), task = js.getDocument({ data: out.bytes.slice(), verbosity: 0 });
       try {
         const p = await (await task.promise).getPage(1), scale = width * Math.min(devicePixelRatio || 1, 2.5) / W, view = p.getViewport({ scale }), next = document.createElement('canvas');
         next.width = Math.round(view.width); next.height = Math.round(view.height);
@@ -108,13 +109,17 @@ export function FileEditor({ id }: { id: string }) {
   useEffect(() => {
     if (!page || !edits) return;
     let stop = false;
-    const t = setTimeout(async () => {
+    const update = async () => {
       try {
-        const [, , { writePage }, { spare }] = await load(), r = await writePage(page, edits, spare);
+        const [{ writePage }, { spare }] = await loadWriter(), r = await writePage(page, edits, spare);
         if (!stop) { made.current = edits; setOut(r); setMessage(null); }
       } catch (e) { console.error(e); if (!stop) setMessage({ bad: true, text: 'The page could not be updated. If you see “Save and update”, choose it before trying again.' }); }
-    }, made.current ? 180 : 0);
-    return () => { stop = true; clearTimeout(t); };
+    };
+    // Paint the editable lines first. Warm up the writer immediately afterwards.
+    let t: ReturnType<typeof setTimeout>;
+    const frame = made.current ? 0 : requestAnimationFrame(() => { t = setTimeout(update, 0); });
+    if (!frame) t = setTimeout(update, 180);
+    return () => { stop = true; cancelAnimationFrame(frame); clearTimeout(t); };
   }, [page, edits, tick]);
   useEffect(() => {
     if (!page || !out || made.current !== edits) return;
@@ -127,7 +132,7 @@ export function FileEditor({ id }: { id: string }) {
     // The PDF writer already waits 180 ms. Read once after typing has stopped.
     const timer = setTimeout(async () => {
       try {
-        const [{ loadPdfJs }, { readPage }] = await load();
+        const [{ loadPdfJs }, { readPage }] = await Promise.all([import('../pdf/pdfjs'), import('../pdf/read')]);
         const draft = await readPage(out.bytes, await loadPdfJs());
         if (stillCurrent()) setScored({ result: out, page: draft, overflow: out.over });
       } catch {
@@ -276,7 +281,7 @@ export function FileEditor({ id }: { id: string }) {
   const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] });
   const over = out?.over ?? 0, tight = out?.wide.length ?? 0;
   const status = out && (
-    <div className={`fit ${over || tight ? 'over' : 'full'}`} role="status">
+    <div className={`fit ${over || tight ? 'over' : 'full'}`}>
       <p><Icon name={over || tight ? 'alert' : 'check'} />{over ? `About ${over} ${over > 1 ? 'lines run' : 'line runs'} off the page. Shorten or delete some text.` : tight ? 'Some text is too long for its place. Shorten it.' : 'Fits on one page'}</p>
       {out.borrowed.length > 0 && <p className="hint">Your PDF does not contain every letter you typed, so a matching font was used for: {out.borrowed.slice(0, 6).join(', ')}{out.borrowed.length > 6 ? ` and ${out.borrowed.length - 6} more` : ''}.</p>}
       {out.missing.length > 0 && <p className="hint">These characters cannot be printed and were left out: {out.missing.slice(0, 12).join(' ')}</p>}
@@ -298,13 +303,14 @@ export function FileEditor({ id }: { id: string }) {
       <header className="bar">
         <a className="tool" href="#/" aria-label="All resumes"><Icon name="back" /></a>
         <p className="bar-name">{file.name}</p>
-        <p className="bar-saved" role="status">{saveStatus === 'saved' ? 'Saved on this device' : saveStatus === 'saving' ? 'Saving changes…' : 'Kept in this tab'}</p>
+        <SaveMessage status={saveStatus} />
         <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" /><span className="see-small">See page</span><span className="see-wide">Enlarge page</span></button>
         <button type="button" className="btn primary" disabled={!out || !current} onClick={() => make(false)}><Icon name="download" /><span>Download<span className="bar-pdf"> PDF</span></span></button>
       </header>
       {(saveStatus === 'full' || saveStatus === 'blocked') && <StorageWarning failure={saveStatus} retry={() => void flush()} />}
       {lost > 0 && <p className="banner" role="alert">{lost} earlier {lost > 1 ? 'changes' : 'change'} could not be matched to this page. Check your text before you download.</p>}
       <main className="work" data-scroll-place="work">
+        <p className="sr" role="status">{!out ? 'Getting the PDF ready to download' : over ? 'Your PDF is too long for one page.' : tight ? 'Some text is too long for its place.' : ''}</p>
         <div className="turn">
           <h1 ref={heading} tabIndex={-1}>Edit your PDF</h1>
           <p className="lead">Edit this PDF and keep its design.</p>

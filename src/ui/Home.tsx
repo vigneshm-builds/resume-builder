@@ -3,13 +3,13 @@ import { ACTIONS, draftBullets, emptyAnswers, RESULTS } from '../data/bullets';
 import { clean, uid, type Resume } from '../data/model';
 import { store } from '../data/store';
 import { TEMPLATES, templateById } from '../engine/templates';
-import { Field } from './fields';
+import { Field, focusHeading } from './fields';
 import { Backup } from './Backup';
 import { Offline } from './Offline';
 import { Hero } from './Hero';
 import { Upload } from './Upload';
 import { Icon } from './icons';
-import { Later, SamplePicture } from './PagePreview';
+import { Later, SamplePicture } from './SamplePicture';
 import { DesignPreview } from '../portfolio/DesignPreview';
 import { DESIGNS, designById } from '../portfolio/designs';
 import { websiteRoom } from '../portfolio/resumeSource';
@@ -95,6 +95,11 @@ interface InstallEvent extends Event { prompt(): Promise<void> }
 export function Home() {
   const [install, setInstall] = useState<InstallEvent | null>(null);
   useEffect(() => {
+    const heading = document.querySelector<HTMLElement>('.hero h1');
+    if (location.hash === '#/' && heading) {
+      heading.tabIndex = -1;
+      focusHeading(heading);
+    }
     document.title = 'Free one-page resume builder for students';
     const on = (e: Event) => { e.preventDefault(); setInstall(e as InstallEvent); };
     addEventListener('beforeinstallprompt', on);

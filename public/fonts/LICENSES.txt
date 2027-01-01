@@ -1,8 +1,23 @@
-Fonts bundled in this folder, all under the SIL Open Font License 1.1.
+Credits and licence texts for the fonts bundled in this folder.
 The WOFF2 files preserve outlines and character tables. Computer Modern,
 Carlito, Source Sans 3, Source Code Pro and Josefin Sans use internal names
 RB Academic Serif, RB Student Sans, RB Study Sans, RB Code Mono and
 RB Geometric Sans to respect their reserved names.
+
+==================== First-page fonts (Latin subsets, renamed) ====================
+Each subset retains the copyright and SIL Open Font License 1.1 of its
+original, reproduced in the sections below. The full fonts are still bundled.
+cmu-400-latin.woff2 — RB Academic Serif Latin Regular, Computer Modern Unicode
+cmu-700-latin.woff2 — RB Academic Serif Latin Bold, Computer Modern Unicode
+cmu-400i-latin.woff2 — RB Academic Serif Latin Italic, Computer Modern Unicode
+carlito-400-latin.woff2 — RB Student Sans Latin Regular, Carlito
+carlito-700-latin.woff2 — RB Student Sans Latin Bold, Carlito
+arimo-400-latin.woff2 — RB Plain Sans Latin Regular, Arimo
+arimo-700-latin.woff2 — RB Plain Sans Latin Bold, Arimo
+arimo-400i-latin.woff2 — RB Plain Sans Latin Italic, Arimo
+tinos-400-latin.woff2 — RB Roman Latin Regular, Tinos
+tinos-700-latin.woff2 — RB Roman Latin Bold, Tinos
+tinos-400i-latin.woff2 — RB Roman Latin Italic, Tinos
 
 ==== computer-modern/OFL.txt
 Copyright (C) Authors of original metafont fonts:

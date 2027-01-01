@@ -11,7 +11,7 @@ import { BulletWriter, LineList } from './BulletWriter';
 import { GROUPS, groupOf, type Group } from './templateGroups';
 import { Choices, DateField, Field, useLeave, useUpdateHold } from './fields';
 import { Icon } from './icons';
-import { Later, SamplePicture } from './PagePreview';
+import { Later, SamplePicture } from './SamplePicture';
 
 /** Pass `deleted` when something is removed, to offer Undo */
 export type Update = (p: Partial<Resume>, deleted?: string) => void;
@@ -65,6 +65,7 @@ function EducationForm({ r, set, id }: StepProps & { id: string }) {
       <DateField label={school ? 'Finished' : 'Finished, or will finish'} month={false} value={e.end} onChange={end => on({ end })} />
       <Field label="CGPA or percentage" value={e.score} onChange={score => on({ score })} placeholder={school ? '92' : '8.4'} />
     </div>
+    {e.bullets && <section aria-label="Education notes"><p className="label">Education notes</p><LineList lines={e.bullets} onChange={bullets => on({ bullets })} /></section>}
   </>;
 }
 function EducationList({ r, set, go }: StepProps) {

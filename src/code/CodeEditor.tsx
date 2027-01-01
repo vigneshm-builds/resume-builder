@@ -1,3 +1,4 @@
+import { focusHeading } from '../ui/fields';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { arrange, type Group, type PagePart, type Row } from './arrange';
 import { useUpdateHold } from '../ui/fields';
@@ -174,14 +175,13 @@ export function CodeEditor({ source, onClose, live, reload }: { source: Source; 
     <div className={`codes view-${view}${site ? '' : ' no-site'}`}>
       <header className="bar">
         <button type="button" className="tool" aria-label="Close this project" onClick={() => { if (!unsaved || confirm('Leave without saving? Your new words will be lost.')) onClose(); }}><Icon name="back" /></button>
-        <p className="bar-name">{source.name}</p>
+        <h1 className="bar-name" tabIndex={-1} ref={focusHeading}>{source.name}</h1>
         <p className="bar-saved" role="status">{dirty.length ? `${dirty.length} ${dirty.length === 1 ? 'file' : 'files'} not saved` : history.length ? 'Saved' : ''}</p>
         <button type="button" className="btn" disabled={!history.length} onClick={undo}>Undo</button>
         {source.kind !== 'studio' && <button type="button" className="btn primary" disabled={!unsaved || busy} onClick={() => void save()}>{source.write ? 'Save to my folder' : 'Download my code'}</button>}
       </header>
       {site && <div className="views" role="group" aria-label="Show"><button type="button" aria-pressed={view === 'words'} onClick={() => setView('words')}>Words</button><button type="button" aria-pressed={view === 'site'} onClick={() => setView('site')}>Website</button></div>}
       <main className="script" data-scroll-place="script">
-        <h1 className="sr">The words in {source.name}</h1>
         <div className="seek"><input type="search" aria-label="Search your words" placeholder="Find any words" value={query} onChange={e => setQuery(e.target.value)} /></div>
         {!q && parts.length > 0 && <p className="hint">{outline?.parts.length ? 'These follow your page from top to bottom. You can also click any words on the page.' : 'Open a file to see its words.'}</p>}
         {!count && <div className="none"><p>{q ? `Nothing in the code says “${query.trim()}”.` : 'We found no words for visitors in these files.'}</p>{!all && <button type="button" className="btn" onClick={() => setAll(true)}>Look in all text</button>}</div>}

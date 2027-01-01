@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { showUrl } from '../data/model';
 import { store } from '../data/store';
-import { Field, useLeave, useUpdateHold } from '../ui/fields';
+import { Field, focusHeading, useLeave, useUpdateHold } from '../ui/fields';
+import { SaveMessage } from '../ui/SaveMessage';
 import { Icon } from '../ui/icons';
 import { CurrentDesignChooser } from './DesignChooser';
 import { designById, swatch } from './designs';
@@ -51,7 +52,7 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
   useEffect(() => { if (p === initial) return; const t = setTimeout(save, 350); return () => clearTimeout(t); }, [p]);
   useLeave(() => { if (latest.current !== initial) void portfolios.save(latest.current); });
   useUpdateHold(saved === 'saving' ? 'Your portfolio is still saving. Try the update again in a moment.' : undefined);
-  useEffect(() => { document.title = 'Your portfolio | Resume Builder'; greeting.text = ''; document.querySelector<HTMLElement>('.studio h1')?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { document.title = 'Your portfolio | Resume Builder'; greeting.text = ''; }, []);
 
   const act = useRef<(a: Action) => void>(() => undefined);
   act.current = ({ do: what, section: s, id }) => {
@@ -110,19 +111,18 @@ function PortfolioEditor({ initial }: { initial: Portfolio }) {
     <div className={editing ? 'studio' : 'studio previewing'}>
       <header className="bar">
         <a className="tool" href="#/portfolio" aria-label="All portfolios"><Icon name="back" /></a>
-        <p className="bar-name">{p.name || 'My portfolio'}</p>
-        <p className="bar-saved" role="status">{saved === 'saved' ? 'Saved on this device' : saved === 'saving' ? 'Saving changes…' : 'Kept in this tab'}</p>
+        <h1 className="bar-name" tabIndex={-1} ref={focusHeading}>{p.name || 'My portfolio'}</h1>
+        <SaveMessage status={saved === 'kept' ? 'blocked' : saved} />
         <button type="button" className="btn" aria-pressed={!editing} onClick={() => look(!editing)}>{editing ? 'Preview' : 'Edit'}</button>
         <button type="button" className="btn primary" disabled={busy} onClick={() => void download()}><Icon name="download" />{busy ? 'Packing…' : 'Download website'}</button>
       </header>
       {saved === 'kept' && <div className="banner storage-warning"><p role="alert">Your browser could not save this portfolio. It is kept in this tab for now, so download the website before you close it.</p><button type="button" className="btn light" onClick={() => void save()}>Try saving again</button></div>}
       <main className="stage-frame">
-        <h1 className="sr" tabIndex={-1}>Your portfolio</h1>
         {html ? <iframe ref={frame} title={editing ? 'Your portfolio. Click any text to change it.' : 'Preview of your portfolio'} srcDoc={html} onLoad={ready} />
           : failed ? <div className="studio-note" role="alert"><p>This design did not load.</p><button type="button" className="btn" onClick={retry}>Try again</button></div>
           : <p className="wait" role="status">Opening this design…</p>}
-        {(message || undo) && <div className="studio-note" role="status">
-          <p className={message?.bad ? 'error' : undefined}>{message?.text ?? undo!.text}</p>
+        {(message || undo) && <div className="studio-note">
+          <p className={message?.bad ? 'error' : undefined} role={message?.bad ? 'alert' : 'status'}>{message?.text ?? undo!.text}</p>
           {undo && !message && <button type="button" className="btn" onClick={() => change(undo.before)}>Undo</button>}
           <button type="button" className="tool" aria-label="Close this message" onClick={() => { setMessage(null); setUndo(null); }}><Icon name="close" /></button>
         </div>}

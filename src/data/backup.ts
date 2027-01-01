@@ -23,7 +23,7 @@ const resume = record({
   hasInternship: z.boolean().nullable(), template: text.refine(x => TEMPLATES.some(t => t.id === x)), templateChosen: z.boolean(),
   order: list(z.enum(['objective','education','skills','experience','projects','achievements','certifications','positions'])).refine(unique).nullable(),
   basics: record({ name: text, role: text, phone: text, email: text, linkedin: text, github: text, site: text }), objective: text,
-  education: list(record({ id, degree: text, school: text, place: text, start: text, end: text, score: text })).refine(distinct),
+  education: list(record({ id, degree: text, school: text, place: text, start: text, end: text, score: text, bullets: words.optional() })).refine(distinct),
   skills: list(record({ id, label: text, items: words })).refine(distinct),
   projects: list(work).refine(distinct), experience: list(work).refine(distinct), positions: words, achievements: words, certifications: words,
 });

@@ -1,6 +1,6 @@
 export type SectionId = 'objective' | 'education' | 'skills' | 'experience' | 'projects' | 'achievements' | 'certifications' | 'positions';
 
-export interface Education { id: string; degree: string; school: string; place: string; start: string; end: string; score: string }
+export interface Education { id: string; degree: string; school: string; place: string; start: string; end: string; score: string; bullets?: string[] }
 export interface SkillGroup { id: string; label: string; items: string[] }
 /** A project or an internship */
 export interface Work { id: string; title: string; org: string; place: string; start: string; end: string; tools: string; link: string; bullets: string[]; kind?: string }
@@ -94,7 +94,8 @@ export function printable(r: Resume): Resume {
   const { job, ...publicFields } = r;
   return {
     ...publicFields,
-    education: r.education.filter(e => clean(e.school) || clean(e.score) || e.end || (clean(e.degree) && !/^Class X(II)?$/.test(clean(e.degree)))),
+    education: r.education.filter(e => clean(e.school) || clean(e.score) || e.end || (clean(e.degree) && !/^Class X(II)?$/.test(clean(e.degree))))
+      .map(e => e.bullets ? { ...e, bullets: cleanList(e.bullets) } : e),
     skills: r.skills.map(g => ({ ...g, items: cleanList(g.items) })).filter(g => g.items.length),
     experience: r.hasInternship === false ? [] : r.experience.filter(workFilled).map(w => ({ ...w, bullets: cleanList(w.bullets) })),
     projects: r.projects.filter(workFilled).map(w => ({ ...w, bullets: cleanList(w.bullets) })),

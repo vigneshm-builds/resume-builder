@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './icons';
 import type { Rings } from './rings';
 
@@ -16,6 +16,7 @@ export function slowTransfer(entries: PerformanceResourceTiming[]) {
 }
 
 export function wantsStill() {
+  if (typeof document !== 'undefined' && 'ringsStill' in document.documentElement.dataset) return true;
   const { connection, deviceMemory } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string; downlink?: number }; deviceMemory?: number };
   return !navigator.onLine || matchMedia('(prefers-reduced-motion: reduce)').matches || (deviceMemory ?? 8) <= 2 ||
     (matchMedia('(max-width: 600px)').matches && (navigator.hardwareConcurrency <= 4 || (connection?.downlink ?? 10) <= 2)) ||
@@ -26,8 +27,12 @@ export function wantsStill() {
 export function Hero({ children }: { children: ReactNode }) {
   const [still, setStill] = useState(wantsStill), [ready, setReady] = useState(false), [n, setN] = useState(0), [moving, setMoving] = useState(true);
   const canvas = useRef<HTMLCanvasElement>(null), stage = useRef<HTMLDivElement>(null), rings = useRef<Rings | null>(null);
+  const stillSlot = useRef<HTMLSpanElement>(null), [earlyPicture] = useState(() => document.getElementById('intro-rings'));
   const picture = useMemo(() => Object.assign(document.createElement('canvas'), { width: 720, height: 1018 }), []);
   const done = n >= SCENES.length;
+  useLayoutEffect(() => {
+    if (earlyPicture && stillSlot.current) stillSlot.current.append(earlyPicture);
+  }, [earlyPicture]);
 
   useEffect(() => {
     if (still) return;
@@ -85,7 +90,9 @@ export function Hero({ children }: { children: ReactNode }) {
       {!still && <canvas ref={canvas} className={ready ? 'rings on' : 'rings'} aria-hidden="true" />}
       {children}
       <div className="stage" ref={stage} role="img" aria-label="A sample one-page resume held in the middle of steel and orange rings">
-        {still && <img src="./rings.webp" width="1200" height="1200" alt="" />}
+        {still && (earlyPicture ? <span ref={stillSlot} /> : <img src="./rings.webp" srcSet="./rings-540.webp 540w, ./rings-768.webp 768w, ./rings.webp 1200w"
+          sizes="(max-width: 22rem) 45vw, (max-width: 40rem) 60vw, (max-width: 56rem) 21rem, min(66vw, 106vh, 64rem)"
+          width="1200" height="1200" alt="" />)}
         {card && <div className={done ? 'answer gone' : 'answer'} key={n} aria-hidden="true"><p>{card.q}</p><p><b>{card.a}</b></p></div>}
       </div>
       {!still && ready && <button type="button" className="tool hold" onClick={() => setMoving(!moving)} aria-label={moving ? 'Pause the animation' : 'Play the animation'} title={moving ? 'Pause' : 'Play'}><Icon name={moving ? 'pause' : 'play'} /></button>}

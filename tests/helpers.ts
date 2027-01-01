@@ -1,10 +1,27 @@
-import { readFile } from 'node:fs/promises';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { FontSet, type ReadFont } from '../src/engine/fonts';
+import { FontSet, familyFiles, type Family } from '../src/engine/fonts';
 import type { Style } from '../src/engine/templates';
+import { readFont as readOriginal, readTable } from '../tools/font-tables';
 
-export const readFont: ReadFont = async f => new Uint8Array(await readFile(`public/fonts/${f}.woff2`));
-export const fontsFor = (s: Style) => FontSet.load(s.family, readFont);
+const originals = new Map<string, ReturnType<typeof readOriginal>>();
+export function readFont(file: string) {
+  let font = originals.get(file);
+  if (!font) originals.set(file, font = readOriginal(file));
+  return font;
+}
+
+const families = new Map<Family, Promise<FontSet>>();
+export function fontsFor({ family }: Style) {
+  let set = families.get(family);
+  if (!set) {
+    set = FontSet.load(family, readTable, readFont).then(async fonts => {
+      await Promise.all(familyFiles(family).map(file => fonts.loadTable(file)));
+      return fonts;
+    });
+    families.set(family, set);
+  }
+  return set;
+}
 
 /** What resume software sees: the text of the PDF in reading order */
 export async function extract(bytes: Uint8Array, exactCharacters = false) {

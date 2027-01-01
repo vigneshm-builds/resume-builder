@@ -60,7 +60,17 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = request.url.split('#')[0];
   const file = files.get(url === scope ? urlOf('index.html') : url);
-  if (file && !/^(?:assets\/rings-|pages\/(?:answer-|complete))/.test(file.url)) {
+  if (file && /^rings(?:-540|-768)?\.webp$/.test(file.url)) {
+    // A phone running the rings scene does not need a still until it switches to the picture.
+    event.respondWith(read(file, false).catch(async () => {
+      const cache = await caches.open(cacheName);
+      for (const path of ['rings-540.webp', 'rings-768.webp', 'rings.webp']) {
+        const saved = files.get(urlOf(path)), picture = saved && await cache.match(keyOf(saved));
+        if (picture) return picture;
+      }
+      return read(files.get(urlOf('icon.svg')), false);
+    }));
+  } else if (file && !/^(?:assets\/rings-|pages\/(?:answer-|complete))/.test(file.url)) {
     event.respondWith(read(file, false).catch(() => fetch(request)));
   } else if (file) {
     // Animation is optional. Only download it into storage on explicit request.

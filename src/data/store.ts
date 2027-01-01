@@ -20,7 +20,11 @@ function read(raw: string | null): Resume | null {
     return {
       ...n, ...d, updatedAt: Number(d.updatedAt) || 0, objective: typeof d.objective === 'string' ? d.objective : '', order: Array.isArray(d.order) ? d.order : null, basics: fit(n.basics, d.basics),
       template: currentTemplateId(typeof d.template === 'string' ? d.template : n.template),
-      education: list('education', v => fit(newEducation(), v)), experience: list('experience', work), projects: list('projects', work),
+      education: list('education', v => {
+        const e = fit(newEducation(), v);
+        if (e.bullets !== undefined) e.bullets = words(e.bullets);
+        return e;
+      }), experience: list('experience', work), projects: list('projects', work),
       skills: list('skills', v => { const g = fit({ id: uid(), label: '', items: [] as string[] }, v); return { ...g, items: words(g.items) }; }),
       achievements: words(d.achievements), certifications: words(d.certifications), positions: words(d.positions),
     };

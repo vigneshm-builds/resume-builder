@@ -84,11 +84,11 @@ export async function loadDocument(bytes: Uint8Array): Promise<PDFDocument> {
   }
 }
 const hasPdfHeader = (bytes: Uint8Array) => latin(bytes.subarray(0, 1024)).includes('%PDF-');
-export async function readPage(bytes: Uint8Array, js: Api, loaded?: PDFDocument): Promise<Page> {
+export async function readPage(bytes: Uint8Array, js: Api, loaded?: PDFDocument, worker?: InstanceType<Api['PDFWorker']>): Promise<Page> {
   if (!hasPdfHeader(bytes)) throw new CannotEdit('notpdf');
-  try { return await read(bytes, js, loaded ?? await loadDocument(bytes)); } catch (e) { if (e instanceof CannotEdit) throw e; console.warn('This PDF could not be read', e); throw new CannotEdit('unusual'); }
+  try { return await read(bytes, js, loaded ?? await loadDocument(bytes), worker); } catch (e) { if (e instanceof CannotEdit) throw e; console.warn('This PDF could not be read', e); throw new CannotEdit('unusual'); }
 }
-async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page> {
+async function read(bytes: Uint8Array, js: Api, doc: PDFDocument, worker?: InstanceType<Api['PDFWorker']>): Promise<Page> {
   try { doc.getPageCount(); }
   catch (e) { throw new CannotEdit(/encrypt/i.test(String(e)) ? 'locked' : 'notpdf'); }
   if (doc.getPageCount() !== 1) throw new CannotEdit('pages', doc.getPageCount());
@@ -96,7 +96,7 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
   if (page.getRotation().angle % 360) throw new CannotEdit('unusual');
   const { src } = contents(doc, page), ops = parse(src);
 
-  const task = js.getDocument({ data: bytes.slice(), verbosity: 0, fontExtraProperties: true });
+  const task = js.getDocument({ data: bytes.slice(), verbosity: 0, fontExtraProperties: true, worker });
   const fonts = new Map<string, FontInfo>(), drawn = new Map<string, JsFont>(), shown: (JsGlyph | number)[][] = [], fontAt: string[] = [];
   const marks = new Map<JsGlyph, ReturnType<typeof type3Mark>>();
   try {
@@ -283,6 +283,15 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument): Promise<Page>
     return !marginLabel && /\p{L}/u.test(text) && !isDateLabel(text) && !/@|(?:www\.|https?:\/\/)/i.test(text);
   });
   const body = content.filter(p => p.x1 - p.x0 > 65 && p.words.length > 1 && !isHeading(textAt.get(p)!));
+  // Two named sections can start level with each other, even if neither has six lines at the same indent.
+  const sectionPairs = pieces.filter(p => p.n > 0 && isHeading(textAt.get(p)!) && p.x0 > L + width * .24);
+  if (sectionPairs.some(right => {
+    // “Technical skills” beside “Soft skills” is one section split in two, not two columns.
+    const left = pieces.find(p => p.line === right.line && p.x1 + 4 * p.em < right.x0 && isHeading(textAt.get(p)!) && headingKind(textAt.get(p)!) !== headingKind(textAt.get(right)!));
+    if (!left) return false;
+    const under = body.filter(p => p.y < right.y && p.y > right.y - 15 * right.em);
+    return lineCount(under.filter(p => p.x1 + 3 < right.x0)) >= 2 && lineCount(under.filter(p => p.x0 >= right.x0 - 2)) >= 2;
+  })) throw new CannotEdit('columns');
   const hasColumns = (start: number, right: Piece[], sidebar = false) => {
     if (lineCount(right) < 6) return false;
     const top = Math.max(...right.map(q => q.y)), bottom = Math.min(...right.map(q => q.y));

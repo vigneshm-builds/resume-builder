@@ -1,29 +1,55 @@
 import { ICONS } from '../engine/icons';
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Resume } from '../data/model';
-import { FontSet, type Family } from '../engine/fonts';
+import { FontSet, FontTableNeeded, loadPreviewFonts, previewFonts, type Family } from '../engine/fonts';
 import { layout, PAGE, type Layout, type Page } from '../engine/layout';
 import { templateById } from '../engine/templates';
 
 /** The fonts for a template, or null while they load */
-export function useFonts(family: Family, enabled = true): { fonts: FontSet | null; failed: boolean; retry: () => void } {
+function useFonts(family: Family, tries: number) {
   const [got, setGot] = useState<{ family: Family; fonts: FontSet } | null>(null);
-  const [failed, setFailed] = useState(false), [tries, setTries] = useState(0);
+  const [failed, setFailed] = useState<{ family: Family; tries: number } | null>(null);
   useEffect(() => {
-    if (!enabled) return;
     let live = true;
-    setFailed(false);
-    FontSet.load(family).then(fonts => live && setGot({ family, fonts }), () => live && setFailed(true));
+    FontSet.load(family).then(fonts => live && setGot({ family, fonts }), () => live && setFailed({ family, tries }));
     return () => { live = false; };
-  }, [family, tries, enabled]);
-  return { fonts: got?.family === family ? got.fonts : null, failed, retry: () => setTries(t => t + 1) };
+  }, [family, tries]);
+  return { fonts: got?.family === family ? got.fonts : null, failed: failed?.family === family && failed.tries === tries };
 }
 
 export function useLayout(resume: Resume) {
-  const shown = useDeferredValue(resume), style = templateById(shown.template), { fonts, failed, retry } = useFonts(style.family);
-  const result = useMemo<Layout | null>(() => (fonts ? layout(shown, style, fonts) : null), [shown, style, fonts]);
-  // The preview can lag behind an edit. Only export when it describes the current answers.
-  return { layout: result, fonts, failed, retry, updating: shown !== resume };
+  const shown = useDeferredValue(resume), style = templateById(shown.template);
+  const [tries, setTries] = useState(0), [loaded, setLoaded] = useState(0);
+  const { fonts, failed } = useFonts(style.family, tries);
+  const [error, setError] = useState<{ fonts: FontSet; need: string; tries: number }>();
+  const lastGood = useRef<{ layout: Layout; resume: Resume } | null>(null);
+  const attempt = useMemo(() => {
+    if (!fonts) return;
+    try {
+      const drawing = layout(shown, style, fonts), waiting = previewFonts(drawing);
+      if (waiting.length) return { need: `faces:${waiting.join(',')}` };
+      return { preview: { layout: drawing, resume: shown } };
+    } catch (e) {
+      if (e instanceof FontTableNeeded) return { need: `table:${e.file}` };
+      throw e;
+    }
+  }, [shown, style, fonts, loaded]);
+  const need = attempt?.need, current = attempt?.preview;
+  useEffect(() => {
+    if (!fonts || !need) return;
+    let live = true;
+    const [kind, files] = need.split(':');
+    const pending = kind === 'table' ? fonts.loadTable(files) : loadPreviewFonts(files.split(','));
+    void pending.then(() => live && setLoaded(n => n + 1), () => live && setError({ fonts, need, tries }));
+    return () => { live = false; };
+  }, [fonts, need, tries]);
+  useLayoutEffect(() => { if (current) lastGood.current = current; }, [current]);
+  const unavailable = failed || !!(need && error?.fonts === fonts && error?.need === need && error?.tries === tries);
+  return {
+    layout: current?.layout ?? null, preview: current ?? lastGood.current,
+    fonts, failed: unavailable, retry: () => setTries(n => n + 1), updating: shown !== resume,
+    loading: !current && !unavailable,
+  };
 }
 
 /** Marks lines that just changed, so the student sees where an answer landed */
@@ -58,32 +84,19 @@ const PageSvg = ({ page, label, template, fresh }: { page: Page; label: string; 
 
 export function Pages({ result, resume, mark = false, label = 'Your resume' }: { result: Layout | null; resume: Resume; mark?: boolean; label?: string }) {
   const fresh = useFresh(result, `${resume.id}/${resume.template}`, mark);
-  if (!result) return <div className="page page-wait" role="status"><span className="sr">Loading the page</span></div>;
+  if (!result) return <div className="page page-wait" aria-hidden="true" />;
   return <>{result.pages.map((p, i) => <PageSvg key={i} page={p} template={templateById(resume.template).id} fresh={fresh} label={result.pages.length > 1 ? `${label}, page ${i + 1}` : label} />)}</>;
-}
-
-/** Waits until it is about to be seen, so the opening is not slowed by six more fonts */
-export function Later({ children }: { children: ReactNode }) {
-  const box = useRef<HTMLSpanElement>(null), [near, setNear] = useState(false);
-  useEffect(() => {
-    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); o.disconnect(); } }, { rootMargin: '0px 0px 240px' });
-    o.observe(box.current!);
-    return () => o.disconnect();
-  }, []);
-  return near ? <>{children}</> : <span className="page waiting-picture" ref={box} />;
-}
-
-export function SamplePicture({ template }: { template: string }) {
-  const [failed, setFailed] = useState(false);
-  if (failed) return <span className="page page-wait">Connect to see this preview</span>;
-  return <img className="page" alt="" src={'./pages/' + template + '.webp'} onError={() => setFailed(true)} />;
 }
 
 /** The full-size preview stays live. */
 
 export function TemplateThumb({ resume, template }: { resume: Resume; template: string }) {
   const r = useMemo(() => ({ ...resume, template }), [resume, template]);
-  const { layout: l, failed, retry } = useLayout(r);
-  if (failed) return <div className="page page-wait">Connect to load these fonts.<button type="button" className="btn" onClick={retry}>Try again</button></div>;
-  return <Pages result={l && { ...l, pages: l.pages.slice(0, 1) }} resume={r} label={`${templateById(template).name} template`} />;
+  const { preview, failed, retry, loading } = useLayout(r);
+  const l = preview?.layout;
+  return <>
+    <span className="sr" role="status">{loading ? 'Loading the preview' : ''}</span>
+    {failed && <div className="page page-wait" role="alert">Connect to load these fonts.<button type="button" className="btn" onClick={retry}>Try again</button></div>}
+    {(l || !failed) && <Pages result={l ? { ...l, pages: l.pages.slice(0, 1) } : null} resume={preview?.resume ?? r} label={`${templateById((preview?.resume ?? r).template).name} template`} />}
+  </>;
 }

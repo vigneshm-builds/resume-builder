@@ -8,6 +8,10 @@ import { UpdateNotice } from './ui/UpdateNotice';
 // Older browsers without the FontFace API use the original CSS preview fonts.
 if (typeof FontFace === 'undefined' || !document.fonts) void import('./ui/fonts.css');
 
+// Titles that receive focus show it only after someone has used the keyboard to move.
+addEventListener('keydown', e => { if (e.key === 'Tab') document.documentElement.dataset.keys = ''; }, true);
+addEventListener('pointerdown', () => { delete document.documentElement.dataset.keys; }, true);
+
 // Any part of the app that can no longer be fetched
 addEventListener('vite:preloadError', () => { void recover(); });
 

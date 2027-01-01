@@ -24,7 +24,7 @@ export default defineConfig({
       filename: 'sw.js',
       injectManifest: {
         globIgnores: ['share.png'],
-        globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest,txt}'],
+        globPatterns: ['**/*.{js,mjs,css,html,woff2,svg,png,webp,webmanifest,txt}', 'fonts/*.widths.json'],
         maximumFileSizeToCacheInBytes: 4_000_000,
         manifestTransforms: [async files => ({
           manifest: files.map(file => ({ ...file, shell: offline.shell(file.url), bytes: file.size })),

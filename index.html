@@ -18,6 +18,25 @@
 <meta name="theme-color" content="#e3e6e8">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/onest/files/onest-latin-wght-normal.woff2">
+<script>
+(() => {
+  if (location.hash && location.hash !== '#/') return;
+  const net = navigator.connection;
+  // These are the conditions in which the opening uses a picture from its first render.
+  const still = !navigator.onLine || matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.deviceMemory ?? 8) <= 2 ||
+    (matchMedia('(max-width: 600px)').matches && (navigator.hardwareConcurrency <= 4 || (net?.downlink ?? 10) <= 2)) ||
+    net?.saveData || ['slow-2g', '2g', '3g'].includes(net?.effectiveType);
+  if (!still) return;
+  const picture = document.createElement('link');
+  picture.rel = 'preload'; picture.as = 'image'; picture.fetchPriority = 'low';
+  picture.id = 'opening-picture';
+  picture.imageSrcset = './rings-540.webp 540w, ./rings-768.webp 768w, ./rings.webp 1200w';
+  picture.imageSizes = '(max-width: 22rem) 45vw, (max-width: 40rem) 60vw, (max-width: 56rem) 21rem, min(66vw, 106vh, 64rem)';
+  document.head.append(picture);
+  document.documentElement.dataset.ringsStill = '';
+})();
+</script>
 <script>
 (() => {
   // Runs before the production module and CSS, even on a first visit.
@@ -75,6 +94,7 @@
 </script>
 <style>
 [data-load-failed] #intro, [data-room] #intro, #root:not(:empty) + #intro {display:none}
+@media (max-width: 55.99rem) { #intro .hero::after {content:"";display:block;height:5rem} }
 </style>
 <script>if (location.hash && location.hash !== '#/') document.documentElement.dataset.room = '';</script>
 </head>
@@ -89,7 +109,18 @@
       <h1>Everything lines up around you</h1>
       <p>Answer short questions about your marks, projects and internships. The app writes the lines and balances them on a one-page resume.</p>
     </main>
-    <div class="stage"></div>
+    <div class="stage" id="intro-stage"></div>
+    <script>
+    (() => {
+      const preload = document.getElementById('opening-picture');
+      if (!preload) return;
+      const picture = new Image(1200, 1200);
+      picture.alt = ''; picture.fetchPriority = 'low';
+      picture.sizes = preload.imageSizes; picture.srcset = preload.imageSrcset; picture.src = './rings.webp';
+      picture.id = 'intro-rings';
+      document.getElementById('intro-stage').append(picture);
+    })();
+    </script>
   </div>
 </div>
 <main hidden id="load-help" style="padding:1rem;font:16px system-ui;color:#1c232c;background:white">

@@ -3,6 +3,7 @@ import { files } from '../data/files';
 import { uid } from '../data/model';
 import { keepStorage, store } from '../data/store';
 import type { CannotEdit, Problem } from '../pdf/read';
+import { startPdfReader } from '../pdf/pdfjs';
 import { useUpdateHold } from './fields';
 
 const WHY: Record<Problem, string> = {
@@ -24,6 +25,7 @@ export function pdfProblem(error: unknown) {
 
 const Review = lazy(() => import('./ReviewWords'));
 export function UseWords({ bytes, reason = '', columns = false }: { bytes: Uint8Array; reason?: string; columns?: boolean }) {
+  const opener = useRef<HTMLButtonElement>(null);
   const [groups, show] = useState<import('../pdf/importWords').Group[]>(), [busy, wait] = useState(false), [error, warn] = useState('');
   useUpdateHold(busy || groups ? 'Finish checking your PDF before updating.' : undefined);
   async function read() {
@@ -36,9 +38,10 @@ export function UseWords({ bytes, reason = '', columns = false }: { bytes: Uint8
   }
   return <>
     {reason && <p>{reason}</p>}
-    <button type="button" className="link" disabled={busy} onClick={read}>{busy ? 'Reading…' : 'Use these words in a new resume'}</button>
+    <button ref={opener} type="button" className="link" disabled={busy} onClick={read}>{busy ? 'Reading…' : 'Use these words in a new resume'}</button>
+    <span className="sr" role="status">{busy ? 'Reading your PDF' : ''}</span>
     {error && <p role="alert" className="error">{error}</p>}
-    {groups && <Suspense fallback={<span>Opening review…</span>}><Review reason={reason} groups={groups} close={() => show(undefined)} /></Suspense>}
+    {groups && <Suspense fallback={<span>Opening review…</span>}><Review reason={reason} groups={groups} close={() => { show(undefined); opener.current?.focus(); }} /></Suspense>}
   </>;
 }
 
@@ -49,10 +52,15 @@ export function Upload() {
   const take = async (file: File) => {
     setBusy(true); setError(''); offer(undefined);
     let bytes: Uint8Array | undefined;
+    let reader: ReturnType<typeof startPdfReader> | undefined;
     try {
       if (file.size > 10_000_000) { setError('This file is larger than 10 MB. Save a smaller copy without large pictures and try again.'); return; }
+      // Fetch code for the editable lines while the two PDF libraries read the file.
+      reader = startPdfReader();
+      void reader.ready.catch(() => undefined);
+      void import('./FileEditor').catch(() => undefined);
       const [buffer, { openPdf, passOpenedPage }] = await Promise.all([file.arrayBuffer(), import('../pdf/open')]);
-      bytes = new Uint8Array(buffer); const got = await openPdf(bytes);
+      bytes = new Uint8Array(buffer); const got = await openPdf(bytes, reader.ready);
       keepStorage();
       if (got.kind === 'ours') { store.save(got.resume); location.hash = `#/edit/${got.resume.id}/8`; return; }
       const id = uid();
@@ -67,11 +75,15 @@ export function Upload() {
       }
       setError(problem?.why === 'pages' && problem.pages ? `This PDF has ${problem.pages} pages. ${WHY.pages}` :
         pdfProblem(e) ?? 'The upload tool did not load. Check your internet and try again.');
-    } finally { setBusy(false); if (input.current) input.current.value = ''; }
+    } finally {
+      reader?.stop();
+      setBusy(false); if (input.current) input.current.value = '';
+    }
   };
   return (
     <>
       <button type="button" className="btn big" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Opening your PDF…' : 'Upload a PDF'}</button>
+      <span className="sr" role="status">{busy ? 'Opening your PDF' : ''}</span>
       <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void take(f); }} />
       {fallback && <div><UseWords {...fallback} /></div>}
       <p className="error upload-error" role="alert">{error}</p>

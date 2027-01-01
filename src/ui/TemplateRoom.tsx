@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { TEMPLATES, templateById } from '../engine/templates';
-import { Later, SamplePicture, TemplateThumb } from './PagePreview';
+import { TemplateThumb } from './PagePreview';
+import { Later, SamplePicture } from './SamplePicture';
 import { Room, Steps, useLook, useRackState } from './Room';
 import { store } from '../data/store';
 import { sampleOf } from './samplePage';

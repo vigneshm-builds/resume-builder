@@ -1,6 +1,10 @@
 import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { BEFORE_UPDATE, SAVE_FORM, type UpdateRequest } from '../data/storage';
 
+export function focusHeading(heading: HTMLElement | null) {
+  heading?.focus({ preventScroll: true });
+}
+
 /** Gives the update notice a reason to wait while this screen has an unfinished draft. */
 export function useUpdateHold(reason?: string) {
   useLayoutEffect(() => {
