@@ -111,6 +111,25 @@ function readingOrder(items: Item[], width: number, columns: boolean, links: Add
   return { datesOnRight, parts: [{ area: 'single', lines: lines(items, width * .92 - Math.min(...items.map(i => i.x))) }] };
 }
 
+/** Words that touch on a line, and lines that share a left edge. Nothing is joined across a gap between columns. */
+function blocks(items: Item[]): string[] {
+  const runs: (Item & { first: number })[] = [];
+  for (const [first, it] of [...items.entries()].sort(([, a], [, b]) => b.y - a.y || a.x - b.x)) {
+    const before = runs.findLast(r => Math.abs(r.y - it.y) < it.size * .35 && it.x > r.x && it.x - r.end < it.size * 1.2);
+    if (!before) { runs.push({ ...it, first }); continue; }
+    before.text += (it.space || it.x - before.end > it.size * .15 ? ' ' : '') + it.text;
+    before.end = it.end; before.first = Math.min(before.first, first);
+  }
+  const found: { x: number; y: number; first: number; lines: string[] }[] = [];
+  for (const run of runs) {
+    const above = headingKind(run.text) ? undefined
+      : found.findLast(b => b.y - run.y > 0 && b.y - run.y < run.size * 2 && run.x > b.x - 3 && run.x < b.x + run.size * 1.8);
+    if (!above) { found.push({ x: run.x, y: run.y, first: run.first, lines: [run.text] }); continue; }
+    above.lines.push(run.text); above.y = run.y; above.first = Math.min(above.first, run.first);
+  }
+  return found.sort((a, b) => a.first - b.first).map(b => b.lines.join('\n'));
+}
+
 export function ordered(items: Item[], width: number, columns: boolean, links: Address[] = []): string[] {
   return readingOrder(items, width, columns, links).parts.flatMap(({ area, lines }) =>
     lines.length && (area === 'right' || area === 'bottom') ? ['', ...lines] : lines);
@@ -206,9 +225,11 @@ export async function readWords(bytes: Uint8Array, columns = false) {
       try { order = readingOrder(items, page.view[2] - page.view[0], columns || !!previous, links, previous); }
       catch (e) {
         if ((!columns && !previous) || !(e instanceof Error) || e.message !== unordered) throw e;
-        // When the gutter can't be identified, let the student place the separate pieces.
-        for (const item of items) {
-          const group: Group = { heading: 'Reading order', text: item.text, target: 'check' };
+        // When the gutter can't be identified, let the student place the separate blocks.
+        const found = blocks(items);
+        if (found.length > 30) throw e;
+        for (const text of found) {
+          const group: Group = { heading: 'Reading order', text, target: 'check' };
           raw.push(group); shown.set(group, name(group.heading));
         }
         for (const { url, used } of links) if (!used && !raw.some(g => g.heading === linkHead && g.text === url)) {

@@ -118,7 +118,7 @@ export class FontSet {
   private readonly tables = new Map<string, FontTable>();
   private readonly faces = new Map<Face, string[]>();
 
-  private constructor(family: Family, private readTable: ReadTable, readonly bytes: ReadFont) {
+  private constructor(private family: Family, private readTable: ReadTable, readonly bytes: ReadFont) {
     this.coverage = familyChain(family);
   }
 
@@ -130,6 +130,14 @@ export class FontSet {
 
   async loadTable(file: string) {
     if (!this.tables.has(file)) this.tables.set(file, await this.readTable(file));
+  }
+
+  /** Fetch what Download and unusual letters need, one file at a time, so both still work if the connection drops. */
+  async prepare(first: string[], stopped: () => boolean) {
+    for (const file of new Set([...first, ...familyFiles(this.family)])) {
+      if (stopped()) return;
+      await Promise.all([this.loadTable(file), this.bytes(file)]);
+    }
   }
 
   private table(file: string) {

@@ -53,6 +53,15 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
     const t = setTimeout(flush, 250);
     return () => clearTimeout(t);
   }, [r, initial]);
+  // The page shows with small fonts first. Get the full ones once it is drawn, before the student may go offline.
+  const ready = !!layout;
+  useEffect(() => {
+    if (!fonts || !layout) return;
+    let stop = false;
+    const used = layout.pages.flatMap(p => p.ops.flatMap(o => o.t === 'text' ? [o.file] : []));
+    const t = setTimeout(() => void fonts.prepare(used, () => stop).catch(() => { /* Download asks again. */ }), 600);
+    return () => { stop = true; clearTimeout(t); };
+  }, [fonts, ready]);
   useEffect(() => {
     const save = () => flush(initial.id);
     const other = (e: StorageEvent) => {

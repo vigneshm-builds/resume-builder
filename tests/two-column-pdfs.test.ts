@@ -33,6 +33,29 @@ it('sends ambiguous column text to review without combining it into entries', as
   for (const [i, text] of right.entries()) page.drawText(text, { x: 322, y: 730 - 17 * i, size: 11 });
   const groups = await readWords(await doc.save(), true);
   expect(groups.every(g => g.target === 'check')).toBe(true);
-  expect(groups.map(g => g.text)).toEqual([...left, ...right]);
+  expect(groups.map(g => g.text)).toEqual([left.join('\n'), right.join('\n')]);
   expect(() => assemble(groups)).toThrow(/Please check/);
+});
+
+it('joins single words into lines before asking, and never across a gap', async () => {
+  const doc = await PDFDocument.create(), page = doc.addPage();
+  const put = (line: string, x: number, y: number) => { for (const word of line.split(' ')) { page.drawText(word, { x, y, size: 11 }); x += word.length * 6.4 + 3; } };
+  ['Notes about work', 'Took attendance daily'].forEach((line, i) => put(line, 48, 730 - 17 * i));
+  ['Other small jobs', 'Checked the boards'].forEach((line, i) => put(line, 322, 730 - 17 * i));
+  const groups = await readWords(await doc.save(), true);
+  expect(groups.map(g => g.text)).toEqual(['Notes about work\nTook attendance daily', 'Other small jobs\nChecked the boards']);
+});
+
+it('still edits a one-column PDF whose skills sit side by side', async () => {
+  const doc = await PDFDocument.create(), page = doc.addPage([595, 842]);
+  const put = (text: string, x: number, y: number, size = 10) => page.drawText(text, { x, y, size });
+  put('Aswin Walker', 230, 790, 18); put('aswin@example.com', 245, 770);
+  put('EDUCATION', 47, 730, 12); put('B.Tech in Information Technology, Example College of Engineering', 47, 714);
+  put('PROJECTS', 47, 680, 12); put('Built a small web page that lists the books in the college library', 47, 664);
+  put('Wrote the search box and tested it with twenty students in one week', 47, 650);
+  put('SKILLS', 47, 616, 12); put('Technical Skills:', 47, 598); put('Soft Skills:', 304, 598);
+  put('Programming Languages: Java, Python', 47, 582); put('Problem Solving', 304, 582);
+  put('Web Development: HTML and CSS', 47, 568); put('Team Collaboration', 304, 568);
+  put('Tools: GitHub and VS Code', 47, 554); put('Effective Communication', 304, 554);
+  expect((await openPdf(await doc.save())).kind).toBe('other');
 });

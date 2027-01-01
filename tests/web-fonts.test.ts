@@ -63,3 +63,15 @@ it('loads only the used outlines, and keeps fallback failures separate from miss
     }
   } finally { vi.unstubAllGlobals(); }
 });
+
+it('gets every font a template can need, so Download and unusual letters still work offline', async () => {
+  const wanted: string[] = [], family = templateById('compact').family;
+  const fonts = await FontSet.load(family, async () => [1000, {}, 0], async file => { wanted.push(file); return new Uint8Array(); });
+  expect(wanted).toEqual([]);
+  await fonts.prepare(['carlito-700'], () => false);
+  expect(wanted[0]).toBe('carlito-700');
+  expect([...wanted].sort()).toEqual([...familyFiles(family)].sort());
+  wanted.length = 0;
+  await fonts.prepare([], () => true);
+  expect(wanted).toEqual([]);
+});

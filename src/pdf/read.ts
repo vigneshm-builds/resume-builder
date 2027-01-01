@@ -286,7 +286,8 @@ async function read(bytes: Uint8Array, js: Api, doc: PDFDocument, worker?: Insta
   // Two named sections can start level with each other, even if neither has six lines at the same indent.
   const sectionPairs = pieces.filter(p => p.n > 0 && isHeading(textAt.get(p)!) && p.x0 > L + width * .24);
   if (sectionPairs.some(right => {
-    const left = pieces.find(p => p.line === right.line && p.x1 + 4 * p.em < right.x0 && isHeading(textAt.get(p)!));
+    // “Technical skills” beside “Soft skills” is one section split in two, not two columns.
+    const left = pieces.find(p => p.line === right.line && p.x1 + 4 * p.em < right.x0 && isHeading(textAt.get(p)!) && headingKind(textAt.get(p)!) !== headingKind(textAt.get(right)!));
     if (!left) return false;
     const under = body.filter(p => p.y < right.y && p.y > right.y - 15 * right.em);
     return lineCount(under.filter(p => p.x1 + 3 < right.x0)) >= 2 && lineCount(under.filter(p => p.x0 >= right.x0 - 2)) >= 2;
