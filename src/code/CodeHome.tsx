@@ -3,6 +3,7 @@ import { CodeEditor } from './CodeEditor';
 import { canOpenFolder, openCopy, openStudio, openFolder, openZip, type Source } from './project';
 import { CannotChange, replace, scan } from './scan';
 import { Foot, Top } from '../ui/Top';
+import { focusHeading } from '../ui/fields';
 import './code.css';
 
 const CODE = `<section className="hero">\n  <h1>Hi, I&apos;m Asha</h1>\n  <p>I build maps that\n    farmers can read.</p>\n</section>`;
@@ -25,8 +26,7 @@ export function CodeHome() {
   useEffect(() => { if (!source) document.title = 'Edit your portfolio code | Resume Builder'; }, [source]);
   const opener = useRef<'zip' | 'folder' | null>(null);
   useEffect(() => {
-    if (source) document.querySelector<HTMLInputElement>('.codes .seek input')?.focus({ preventScroll: true });
-    else if (opener.current) document.querySelector<HTMLButtonElement>('[data-open="' + opener.current + '"]')?.focus({ preventScroll: true });
+    if (!source && opener.current) document.querySelector<HTMLButtonElement>('[data-open="' + opener.current + '"]')?.focus({ preventScroll: true });
   }, [source]);
   const direct = canOpenFolder(), copy = 'webkitdirectory' in document.createElement('input');
   const key = /^#\/code\/studio\/(\w+)/.exec(location.hash)?.[1] ?? '';
@@ -44,7 +44,7 @@ export function CodeHome() {
       <Top here="code" />
       <main className="wrap">
         <div className="code-open">
-          <h1>Edit a website</h1>
+          <h1 tabIndex={-1} ref={focusHeading}>Edit a website</h1>
           <p className="sub">Type over the words in your website. Only those words change in the code. Your files stay on this device.</p>
           <div className="actions">
             {direct && <button type="button" className="btn primary big" disabled={busy} data-open="folder" onClick={() => { opener.current = 'folder'; void open(openFolder); }}>{busy ? 'Reading your code…' : 'Open my project folder'}</button>}

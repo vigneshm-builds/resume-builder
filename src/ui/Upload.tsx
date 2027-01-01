@@ -25,6 +25,7 @@ export function pdfProblem(error: unknown) {
 
 const Review = lazy(() => import('./ReviewWords'));
 export function UseWords({ bytes, reason = '', columns = false }: { bytes: Uint8Array; reason?: string; columns?: boolean }) {
+  const opener = useRef<HTMLButtonElement>(null);
   const [groups, show] = useState<import('../pdf/importWords').Group[]>(), [busy, wait] = useState(false), [error, warn] = useState('');
   useUpdateHold(busy || groups ? 'Finish checking your PDF before updating.' : undefined);
   async function read() {
@@ -37,9 +38,10 @@ export function UseWords({ bytes, reason = '', columns = false }: { bytes: Uint8
   }
   return <>
     {reason && <p>{reason}</p>}
-    <button type="button" className="link" disabled={busy} onClick={read}>{busy ? 'Reading…' : 'Use these words in a new resume'}</button>
+    <button ref={opener} type="button" className="link" disabled={busy} onClick={read}>{busy ? 'Reading…' : 'Use these words in a new resume'}</button>
+    <span className="sr" role="status">{busy ? 'Reading your PDF' : ''}</span>
     {error && <p role="alert" className="error">{error}</p>}
-    {groups && <Suspense fallback={<span>Opening review…</span>}><Review reason={reason} groups={groups} close={() => show(undefined)} /></Suspense>}
+    {groups && <Suspense fallback={<span>Opening review…</span>}><Review reason={reason} groups={groups} close={() => { show(undefined); opener.current?.focus(); }} /></Suspense>}
   </>;
 }
 
@@ -81,6 +83,7 @@ export function Upload() {
   return (
     <>
       <button type="button" className="btn big" disabled={busy} onClick={() => input.current?.click()}>{busy ? 'Opening your PDF…' : 'Upload a PDF'}</button>
+      <span className="sr" role="status">{busy ? 'Opening your PDF' : ''}</span>
       <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={e => { const f = e.target.files?.[0]; if (f) void take(f); }} />
       {fallback && <div><UseWords {...fallback} /></div>}
       <p className="error upload-error" role="alert">{error}</p>

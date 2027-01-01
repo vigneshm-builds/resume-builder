@@ -90,7 +90,8 @@
   :where(.studio, .room-portfolio) .panel { position: relative; z-index: 1; }
 }
 @media (max-width: 39.99rem) {
-  .studio .bar-name { display: none; }
+  .studio .bar { flex-wrap: wrap; }
+  .studio .bar-name { flex-basis: 100%; order: -1; }
   .studio .bar .btn { padding-inline: .75rem; font-size: .9375rem; }
   .studio .bar .btn:not(.primary) { margin-left: auto; }
 }

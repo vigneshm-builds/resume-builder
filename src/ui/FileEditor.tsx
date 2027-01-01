@@ -11,6 +11,7 @@ import { FileScorePanel } from './FileScorePanel';
 import { Icon } from './icons';
 import { pdfProblem, UseWords } from './Upload';
 import { StorageWarning } from './StorageWarning';
+import { SaveMessage } from './SaveMessage';
 
 /** New sections that are only a list of lines */
 const LISTS = ['Certifications', 'Achievements'];
@@ -280,7 +281,7 @@ export function FileEditor({ id }: { id: string }) {
   const canShare = typeof navigator.canShare === 'function' && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] });
   const over = out?.over ?? 0, tight = out?.wide.length ?? 0;
   const status = out && (
-    <div className={`fit ${over || tight ? 'over' : 'full'}`} role="status">
+    <div className={`fit ${over || tight ? 'over' : 'full'}`}>
       <p><Icon name={over || tight ? 'alert' : 'check'} />{over ? `About ${over} ${over > 1 ? 'lines run' : 'line runs'} off the page. Shorten or delete some text.` : tight ? 'Some text is too long for its place. Shorten it.' : 'Fits on one page'}</p>
       {out.borrowed.length > 0 && <p className="hint">Your PDF does not contain every letter you typed, so a matching font was used for: {out.borrowed.slice(0, 6).join(', ')}{out.borrowed.length > 6 ? ` and ${out.borrowed.length - 6} more` : ''}.</p>}
       {out.missing.length > 0 && <p className="hint">These characters cannot be printed and were left out: {out.missing.slice(0, 12).join(' ')}</p>}
@@ -302,13 +303,14 @@ export function FileEditor({ id }: { id: string }) {
       <header className="bar">
         <a className="tool" href="#/" aria-label="All resumes"><Icon name="back" /></a>
         <p className="bar-name">{file.name}</p>
-        <p className="bar-saved" role="status">{saveStatus === 'saved' ? 'Saved on this device' : saveStatus === 'saving' ? 'Saving changes…' : 'Kept in this tab'}</p>
+        <SaveMessage status={saveStatus} />
         <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" /><span className="see-small">See page</span><span className="see-wide">Enlarge page</span></button>
         <button type="button" className="btn primary" disabled={!out || !current} onClick={() => make(false)}><Icon name="download" /><span>Download<span className="bar-pdf"> PDF</span></span></button>
       </header>
       {(saveStatus === 'full' || saveStatus === 'blocked') && <StorageWarning failure={saveStatus} retry={() => void flush()} />}
       {lost > 0 && <p className="banner" role="alert">{lost} earlier {lost > 1 ? 'changes' : 'change'} could not be matched to this page. Check your text before you download.</p>}
       <main className="work" data-scroll-place="work">
+        <p className="sr" role="status">{!out ? 'Getting the PDF ready to download' : over ? 'Your PDF is too long for one page.' : tight ? 'Some text is too long for its place.' : ''}</p>
         <div className="turn">
           <h1 ref={heading} tabIndex={-1}>Edit your PDF</h1>
           <p className="lead">Edit this PDF and keep its design.</p>

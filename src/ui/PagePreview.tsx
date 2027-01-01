@@ -84,7 +84,7 @@ const PageSvg = ({ page, label, template, fresh }: { page: Page; label: string; 
 
 export function Pages({ result, resume, mark = false, label = 'Your resume' }: { result: Layout | null; resume: Resume; mark?: boolean; label?: string }) {
   const fresh = useFresh(result, `${resume.id}/${resume.template}`, mark);
-  if (!result) return <div className="page page-wait" role="status"><span className="sr">Loading the page</span></div>;
+  if (!result) return <div className="page page-wait" aria-hidden="true" />;
   return <>{result.pages.map((p, i) => <PageSvg key={i} page={p} template={templateById(resume.template).id} fresh={fresh} label={result.pages.length > 1 ? `${label}, page ${i + 1}` : label} />)}</>;
 }
 
@@ -92,9 +92,10 @@ export function Pages({ result, resume, mark = false, label = 'Your resume' }: {
 
 export function TemplateThumb({ resume, template }: { resume: Resume; template: string }) {
   const r = useMemo(() => ({ ...resume, template }), [resume, template]);
-  const { preview, failed, retry } = useLayout(r);
+  const { preview, failed, retry, loading } = useLayout(r);
   const l = preview?.layout;
   return <>
+    <span className="sr" role="status">{loading ? 'Loading the preview' : ''}</span>
     {failed && <div className="page page-wait" role="alert">Connect to load these fonts.<button type="button" className="btn" onClick={retry}>Try again</button></div>}
     {(l || !failed) && <Pages result={l ? { ...l, pages: l.pages.slice(0, 1) } : null} resume={preview?.resume ?? r} label={`${templateById((preview?.resume ?? r).template).name} template`} />}
   </>;

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Icon } from './icons';
 import { Top } from './Top';
+import { focusHeading } from './fields';
 
 /** Store the gallery controls alongside App's scroll key on this history entry. */
 export function useRackState<T>(name: string, initial: T, remember = true) {
@@ -29,12 +30,12 @@ export function useLook(base: string) {
 }
 
 export function Room({ here, kind, rack, stand, open, name, onClose }: { here: 'templates' | 'portfolio'; kind: string; rack: ReactNode; stand: ReactNode; open: boolean; /** what is on the stand */ name: string; onClose: () => void }) {
-  const isWide = useWide(), dialog = useRef<HTMLDialogElement>(null);
+  const isWide = useWide(), dialog = useRef<HTMLDialogElement>(null), standBox = useRef<HTMLElement>(null);
   useEffect(() => {
     const title = document.querySelector<HTMLElement>('.rack h1');
     if (title && document.activeElement === document.body) {
       title.tabIndex = -1;
-      title.focus({ preventScroll: true });
+      focusHeading(title);
     }
   }, []);
   const opener = useRef<HTMLElement | null>(null);
@@ -43,6 +44,11 @@ export function Room({ here, kind, rack, stand, open, name, onClose }: { here: '
     if (d && open && !d.open) {
       opener.current = document.querySelector<HTMLElement>('.rack :focus');
       d.showModal();
+      const heading = d.querySelector<HTMLElement>('.stand-name h2');
+      if (heading) { heading.tabIndex = -1; focusHeading(heading); }
+    } else if (isWide && open) {
+      const heading = standBox.current?.querySelector<HTMLElement>('.stand-name h2');
+      if (heading) { heading.tabIndex = -1; focusHeading(heading); }
     } else if (!open && opener.current) {
       opener.current.focus({ preventScroll: true });
       opener.current = null;
@@ -53,7 +59,7 @@ export function Room({ here, kind, rack, stand, open, name, onClose }: { here: '
       <Top here={here} />
       <main className="room">
         <div className="rack" data-scroll-place="rack">{rack}<p className="rack-end"><a href="#/licences">Licences and credits</a></p></div>
-        {isWide ? <section className="stand" aria-label={name}>{stand}</section>
+        {isWide ? <section ref={standBox} className="stand" aria-label={name}>{stand}</section>
           : open && <dialog ref={dialog} className="stand" aria-label={name} onCancel={e => { if (e.target !== e.currentTarget) return; e.preventDefault(); onClose(); }}>
             <button type="button" className="tool stand-close" aria-label="Close the preview" onClick={onClose}><Icon name="close" /></button>{stand}</dialog>}
       </main>

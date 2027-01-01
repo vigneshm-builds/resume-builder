@@ -2,25 +2,28 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { keepStorage, store } from '../data/store';
 import { assemble, choices, splitGroup, type Group, type Target } from '../pdf/importWords';
-import { useUpdateHold } from './fields';
+import { focusHeading, useUpdateHold } from './fields';
 import './review.css';
 
 export default function ReviewWords({ groups, close, reason }: { groups: Group[]; close: () => void; reason: string }) {
   const [rows, set] = useState(() => groups.map(g => ({...g, uncertain: g.target === 'check'}))), [error, warn] = useState('');
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
+  const dialog = useRef<HTMLDialogElement>(null), heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { dialog.current?.showModal(); focusHeading(heading.current); }, []);
+  const uncertain = groups.filter(group => group.target === 'check').length;
+  function returnToPdf() { dialog.current?.close(); close(); }
   useUpdateHold('Finish checking your PDF before updating.');
   function save() {
     try {
       const r = assemble(rows);
       keepStorage();
       store.save(r);
-      close();
+      returnToPdf();
       location.hash = '#/edit/' + r.id + '/1';
     } catch (e) { warn((e as Error).message); }
   }
-  return createPortal(<dialog ref={dialog} className="word-review" aria-labelledby="review-title" onCancel={close}>
-    <header><h2 id="review-title">Check your words</h2><button className="btn" onClick={close}>Back</button></header>
+  return createPortal(<dialog ref={dialog} className="word-review" aria-labelledby="review-title" aria-describedby={uncertain ? 'review-uncertain' : undefined} onCancel={e => { e.preventDefault(); returnToPdf(); }}>
+    <header><h2 ref={heading} id="review-title" tabIndex={-1}>Check your words</h2><button className="btn" onClick={returnToPdf}>Back</button></header>
+    {uncertain > 0 && <p className="sr" id="review-uncertain">{uncertain} {uncertain === 1 ? 'item needs' : 'items need'} a place under Please check.</p>}
     <p>{reason} Your PDF stays as it is. Read each box once. To move part of one, tap where it should break and choose Split at cursor. Pictures are left out.</p>
     {['Please check', 'Found'].map((title, index) => {
       const fields = rows.map((g,i) => {

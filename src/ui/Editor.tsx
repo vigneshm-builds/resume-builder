@@ -13,6 +13,7 @@ import { ScorePanel } from './ScorePanel';
 import { FinishFields, STEPS, type Update } from './steps';
 import { websiteRoom } from '../portfolio/resumeSource';
 import { StorageWarning } from './StorageWarning';
+import { SaveMessage } from './SaveMessage';
 
 const fileName = (r: Resume) => `${clean(r.basics.name).replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_|_$/g, '') || 'My'}_Resume.pdf`;
 
@@ -146,7 +147,7 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
   const advice = layout && fitAdvice(r, layout), todo = missingBasics(r), started = !!clean(r.basics.name) || step > 1;
 
   const fit = advice && layout && (
-    <div className={`fit ${layout.state}`} role="status">
+    <div className={`fit ${layout.state}`}>
       <p><Icon name={layout.state === 'full' ? 'check' : layout.state === 'over' ? 'alert' : 'page'} />{advice.title}</p>
       {advice.tips.length > 0 && <ul>{advice.tips.map(t => <li key={t}>{t}</li>)}</ul>}
       {layout.missing.length > 0 && <p className="hint">These characters cannot be printed and were left out: {layout.missing.slice(0, 12).join(' ')}</p>}
@@ -161,20 +162,21 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
       <header className="bar">
         <a className="tool" href="#/" aria-label="All resumes"><Icon name="back" /></a>
         <p className="bar-name">{clean(r.basics.name) || 'New resume'}</p>
-        <p className="bar-saved" role="status">{saveStatus === 'saved' ? 'Saved on this device' : saveStatus === 'saving' ? 'Saving changes…' : 'Kept in this tab'}</p>
+        <SaveMessage status={saveStatus} />
         <button type="button" className="btn see" onClick={() => dialog.current?.showModal()}><Icon name="page" /><span className="see-small">See page</span><span className="see-wide">Enlarge page</span></button>
       </header>
       {(saveStatus === 'full' || saveStatus === 'blocked') && <StorageWarning failure={saveStatus} retry={() => flush()} />}
 
       <nav className="steps" aria-label="Steps">
         <ol>{STEPS.map((s, i) => (
-          <li key={s.name}><a href={`#/edit/${r.id}/${i + 1}`} aria-label={`${s.name}${s.done(r) ? ', filled in' : ''}`} aria-current={i === step ? 'step' : undefined} className={s.done(r) ? 'done' : ''}>
-            <span className="dot" aria-hidden="true">{s.done(r) ? <Icon name="check" /> : i + 1}</span><span className="step-name">{s.name}</span>
+          <li key={s.name}><a href={`#/edit/${r.id}/${i + 1}`} aria-current={i === step ? 'step' : undefined} className={s.done(r) ? 'done' : ''}>
+            <span className="dot">{s.done(r) ? <Icon name="check" /> : i + 1}</span>{' '}<span className="step-name">{s.name}{s.done(r) && <span className="sr">, filled in</span>}</span>
           </a></li>
         ))}</ol>
       </nav>
 
       <main className={last ? 'work work-finish' : 'work'} data-scroll-place="work">
+        <p className="sr" role="status">{loading ? 'Loading the page' : layout?.state === 'over' ? 'Your resume is too long for one page.' : ''}</p>
         <div className="turn" key={S.name + A.id} onKeyDown={e => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.target.form && !last) { e.preventDefault(); onward(); } }}>
           {asks.length > 1 && <p className="where">{S.name}, {q + 1} of {asks.length}</p>}
           <h1 ref={heading} tabIndex={-1}>{last && r.job ? r.job.name : A.title}</h1>
@@ -186,9 +188,9 @@ export function Editor({ initial, step: requested, ask }: { initial: Resume; ste
             <a className="btn" tabIndex={0} href={websiteRoom('resume', r.id)} onClick={() => flush()}>Make a website</a>
             {canShare && <button type="button" className="btn" disabled={!layout || updating || busy} onClick={() => make(true)}><Icon name="share" />Share</button>}
           </div>
-          {message && <p className={message.bad ? 'error' : 'ok'} role="status">{message.text}</p>}
+          {message && <p className={message.bad ? 'error' : 'ok'} role={message.bad ? 'alert' : 'status'}>{message.text}</p>}
           {failed ? fontProblem(retry) : downloadFontFailed && fontProblem(() => void make(false))}
-          {loading && <p className="hint" role="status">Loading the page…</p>}
+          {loading && <p className="hint" aria-hidden="true">Loading the page…</p>}
         </div>}
         {last && layout?.state === 'over' && <div className="finish-over">{fit}</div>}
         {last && todo.length > 0 && <div className="todo todo-finish"><p>Before you send it</p><ul>{todo.map(t => <li key={t.text}><button type="button" className="link" onClick={() => go(t.step)} aria-label={t.text}>{t.text.replace(/^Add your /, 'Add ').replace('phone number', 'phone')}</button></li>)}</ul></div>}
